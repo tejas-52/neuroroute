@@ -50,14 +50,16 @@ page lists them and signs in with one click):
 Before showing it to anyone outside your team, set `HR_DEMO_PASSWORD` (or `HR_SHOW_DEMO_ACCOUNTS=false`).
 HR commands: `make seed`, `make migrate`, `make reset-hr` (sample data only), `make test-hr`.
 The engine console (routing, execution graphs, benchmarks) is at `/#how` for admins, and linked from
-**AI Intelligence**.
+**AI Intelligence**. For a demo, open **NeuroRoute live** (`/#/neuroroute`, admins): it replays each AI
+request as an animation (complexity → model chosen → confidence check → escalation → answer), plays new
+requests live, re-routes a question as you move a cost cap, and compares it with the fixed pipeline.
 
 | HR module | Status |
 |---|---|
 | Sign-in, roles and permissions, org isolation, audit log, settings | Complete (no SSO/MFA yet) |
 | Employees, leave, attendance, payroll, recruitment, onboarding/exits, documents, announcements | Complete |
 | Reports, performance, learning, personal-data tools | Partial, see the [status table](docs/05_hrms_architecture.md#6-status) |
-| AI features and AI Intelligence | Complete in demo mode (simulated models without `NEBIUS_API_KEY`) |
+| AI features, AI Intelligence, NeuroRoute live | Complete in demo mode (simulated models without `NEBIUS_API_KEY`) |
 
 # NeuroRoute engine
 

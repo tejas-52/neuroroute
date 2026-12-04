@@ -272,13 +272,15 @@ def _redacted(resp: QueryResponse, feature: str) -> QueryResponse:
 
 
 async def run(app_state: Any, db: Session, p: Principal, feature: str, question: str, data: HRDataServices,
-              context: dict[str, Any] | None = None) -> AIResult:
+              context: dict[str, Any] | None = None, budget: dict[str, Any] | None = None,
+              mode: str = "adaptive") -> AIResult:
     orchestrator = app_state.orchestrator
     cues = HR_CUES
     if data.extra:  # the feature supplies the facts: always route through retrieval so the model works from them
         cues = {**HR_CUES, "default_enterprise": ["(HR feature facts)"],
                 "rag": HR_CUES["rag"] + [r"summar", r"briefing", r"suggest", r"candidate", r"performance", r"document"]}
-    resp: QueryResponse = await orchestrator.run(QueryRequest(query=question), data=data, cues=cues,
+    req = QueryRequest(query=question, mode=mode, budget=budget) if (budget or mode != "adaptive") else QueryRequest(query=question)
+    resp: QueryResponse = await orchestrator.run(req, data=data, cues=cues,
                                                  context={"system": "spectov_hr", "feature": feature, **(context or {})})
     readable = {d.source_ref or f"DOC-{d.id}": d for d in (data.policies.docs.values() if data.policies else [])}
     best: dict[str, RetrievedChunk] = {}
