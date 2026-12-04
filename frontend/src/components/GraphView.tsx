@@ -32,7 +32,7 @@ function NodeBox({ data }: NodeProps<Node<FlowData>>) {
       <Handle type="target" position={Position.Left} className="!h-1.5 !w-1.5 !bg-stone-400" />
       <div className="flex items-center justify-between gap-2 text-[11px]">
         <span className="font-semibold text-ink">{KIND_ICON[g.kind] ?? "•"} {g.id}</span>
-        {g.inserted_at_runtime && <span className="rounded bg-orange-100 px-1 text-[9px] font-semibold text-orange-800">runtime</span>}
+        {g.inserted_at_runtime && <span className="rounded bg-orange-100 px-1 text-[9px] font-semibold text-orange-800">added</span>}
       </div>
       <div className="mt-0.5 flex items-center justify-between text-[10px] text-ink2">
         <span>{g.status}{role ? ` · ${role}` : ""}</span>
@@ -93,12 +93,12 @@ export default function GraphView({ nodes, height = 300, simulated = false }: { 
         </ReactFlow>
       </div>
       <Legend items={[
-        { label: "t1 small", color: ROLE_COLOR.t1 }, { label: "t2 medium", color: ROLE_COLOR.t2 },
-        { label: "t3 large", color: ROLE_COLOR.t3 }, { label: "code", color: ROLE_COLOR.code },
-        { label: "verifier", color: ROLE_COLOR.verifier }, { label: "data / control step", color: "#8a8a8a" },
+        { label: "small model", color: ROLE_COLOR.t1 }, { label: "medium model", color: ROLE_COLOR.t2 },
+        { label: "large model", color: ROLE_COLOR.t3 }, { label: "code model", color: ROLE_COLOR.code },
+        { label: "checker model", color: ROLE_COLOR.verifier }, { label: "data or decision step", color: "#8a8a8a" },
         { label: "skipped (dashed)", color: "#c8c8c8" }, { label: "failed", color: "#dc3c3d" },
       ]} />
-      <p className="text-xs text-ink2">Click a node for its reason and output. Nodes marked <b>runtime</b> were added while the request ran (escalation, verification, fallback).{simulated ? " Model step timings are simulated, so they are not shown on the nodes; see Model calls." : ""}</p>
+      <p className="text-xs text-ink2">Click a box to see why that step ran and what it produced. Boxes marked <b>added</b> were added while answering (a double-check or a bigger model).{simulated ? " Model step timings are simulated, so they are not shown on the nodes; see Model calls." : ""}</p>
       {s && (
         <div className="rounded-lg border border-line bg-white p-3 text-xs">
           <div className="font-semibold">{s.id} <span className="font-normal text-ink2">({s.kind}, {s.status})</span></div>

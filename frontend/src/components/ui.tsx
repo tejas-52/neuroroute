@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { STATUS_COLOR } from "../theme";
+import { STATUS_COLOR, STATUS_LABEL } from "../theme";
 
 export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null);
@@ -14,7 +14,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
   return { data, error, reload: () => setTick((t) => t + 1) };
 }
 
-export function Card({ title, subtitle, children, right, className = "" }: { title?: string; subtitle?: string; children: ReactNode; right?: ReactNode; className?: string }) {
+export function Card({ title, subtitle, children, right, className = "" }: { title?: ReactNode; subtitle?: string; children: ReactNode; right?: ReactNode; className?: string }) {
   return (
     <section className={`rounded-xl border border-line bg-panel p-5 ${className}`}>
       {(title || right) && (
@@ -31,10 +31,10 @@ export function Card({ title, subtitle, children, right, className = "" }: { tit
   );
 }
 
-export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
+export function Stat({ label, value, hint, help }: { label: string; value: ReactNode; hint?: ReactNode; help?: string }) {
   return (
     <div className="rounded-xl border border-line bg-panel px-5 py-4">
-      <div className="text-xs text-ink2">{label}</div>
+      <div className="text-xs text-ink2">{help ? <Term help={help}>{label}</Term> : label}</div>
       <div className="num mt-1 text-2xl font-semibold tracking-tight text-ink">{value}</div>
       {hint && <div className="mt-1 text-xs text-ink2">{hint}</div>}
     </div>
@@ -58,28 +58,71 @@ export function StatusPill({ status }: { status: string }) {
     <span className="inline-flex items-center gap-1.5 text-xs text-ink">
       <span className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-white"
         style={{ background: STATUS_COLOR[status] ?? "#9c9c9c" }}>{STATUS_ICON[status] ?? "?"}</span>
-      {status.replace("_", " ")}
+      {STATUS_LABEL[status] ?? status.replace("_", " ")}
     </span>
   );
 }
 
-export function SimBanner({ simulated, what = "these numbers" }: { simulated: boolean; what?: string }) {
+export function SimBanner({ simulated, what = "These numbers" }: { simulated: boolean; what?: string }) {
   if (!simulated) return null;
   return (
-    <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-900">
-      <b>SIMULATED.</b> {what} come from the mock capability simulator, not real models. Routing, data access,
-      confidence, escalation, budgets and scoring are the real code; model answers, tokens and latency are simulated.
+    <details className="group rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-900">
+      <summary className="cursor-pointer list-none">
+        <b>Demo numbers.</b> {what} come from simulated AI models, not real ones. <span className="underline decoration-dotted group-open:hidden">What is real?</span>
+      </summary>
+      <p className="mt-1.5">The routing decisions, data access rules, confidence checks, escalation, budgets and scoring are the real NeuroRoute code.
+        Only the model replies, token counts and response times are simulated, so cost and speed figures show the method, not a measured result.
+        Real-model runs use the same screens.</p>
+    </details>
+  );
+}
+
+/** A friendly error with an optional retry. Raw server detail stays available but folded away. */
+export function ErrorBox({ error, onRetry, what = "Something went wrong" }: { error: string | null; onRetry?: () => void; what?: string }) {
+  if (!error) return null;
+  const offline = /failed to fetch|networkerror|load failed/i.test(error);
+  const status = Number(error.match(/^(\d{3})/)?.[1] ?? 0);
+  const hint = offline ? "The NeuroRoute server isn't reachable. Check that it is running, then try again."
+    : status === 401 || status === 403 ? "This person isn't allowed to see that. Pick another person or sign in with the demo passcode."
+    : status === 404 ? "That item doesn't exist any more."
+    : status >= 500 ? "The server hit a problem while answering. Trying again usually works."
+    : "Please try again.";
+  return (
+    <div role="alert" className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-xs text-red-900">
+      <div className="flex flex-wrap items-center gap-2">
+        <b>{what}.</b><span>{hint}</span>
+        {onRetry && <button onClick={onRetry} className="ml-auto rounded border border-red-300 bg-white px-2 py-0.5 font-medium hover:bg-red-100">Try again</button>}
+      </div>
+      <details className="mt-1 text-[11px] text-red-800/80"><summary className="cursor-pointer">Technical detail</summary><code className="break-all">{error}</code></details>
     </div>
   );
 }
 
-export function ErrorBox({ error }: { error: string | null }) {
-  if (!error) return null;
-  return <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-xs text-red-900">{error}</div>;
+/** A term with a plain-language explanation on hover or focus. */
+export function Term({ children, help }: { children: ReactNode; help: string }) {
+  return (
+    <span tabIndex={0} title={help} aria-label={`${typeof children === "string" ? children : ""}: ${help}`}
+      className="cursor-help underline decoration-dotted decoration-ink2/50 underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-s1/50">{children}</span>
+  );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <div className="py-10 text-center text-sm text-ink2">{children}</div>;
+/** "Working on it" state with a short, plain explanation of what is happening. */
+export function Thinking({ label = "Thinking…", detail = "Picking the smallest model that can answer, then checking the answer." }: { label?: string; detail?: string }) {
+  return (
+    <div role="status" aria-live="polite" className="flex items-center gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-xs text-ink2">
+      <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-s1/30 border-t-s1" aria-hidden />
+      <span><b className="text-ink">{label}</b> {detail}</span>
+    </div>
+  );
+}
+
+export function Empty({ children, action }: { children: ReactNode; action?: { label: string; href: string } }) {
+  return (
+    <div className="py-10 text-center text-sm text-ink2">
+      <div>{children}</div>
+      {action && <a href={action.href} className="mt-3 inline-block rounded-lg bg-s1 px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">{action.label}</a>}
+    </div>
+  );
 }
 
 export function Table({ head, rows, onRow }: { head: ReactNode[]; rows: ReactNode[][]; onRow?: (i: number) => void }) {
@@ -90,7 +133,8 @@ export function Table({ head, rows, onRow }: { head: ReactNode[]; rows: ReactNod
         <tbody>
           {rows.map((r, i) => (
             <tr key={i} onClick={onRow ? () => onRow(i) : undefined}
-              className={`border-b border-line/60 ${onRow ? "cursor-pointer hover:bg-stone-50" : ""}`}>
+              tabIndex={onRow ? 0 : undefined} onKeyDown={onRow ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onRow(i); } } : undefined}
+              className={`border-b border-line/60 ${onRow ? "cursor-pointer outline-none hover:bg-stone-50 focus-visible:bg-sky-50" : ""}`}>
               {r.map((c, j) => <td key={j} className="num px-2 py-2 align-top">{c}</td>)}
             </tr>
           ))}

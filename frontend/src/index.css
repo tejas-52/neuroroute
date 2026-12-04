@@ -31,3 +31,7 @@ body { background: var(--color-page); color: var(--color-ink); }
 @keyframes nr-fade-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 .nr-fade { animation: nr-fade-in 500ms ease both; }
 @media (prefers-reduced-motion: reduce) { .nr-blob, .nr-fade { animation: none; } }
+
+/* visible keyboard focus everywhere, without changing mouse clicks */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--color-s1); outline-offset: 2px; border-radius: 6px; }
+details > summary::-webkit-details-marker { display: none; }

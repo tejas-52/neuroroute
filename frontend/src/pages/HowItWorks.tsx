@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ACTION_LABEL, DATA_NEED_LABEL, ROLE_HINT, ROLE_LABEL } from "../theme";
 
 // ---------------------------------------------------------------- data
 interface Step { id: string; kind: string; label: string; runtime: boolean }
@@ -14,11 +15,11 @@ interface Walkthrough { items: Item[]; thresholds: { high: number | null; low: n
 
 const ICON: Record<string, string> = { fact: "💡", calc: "🧮", code: "⌨", sql: "🗄", rag: "📚", multi: "🧩" };
 const SUB: Record<string, string> = {
-  fact: "general knowledge", calc: "calculator tool", code: "write + run tests", sql: "SQL over company tables",
-  rag: "retrieve documents", multi: "SQL + documents + reasoning",
+  fact: "general knowledge", calc: "uses a calculator", code: "writes code and tests it", sql: "looks up company records",
+  rag: "reads company documents", multi: "records + documents + reasoning",
 };
 const TIERS = [
-  { role: "t1", label: "t1 small" }, { role: "code", label: "code" }, { role: "t2", label: "t2 medium" }, { role: "t3", label: "t3 large" },
+  { role: "t1", label: "Small" }, { role: "code", label: "Code" }, { role: "t2", label: "Medium" }, { role: "t3", label: "Large" },
 ];
 
 // palette on the dark navy surface
@@ -84,10 +85,12 @@ export default function HowItWorks() {
 
   return (
     <div className="space-y-4">
+      <Welcome />
+      <h2 className="pt-2 text-sm font-semibold text-ink">Watch it decide <span className="font-normal text-ink2">· six example questions, each run through the real pipeline when this page loads. Click one to hold it.</span></h2>
       <div className="relative overflow-hidden rounded-2xl" style={{ background: `radial-gradient(ellipse at 50% 45%, #18245a 0%, ${C.bg} 62%)`, color: C.ink }}>
         <Flow data={data} active={active} outLit={outLit} reduced={!!reduced}>
           {/* left: question types */}
-          <div data-col="left" className="flex w-[250px] shrink-0 flex-col gap-2">
+          <div data-col="left" className="flex w-full shrink-0 flex-col gap-2 lg:w-[250px]">
             {groups.map((g) => (
               <div key={g} className="flex flex-col gap-2">
                 <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: C.mute }}>{g}</div>
@@ -112,20 +115,20 @@ export default function HowItWorks() {
           </div>
 
           {/* centre: the core */}
-          <div className="flex min-w-0 flex-1 flex-col items-center justify-center px-4">
-            <div data-core className="relative flex h-[190px] w-[190px] items-center justify-center">
+          <div className="flex w-full min-w-0 flex-1 flex-col items-center justify-center px-4 py-4 lg:w-auto lg:py-0">
+            <div data-core className="relative flex h-[150px] w-[150px] items-center justify-center lg:h-[190px] lg:w-[190px]">
               <div className={`absolute inset-0 ${reduced ? "" : "nr-blob"}`} style={{
                 background: "radial-gradient(circle at 38% 32%, #7fb4ff 0%, #3a6df0 38%, #1c2f8f 72%, #13205e 100%)",
                 boxShadow: outLit ? "0 0 70px rgba(78,161,255,0.55), inset 0 0 40px rgba(180,210,255,0.35)" : "0 0 40px rgba(78,161,255,0.35), inset 0 0 30px rgba(180,210,255,0.25)",
                 transition: "box-shadow 600ms ease",
               }} />
               <div className={`absolute -inset-3 opacity-40 ${reduced ? "" : "nr-blob nr-blob-slow"}`} style={{ border: "1px solid rgba(140,180,255,0.35)" }} />
-              <span className="relative text-[26px] font-semibold tracking-tight text-white">Neuro<span style={{ color: C.cyan }}>Route</span></span>
+              <span className="relative text-[22px] font-semibold lg:text-[26px] tracking-tight text-white">Neuro<span style={{ color: C.cyan }}>Route</span></span>
             </div>
             <div className="mt-5 text-center text-[13px]" style={{ color: C.mute }}>
-              complexity <span style={{ color: C.ink }}>{item ? item.complexity?.toFixed(2) : "…"}</span>
-              {" → "}route <span style={{ color: C.ink }}>{item?.selected_role ?? "…"}</span>
-              {" → "}confidence <span style={{ color: C.cyan, fontWeight: 600 }}>{item?.confidence != null ? item.confidence.toFixed(2) : "…"}</span>
+              difficulty <span style={{ color: C.ink }}>{item?.complexity != null ? `${Math.round(item.complexity * 100)}/100` : "…"}</span>
+              {" → "}starts with <span style={{ color: C.ink }}>{item?.selected_role ? (ROLE_LABEL[item.selected_role] ?? item.selected_role).toLowerCase() : "…"}</span>
+              {" → "}sure <span style={{ color: C.cyan, fontWeight: 600 }}>{item?.confidence != null ? `${Math.round(item.confidence * 100)}%` : "…"}</span>
             </div>
             <div className="mt-3 h-[44px] max-w-[420px] text-center text-[13px] italic leading-snug" style={{ color: C.ink }}>
               {item && <span key={item.key} className="nr-fade">“{item.query}”</span>}
@@ -133,7 +136,7 @@ export default function HowItWorks() {
           </div>
 
           {/* right: outcome panels */}
-          <div data-col="right" className="flex w-[290px] shrink-0 flex-col gap-3">
+          <div data-col="right" className="flex w-full shrink-0 flex-col gap-3 lg:w-[290px]">
             <RoutePanel item={item} lit={outLit} />
             <CostPanel item={item} lit={outLit} />
             <ConfidencePanel item={item} lit={outLit} thresholds={data?.thresholds} />
@@ -145,26 +148,60 @@ export default function HowItWorks() {
             {data.simulated && <span className="rounded-full border px-2 py-0.5 font-semibold" style={{ borderColor: "rgba(245,183,78,0.6)", color: C.amber, background: "rgba(245,183,78,0.08)" }}>SIMULATED</span>}
           </div>
         )}
-        {error && <div className="absolute inset-x-0 bottom-3 text-center text-xs text-red-300">Could not load the walkthrough: {error}</div>}
+        {!data && !error && <div className="absolute inset-x-0 bottom-3 text-center text-xs" style={{ color: C.mute }}>Running the six examples through NeuroRoute…</div>}
+        {error && <div role="alert" className="absolute inset-x-0 bottom-3 text-center text-xs text-red-300">Couldn't load the examples. Is the NeuroRoute server running? <button className="underline" onClick={() => window.location.reload()}>Reload</button></div>}
       </div>
 
       <div className="grid gap-3 text-xs text-ink2 md:grid-cols-3">
-        <p><b className="text-ink">Left:</b> six example questions. Each one is run through the real NeuroRoute pipeline when this page first loads; the animation cycles through them. Click one to hold it.</p>
-        <p><b className="text-ink">Centre:</b> NeuroRoute scores complexity, picks the cheapest model and data steps that should work, then checks a calibrated confidence score.</p>
-        <p><b className="text-ink">Right:</b> what actually happened: the model used (and any escalation), cost against the fixed pipeline, and the confidence decision.
-          {data?.simulated && " With mock models these values are simulated."}</p>
+        <p><b className="text-ink">1. The question comes in.</b> NeuroRoute rates how hard it is and whether it needs company records, documents, a calculator or code.</p>
+        <p><b className="text-ink">2. It picks the cheapest fit.</b> Easy questions go to a small, cheap model; hard ones to a large one. Only the data steps that are needed run.</p>
+        <p><b className="text-ink">3. It checks the answer.</b> If it is sure, the answer goes out. If not, a checker double-checks it or a bigger model takes over.
+          {data?.simulated && " In this demo the models are simulated, so costs and times are illustrative."}</p>
       </div>
       {item && (
         <div className="rounded-xl border border-line bg-panel p-4 text-xs">
-          <div className="mb-1 font-semibold text-ink">Why this route: {item.title}</div>
+          <div className="mb-1 font-semibold text-ink">Why NeuroRoute answered “{item.title}” this way</div>
           <ul className="list-disc space-y-0.5 pl-5 text-ink2">
-            <li>task <b>{item.task}</b>, data needed <b>{item.data_need}</b>, severity {item.severity}{item.drivers.length ? `; drivers: ${item.drivers.join(", ")}` : ""}</li>
-            {item.reasons.map((r, i) => <li key={i}>{r}</li>)}
-            {item.decisions.map((d, i) => <li key={`d${i}`}>confidence step: {d.reason} → <b>{d.action}</b></li>)}
+            <li>It needed <b>{DATA_NEED_LABEL[item.data_need ?? ""] ?? item.data_need}</b> and was rated <b>{item.severity ?? "–"}</b>, so it started with the <b title={ROLE_HINT[item.selected_role ?? ""]}>{(ROLE_LABEL[item.selected_role ?? ""] ?? item.selected_role ?? "–").toLowerCase()}</b>
+              {item.final_role && item.final_role !== item.selected_role ? <> and finished with the <b>{(ROLE_LABEL[item.final_role] ?? item.final_role).toLowerCase()}</b></> : null}.</li>
+            {item.decisions.map((d, i) => <li key={`d${i}`}>Confidence {Math.round(d.confidence * 100)}%, so the answer was <b>{ACTION_LABEL[d.action] ?? d.action}</b>.</li>)}
           </ul>
+          <details className="mt-2 text-ink2"><summary className="cursor-pointer text-[11px]">Technical reasons</summary>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[11px]">
+              <li>task {item.task}, data {item.data_need}, complexity {item.complexity?.toFixed(2)}{item.drivers.length ? `; drivers: ${item.drivers.join(", ")}` : ""}</li>
+              {item.reasons.map((r, i) => <li key={i}>{r}</li>)}
+              {item.decisions.map((d, i) => <li key={`t${i}`}>{d.reason} → {d.action}</li>)}
+            </ul>
+          </details>
         </div>
       )}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- welcome: what this is, and where to start
+function Welcome() {
+  const cards = [
+    { href: "#hr", icon: "🧑‍💼", title: "Ask the HR assistant", text: "“How many leave days do I have left?” Answers from your own records and the company policies." },
+    { href: "#support", icon: "🎧", title: "Ask the Support assistant", text: "“Which tickets are about to miss their deadline?” Answers for a support agent or team lead." },
+    { href: "#playground", icon: "💬", title: "Ask anything", text: "Type any question and see each step NeuroRoute took, what it cost and how sure it is." },
+  ];
+  return (
+    <section aria-labelledby="welcome-h" className="rounded-2xl border border-line bg-panel p-5 sm:p-6">
+      <h2 id="welcome-h" className="text-lg font-semibold tracking-tight">Big AI models are slow and expensive. Most questions don't need one.</h2>
+      <p className="mt-1 max-w-3xl text-sm text-ink2">
+        NeuroRoute sends each question to the smallest model that can answer it well, fetches only the company data it needs, and checks how sure it is.
+        When it isn't sure, it double-checks or hands the question to a bigger model. The goal: answers close to what the biggest model gives, for a fraction of the cost. The Results pages show how close it gets.
+      </p>
+      <div className="mt-4 grid gap-3 md:grid-cols-3">
+        {cards.map((c) => (
+          <a key={c.href} href={c.href} className="group rounded-xl border border-line bg-stone-50 p-4 transition hover:border-s1 hover:bg-white">
+            <div className="flex items-center gap-2 text-sm font-semibold text-ink"><span aria-hidden>{c.icon}</span>{c.title}<span className="ml-auto text-s1 transition group-hover:translate-x-0.5" aria-hidden>→</span></div>
+            <p className="mt-1 text-xs text-ink2">{c.text}</p>
+          </a>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -263,9 +300,9 @@ function Flow({ data, active, outLit, reduced, children }: { data: Walkthrough |
   }, [reduced]);
 
   return (
-    <div ref={wrap} className="relative flex min-h-[560px] items-stretch gap-6 px-6 py-6">
-      <canvas ref={canvas} className="pointer-events-none absolute inset-0 z-0" aria-hidden />
-      <div className="relative z-10 flex w-full items-center gap-6">{children}</div>
+    <div ref={wrap} className="relative flex items-stretch gap-6 px-4 py-6 sm:px-6 lg:min-h-[560px]">
+      <canvas ref={canvas} className="pointer-events-none absolute inset-0 z-0 hidden lg:block" aria-hidden />
+      <div className="relative z-10 flex w-full flex-col items-center gap-6 lg:flex-row">{children}</div>
     </div>
   );
 }
@@ -286,7 +323,7 @@ function Panel({ title, right, lit, children }: { title: string; right?: React.R
 function RoutePanel({ item, lit }: { item?: Item; lit: boolean }) {
   const first = item?.selected_role, last = item?.final_role;
   return (
-    <Panel title="Route" lit={lit} right={item && lit ? `${last}${item.escalations ? ` (escalated ×${item.escalations})` : ""}` : ""}>
+    <Panel title="Which model answered" lit={lit} right={item && lit && last ? `${TIERS.find((t) => t.role === last)?.label ?? last}${item.escalations ? ` (passed up ×${item.escalations})` : ""}` : ""}>
       <div className="space-y-1">
         {TIERS.map((t, i) => {
           const isFirst = lit && t.role === first, isFinal = lit && t.role === last;
@@ -306,7 +343,7 @@ function RoutePanel({ item, lit }: { item?: Item; lit: boolean }) {
         {lit && (item?.steps.length ? item.steps.map((s) => (
           <span key={s.id} className="nr-fade rounded border px-1.5 py-0.5 text-[10px]"
             style={{ borderColor: s.runtime ? "rgba(245,183,78,0.6)" : "rgba(98,227,255,0.45)", color: s.runtime ? C.amber : C.cyan }}>
-            {s.label}{s.runtime ? " · added at runtime" : ""}
+            {s.label}{s.runtime ? " · added when needed" : ""}
           </span>
         )) : <span className="text-[10px]" style={{ color: C.mute }}>no data or tools needed</span>)}
       </div>
@@ -327,9 +364,9 @@ function CostPanel({ item, lit }: { item?: Item; lit: boolean }) {
     </div>
   );
   return (
-    <Panel title="Cost vs fixed pipeline" lit={lit} right={lit && fixed ? `−${saved.toFixed(saved >= 99 ? 1 : 0)}%` : ""}>
+    <Panel title="Cost vs always using the largest model" lit={lit} right={lit && fixed ? `−${saved.toFixed(saved >= 99 ? 1 : 0)}%` : ""}>
       <div className="space-y-1.5">
-        {bar(fixed, "rgba(78,161,255,0.75)", "fixed (est.)")}
+        {bar(fixed, "rgba(78,161,255,0.75)", "largest (est.)")}
         {bar(ours, C.amber, "NeuroRoute")}
       </div>
       <div className="mt-1.5 text-[10px]" style={{ color: C.mute }}>{lit && item ? `${item.model_calls} model call${item.model_calls === 1 ? "" : "s"} · ${(item.latency_ms / 1000).toFixed(2)} s` : " "}</div>
@@ -342,19 +379,19 @@ function ConfidencePanel({ item, lit, thresholds }: { item?: Item; lit: boolean;
   const conf = item?.confidence ?? 0;
   const last = item?.decisions.at(-1)?.action ?? "";
   return (
-    <Panel title="Confidence check" lit={lit} right={lit ? last : ""}>
+    <Panel title="How sure is it?" lit={lit} right={lit && last ? ACTION_LABEL[last] ?? last : ""}>
       <div className="relative mt-3 h-2 rounded-full" style={{ background: "linear-gradient(90deg, rgba(236,70,71,0.45) 0%, rgba(245,183,78,0.45) 55%, rgba(10,172,35,0.55) 100%)" }}>
         {[lo, hi].map((t) => <div key={t} className="absolute -top-1.5 h-5 w-px" style={{ left: `${t * 100}%`, background: "rgba(232,237,255,0.6)" }} />)}
         <div className="absolute -top-[5px] h-[18px] w-[18px] -translate-x-1/2 rounded-full border-2 transition-all duration-1000"
           style={{ left: `${(lit ? conf : 0) * 100}%`, borderColor: "#fff", background: C.amber, boxShadow: "0 0 12px rgba(245,183,78,0.8)" }} />
       </div>
       <div className="mt-2 flex justify-between text-[10px]" style={{ color: C.mute }}>
-        <span>escalate &lt; {lo}</span><span>verify</span><span>accept ≥ {hi}</span>
+        <span>pass up &lt; {Math.round(lo * 100)}%</span><span>double-check</span><span>accept ≥ {Math.round(hi * 100)}%</span>
       </div>
       <div className="mt-1.5 flex min-h-[18px] flex-wrap items-center gap-1 text-[10px]">
         {lit && item?.decisions.map((d, i) => (
           <span key={i} className="nr-fade rounded px-1.5 py-0.5" style={{ background: "rgba(98,227,255,0.10)", color: C.ink }}>
-            {d.confidence.toFixed(2)} → {d.action}
+            {Math.round(d.confidence * 100)}% → {ACTION_LABEL[d.action] ?? d.action}
           </span>
         ))}
       </div>
