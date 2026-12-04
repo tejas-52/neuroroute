@@ -126,6 +126,31 @@ facts (passed in as the only evidence). Nothing here hires, rejects, rates, appr
 Every feature is logged in `ai_request_logs` (features with no model call as `provider_mode=local`), so
 AI Intelligence shows all AI use.
 
+### 5.2 NeuroRoute live (`app/hrms/api/showcase.py`, page `#/neuroroute`)
+
+The page that shows the engine at work, for admins (`ai.console`) and for demos.
+
+* **Centrepiece.** The question enters on the left, the NeuroRoute circle in the middle lights its stages
+  (classify, complexity, plan, data, model, check, confidence, decision), a beam goes to the model it
+  picked (Small, Medium, Large, Checker, with model names and prices), escalations are drawn as an arrow
+  between tiers, and the answer card shows cost, time and confidence. Every step comes from the
+  request's stored trace (`executed_path`, `model_calls`, `decisions`), so it is a replay of a real
+  run, labelled with its request number. A step list below narrates it and can be clicked; the full
+  execution graph opens underneath. Under reduced motion it shows the end state straight away.
+* **Live.** While "Live" is on, the page polls `/requests?after_id=` every 3 seconds and plays any new
+  AI request made anywhere in the HR system.
+* **Try it.** Example questions of rising difficulty, a cost cap slider (moving it after a run re-runs
+  the same question at the new cap, so the re-routing shows at once: e.g. Medium + check without a cap,
+  Small alone at $0.0005), and "also run the fixed pipeline" for a side-by-side result.
+* **Savings.** Two numbers, kept apart: *estimated* (actual cost vs the engine's planning-time estimate
+  of a fixed pipeline, which runs high) and *measured* (questions run both ways on this page). One
+  question is an example, not a benchmark; the benchmark page has the measured result over many.
+* **Complexity → model** chart and a filterable **history** (feature, complexity, escalated only) with
+  the route, the reason, confidence, cost and time. Click a row to replay it. "Replay an escalation"
+  finds the latest escalated request.
+* Runs started here use the admin's own data access (readable policies and own records) and are
+  logged as feature `showcase`. Org isolation as everywhere: another organisation gets 404.
+
 ## 6. Status
 
 Honest status on 4 December 2026. "Complete" means it works end to end in the interface and API and
@@ -155,8 +180,9 @@ is covered by tests or a manual click-through; it does not mean production-ready
 | AI: predictive analytics | Complete | Simple linear and rate-based estimates, no machine-learned model; sample data has only 2 leavers, so attrition figures are thin |
 | AI: letters, certificate extraction, document summaries | Complete | Templates are samples for Legal to replace; no e-signature or sending |
 | AI: knowledge finder | Complete | Only as good as recorded skills, which are mostly self-reported |
+| NeuroRoute live (showcase page) | Complete in demo mode | Costs and times are simulated in this environment; the narrow-screen view shows the step list, not the diagram |
 
-Tests: `make test` runs 201 backend tests (168 engine + 33 HR). `make test-hr` runs the HR tests; set
+Tests: `make test` runs 210 backend tests (168 engine + 42 HR). `make test-hr` runs the HR tests; set
 `HR_TEST_DATABASE_URL` to an empty PostgreSQL database to run them on PostgreSQL (passes on 16).
 
 Plan deviation: the frontend uses a small hash router and fetch hooks of its own
@@ -173,3 +199,4 @@ validation is the authority either way.
 | ![HR Assistant](img/hr/ai_assistant.png) | ![Predictive analytics](img/hr/ai_forecast.png) |
 | ![Candidate match and interview questions](img/hr/ai_candidate.png) | ![Find expertise](img/hr/ai_expertise.png) |
 | ![Letter generation](img/hr/ai_letter.png) | ![Fill from CV](img/hr/ai_cv_fill.png) |
+| ![NeuroRoute live: an escalation replayed](img/hr/ai_neuroroute_live.png) | ![NeuroRoute live: try it, complexity chart, history](img/hr/ai_neuroroute_history.png) |

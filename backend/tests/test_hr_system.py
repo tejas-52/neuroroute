@@ -434,3 +434,30 @@ def test_knowledge_finder_uses_work_profile_only(hr):
     for k in ("salary", "rating", "date_of_birth", "personal_email", "phone"):
         assert k not in str(top).lower()
     assert hr.login("admin", "northwind").get("/api/v1/ai/people/search", params={"q": "AWS"}).json()["total"] == 0
+
+
+def test_showcase_runs_replays_and_reroutes_under_budget(hr):
+    assert hr.login("employee").get("/api/v1/ai/showcase/overview").status_code == 403
+    assert hr.post("/api/v1/ai/showcase/run", json={"question": "How many leave days do I have?"}).status_code == 403
+    hr.login("admin")
+    q = "An employee on probation with 4 earned leaves wants 10 days off in March; analyse the leave and probation rules."
+    r = hr.post("/api/v1/ai/showcase/run", json={"question": q, "compare_fixed": True}).json()
+    a, f = r["adaptive"], r["fixed"]
+    assert a["row"]["mode"] == "adaptive" and f["row"]["mode"] == "fixed"
+    assert f["row"]["route"][0] == "t3" and a["trace"]["routing"]["executed_path"]
+    assert all({"role", "check"} <= set(s) for s in a["row"]["steps"])
+    cheap = hr.post("/api/v1/ai/showcase/run", json={"question": q, "max_usd": 0.0005}).json()["adaptive"]["row"]
+    assert cheap["route"] == ["t1"] and cheap["cost_usd"] <= 0.0005
+    assert any("budget" in x for x in cheap["reasons"]) or cheap["first_role"] == "t1"
+    o = hr.get("/api/v1/ai/showcase/overview").json()
+    assert o["totals"]["requests"] >= 2 and o["measured"]["pairs"] >= 1 and o["models"]["t3"]["name"]
+    assert o["simulated"] is True and "estimate" in o["method"]
+    lst = hr.get("/api/v1/ai/showcase/requests", params={"severity": a["row"]["severity"]}).json()
+    assert lst["total"] >= 1 and all(x["severity"] == a["row"]["severity"] for x in lst["items"])
+    assert hr.get("/api/v1/ai/showcase/requests", params={"after_id": lst["latest_id"]}).json()["items"] == []
+    rid = a["row"]["id"]
+    assert hr.get(f"/api/v1/ai/showcase/requests/{rid}").json()["trace"]["query"] == q
+    # another organisation can't see or replay these requests
+    other = hr.login("admin", "northwind")
+    assert other.get(f"/api/v1/ai/showcase/requests/{rid}").status_code == 404
+    assert other.get("/api/v1/ai/showcase/requests").json()["total"] == 0
