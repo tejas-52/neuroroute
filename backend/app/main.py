@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from app import __version__
 from app.api import routes_benchmark, routes_demo, routes_desk, routes_query, routes_system
 from app.config import PROJECT_ROOT, Settings, get_settings
+from app.hrms.api import ROUTERS as HR_ROUTERS
 from app.core.enterprise_services import EnterpriseDataServices
 from app.core.orchestrator import NeuroRouteOrchestrator, Orchestrator
 from app.departments.service import DeskHub
@@ -32,6 +33,10 @@ def create_app(settings: Settings | None = None, orchestrator: Orchestrator | No
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        if os.environ.get("HR_AUTO_SEED", "true").lower() != "false":
+            from app.hrms.seed import ensure_seeded
+            if ensure_seeded():
+                log.info("hr.seeded", note="sample data created")
         starter = getattr(app.state.orchestrator, "startup", None)
         if starter:
             await starter()
@@ -44,8 +49,8 @@ def create_app(settings: Settings | None = None, orchestrator: Orchestrator | No
         if closer:
             await closer()
 
-    app = FastAPI(title="NeuroRoute", version=__version__, lifespan=lifespan,
-                  description="Self-optimizing AI inference architecture")
+    app = FastAPI(title="SpectoV HR system", version=__version__, lifespan=lifespan,
+                  description="Enterprise HR management (/api/v1) with the NeuroRoute adaptive AI engine (/api) underneath")
     app.state.settings = settings
     app.state.store = TraceStore(settings.database_url)
     if orchestrator is None:
@@ -82,10 +87,15 @@ def create_app(settings: Settings | None = None, orchestrator: Orchestrator | No
         return JSONResponse(status_code=500, content={"detail": "internal error", "type": type(exc).__name__})
 
     app.include_router(routes_system.router)
-    app.include_router(routes_query.router)
-    app.include_router(routes_benchmark.router)
-    app.include_router(routes_demo.router)
+    from fastapi import Depends
+    from app.hrms.security import engine_guard, engine_platform_guard
+    guarded = [Depends(engine_guard)]  # benchmark evidence: anyone who may open AI Intelligence
+    app.include_router(routes_query.router, dependencies=[Depends(engine_platform_guard)])  # cross-org traces
+    app.include_router(routes_benchmark.router, dependencies=guarded)
+    app.include_router(routes_demo.router, dependencies=guarded)
     app.include_router(routes_desk.router)
+    for r in HR_ROUTERS:  # SpectoV HR system (/api/v1/...)
+        app.include_router(r)
 
     # the built dashboard (frontend/dist), served from the same origin as the API
     dist = Path(os.environ.get("NR_FRONTEND_DIST", PROJECT_ROOT / "frontend" / "dist"))

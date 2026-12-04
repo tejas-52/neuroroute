@@ -91,9 +91,9 @@ export default function App() {
             );
           })}
         </nav>
-        <a href="#home" className="mt-6 flex items-center gap-2.5 rounded-md border border-line bg-sunken px-2.5 py-2 text-[12px] text-ink2 transition-colors hover:border-line-hover hover:text-ink">
+        <a href="#/ai" className="mt-6 flex items-center gap-2.5 rounded-md border border-line bg-sunken px-2.5 py-2 text-[12px] text-ink2 transition-colors hover:border-line-hover hover:text-ink">
           <Icon name="external" size={14} className="shrink-0 text-s1" />
-          <span><span className="block font-medium text-ink">SpectoV Workplace</span><span className="block text-[11px] leading-tight">The company assistant this engine runs</span></span>
+          <span><span className="block font-medium text-ink">Back to SpectoV HR system</span><span className="block text-[11px] leading-tight">The HR product this engine serves</span></span>
         </a>
         {c && (
           <div className="mt-8 space-y-2 rounded-md border border-line bg-sunken p-2.5 text-[11px] text-ink2 lg:mt-auto">

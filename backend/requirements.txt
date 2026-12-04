@@ -11,3 +11,9 @@ openai==3.63.0
 numpy==2.5.5
 scikit-learn==1.9.1
 faiss-cpu==1.16.0
+# SpectoV HR system
+alembic==1.20.1
+argon2-cffi==25.1.0
+psycopg[binary]==3.3.9
+python-multipart==0.0.34
+opentelemetry-api<1.46

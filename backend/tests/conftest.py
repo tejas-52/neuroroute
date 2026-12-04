@@ -29,6 +29,9 @@ def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
     for k in list(os.environ):
         if k.startswith(("NEBIUS_", "NR_", "NEUROROUTE_")):
             monkeypatch.delenv(k, raising=False)
+    # engine tests run without the HR system's sign-in and sample data (HR tests set these themselves)
+    monkeypatch.setenv("HR_PROTECT_ENGINE", "false")
+    monkeypatch.setenv("HR_AUTO_SEED", "false")
 
 
 @pytest.fixture
