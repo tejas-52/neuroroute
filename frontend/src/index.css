@@ -35,3 +35,5 @@ body { background: var(--color-page); color: var(--color-ink); }
 /* visible keyboard focus everywhere, without changing mouse clicks */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--color-s1); outline-offset: 2px; border-radius: 6px; }
 details > summary::-webkit-details-marker { display: none; }
+/* grid items may shrink below their content width (charts, long chips), so narrow screens don't scroll sideways */
+.grid > * { min-width: 0; }
