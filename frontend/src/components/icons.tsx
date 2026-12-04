@@ -12,6 +12,8 @@ const P: Record<string, string> = {
   users: "M6 7a2.25 2.25 0 1 0 0-4.5A2.25 2.25 0 0 0 6 7zM2 13.5c.4-2.2 2-3.5 4-3.5s3.6 1.3 4 3.5M10.5 3a2 2 0 0 1 0 4M12 10.2c1 .5 1.7 1.6 2 3.3",
   headset: "M3 9V8a5 5 0 0 1 10 0v1M3 9h2v3.5H3.5A.5.5 0 0 1 3 12zM13 9h-2v3.5h1.5a.5.5 0 0 0 .5-.5zM12 12.5c0 1-1 1.5-3 1.5",
   check: "m3.5 8.5 3 3 6-7",
+  sun: "M8 10.75a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5zM8 1.75v1.5M8 12.75v1.5M1.75 8h1.5M12.75 8h1.5M3.6 3.6l1.05 1.05M11.35 11.35l1.05 1.05M3.6 12.4l1.05-1.05M11.35 4.65l1.05-1.05",
+  moon: "M13.25 9.6A5.5 5.5 0 0 1 6.4 2.75a5.5 5.5 0 1 0 6.85 6.85z",
   x: "m4.5 4.5 7 7m0-7-7 7",
   alert: "M8 2.5 14 13H2zM8 6.5v3M8 11.2v.3",
   info: "M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM8 7.5V11M8 5.2v.3",
@@ -61,11 +63,11 @@ export function Icon({ name, size = 14, ...rest }: { name: IconName; size?: numb
 export function Logo({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden>
-      <rect x="0.5" y="0.5" width="19" height="19" rx="5" fill="#111720" stroke="#27313D" />
-      <path d="M5 10h3.5M8.5 10c2 0 2-4.5 4.5-4.5M8.5 10H13M8.5 10c2 0 2 4.5 4.5 4.5" stroke="#3A4656" strokeWidth="1.4" fill="none" strokeLinecap="round" />
-      <path d="M5 10h3.5c2 0 2-4.5 4.5-4.5" stroke="#4F8CFF" strokeWidth="1.6" fill="none" strokeLinecap="round" />
-      <circle cx="5" cy="10" r="1.6" fill="#E8EDF4" />
-      <circle cx="14.2" cy="5.5" r="1.4" fill="#4F8CFF" /><circle cx="14.2" cy="10" r="1.2" fill="#3A4656" /><circle cx="14.2" cy="14.5" r="1.2" fill="#3A4656" />
+      <rect x="0.5" y="0.5" width="19" height="19" rx="5" fill="var(--color-panel)" stroke="var(--color-line)" />
+      <path d="M5 10h3.5M8.5 10c2 0 2-4.5 4.5-4.5M8.5 10H13M8.5 10c2 0 2 4.5 4.5 4.5" stroke="var(--color-mute)" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+      <path d="M5 10h3.5c2 0 2-4.5 4.5-4.5" stroke="var(--color-s1)" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      <circle cx="5" cy="10" r="1.6" fill="var(--color-ink)" />
+      <circle cx="14.2" cy="5.5" r="1.4" fill="var(--color-s1)" /><circle cx="14.2" cy="10" r="1.2" fill="var(--color-mute)" /><circle cx="14.2" cy="14.5" r="1.2" fill="var(--color-mute)" />
     </svg>
   );
 }

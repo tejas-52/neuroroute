@@ -33,7 +33,7 @@ export function PathChain({ path }: { path: string }) {
         return (
           <span key={i} className="inline-flex items-center gap-1">
             {i > 0 && <span className="text-ink3">›</span>}
-            <span className={`mono inline-flex items-center gap-1 rounded border px-1 text-[10.5px] ${esc ? "border-warn/40 text-[#E7B867]" : "border-line text-ink2"}`}>
+            <span className={`mono inline-flex items-center gap-1 rounded border px-1 text-[10.5px] ${esc ? "border-warn/40 text-warn-ink" : "border-line text-ink2"}`}>
               {role && <span className="h-2 w-[3px] rounded-sm" style={{ background: ROLE_COLOR[role] }} />}
               {role ? (ROLE_LABEL[role] ?? role).replace(" model", "") : p.replace(/_\d+$/, "").replace("_fallback", "")}
             </span>
@@ -62,7 +62,7 @@ export default function Overview() {
     <div className="space-y-4">
       <ErrorBox error={m.error} onRetry={m.reload} what="Couldn't load the live numbers" />
       {b.data && cmp && ci && (
-        <a href="#benchmark" className="group flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line bg-panel px-4 py-2.5 text-[13px] text-ink2 transition-colors hover:border-[#36424F]">
+        <a href="#benchmark" className="group flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line bg-panel px-4 py-2.5 text-[13px] text-ink2 transition-colors hover:border-line-hover">
           <span className="hidden text-[11px] font-medium uppercase tracking-[0.08em] text-ink3 sm:inline">Benchmark</span>
           <span className="min-w-0 basis-full sm:basis-0 sm:flex-1"><Verdict cost={cmp.cost_change_pct} pts={cmp.task_success_change_pts} lo={ci.task_success_diff[1] * 100} hi={ci.task_success_diff[2] * 100} speed={cmp.p50_latency_change_pct} /></span>
           <SourceTag source="test" simulated={b.data.meta.simulated} />
@@ -92,7 +92,7 @@ export default function Overview() {
             </Card>
             <Card title="Model distribution" subtitle="First model picked vs the model that gave the final answer." right={<SourceTag source="server" simulated={sim} />}>
               {r && <GroupedBars height={200} data={roles.map((k) => ({ name: (ROLE_LABEL[k] ?? k).replace(" model", ""), first: r.selected_role[k] ?? 0, final: r.final_role[k] ?? 0 }))}
-                series={[{ key: "first", label: "first pick", color: "#5A7BA3" }, { key: "final", label: "final answer", color: ACCENT }]} />}
+                series={[{ key: "first", label: "first pick", color: "var(--color-r-t1)" }, { key: "final", label: "final answer", color: ACCENT }]} />}
             </Card>
           </div>
 
@@ -103,7 +103,7 @@ export default function Overview() {
             </Card>
             <Card title="Escalation frequency" subtitle="Share of requests in each batch that were passed to a bigger model.">
               <StackedColumns data={bk.map((g) => ({ name: `${g.from}–${g.to}`, escalated: g.items.filter((s) => s.escalated).length, kept: g.items.filter((s) => !s.escalated).length }))}
-                series={[{ key: "escalated", label: "escalated", color: WARN }, { key: "kept", label: "answered by first model", color: "#2F3A48" }]} />
+                series={[{ key: "escalated", label: "escalated", color: WARN }, { key: "kept", label: "answered by first model", color: "var(--color-node)" }]} />
             </Card>
           </div>
 

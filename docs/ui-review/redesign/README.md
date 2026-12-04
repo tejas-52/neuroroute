@@ -20,3 +20,19 @@ Only the dashboard (`frontend/`) changed. No API, engine, data or benchmark numb
 - Playwright (Chromium) at 1440, 1024, 768 and 390 px on every page: no console errors, no page scrolls sideways. HR "Someone else's salary" still returns the access-restricted answer.
 
 Screenshots in this folder: `how-1440`, `overview-1440`, `playground-1440` (+ `-mid` during replay), `executions-sel-1440`, `routing-1440`, `benchmark-1440`, `hr-answer-1440`, and phone views `how-390`, `overview-390`, `playground-390`.
+
+## Light theme and motion (follow-up, 4 Dec)
+
+- **Light theme.** A Light / Dark button sits in the page header (and in the phone top bar). The choice is saved in `localStorage` (`nr-theme`) and applied before first paint by a small script in `index.html`, so there is no flash. Dark stays the default. Every colour is now a CSS variable: `src/index.css` keeps the dark values in `@theme static` and overrides them under `:root[data-theme="light"]`. Chip text tints darken in light mode to keep contrast, and the model-size ramp flips so the largest model is still the strongest colour. Charts, the graph SVG and inline styles read the same variables through `theme.ts`, which also adds `alpha()` (a `color-mix` helper) in place of hex alpha suffixes. The theme switch cross-fades where the browser supports view transitions.
+- **Motion that explains something.** Each one is short, runs once, and is off under `prefers-reduced-motion`:
+  - Page sections settle in from top to bottom in reading order.
+  - KPI numbers count up from zero, so their size registers.
+  - Sparklines draw left to right.
+  - Chart bars grow from the baseline and lines draw in direction of time (550 ms).
+  - Budget meters grow from zero.
+  - In the execution graph, each edge draws itself from source to target as the replay reaches it, showing direction of travel.
+  - Step status marks pop in when a step finishes. An escalation gets a single amber ring and the final answer a single green ring.
+  - The confidence-by-pass line draws segment by segment as each pass completes.
+- **Checks.** `tsc` and `vite build` pass. Playwright at 1440 and 390 in both themes: no console errors, no sideways scroll. The toggle persists across a reload, and `theme-color` follows the theme. No backend files changed. Fixed: on 2- and 3-column layouts, the five-item run summary on Start here now fills its last row.
+
+Light screenshots are in `light/`. `light/replay-mid-dark.png` is a frame from the middle of a replay.

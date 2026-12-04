@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { api } from "../api";
 import { CostQuality, GroupedBars, HBars, Reliability } from "../components/charts";
 import { Card, Empty, ErrorBox, PanelSkeleton, Segmented, SimBanner, SourceTag, Table, Term, useLoad } from "../components/ui";
-import { TIER_LABEL, VARIANT_COLOR, VARIANT_LABEL, VARIANT_SHORT, compact, ms, num, pct, usdAuto } from "../theme";
+import { TIER_LABEL, VARIANT_COLOR, alpha, VARIANT_LABEL, VARIANT_SHORT, compact, ms, num, pct, usdAuto } from "../theme";
 import type { BenchSummary } from "../types";
 import { Verdict } from "./Overview";
 
@@ -81,7 +81,7 @@ export default function Benchmark() {
         </Card>
         <Card title="Latency" subtitle="Median and slowest 5%." right={<SourceTag source="test" simulated={sim} />}>
           <HBars labelWidth={112} fmt={(v) => (v >= 1000 ? `${(v / 1000).toFixed(2)}s` : `${v.toFixed(0)}ms`)}
-            data={variants.flatMap((v) => [{ name: `${VARIANT_SHORT[v]} P50`, value: s[v].p50_latency_ms, color: VARIANT_COLOR[v] }, { name: `${VARIANT_SHORT[v]} P95`, value: s[v].p95_latency_ms, color: `${VARIANT_COLOR[v]}99` }])} />
+            data={variants.flatMap((v) => [{ name: `${VARIANT_SHORT[v]} P50`, value: s[v].p50_latency_ms, color: VARIANT_COLOR[v] }, { name: `${VARIANT_SHORT[v]} P95`, value: s[v].p95_latency_ms, color: alpha(VARIANT_COLOR[v], 60) }])} />
         </Card>
         <Card title="Can the confidence be trusted?" subtitle={`Points on the dashed line mean stated confidence matches accuracy. ECE ${num(s.adaptive.ece, 3)}, Brier ${num(s.adaptive.brier, 3)}.`} right={<SourceTag source="test" simulated={sim} />}>
           <Reliability bins={s.adaptive.reliability} color={VARIANT_COLOR.adaptive} />

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import { Icon, Logo, type IconName } from "./components/icons";
 import { Badge, useLoad } from "./components/ui";
+import { useThemeMode } from "./components/themeMode";
 import Benchmark from "./pages/Benchmark";
 import Desk from "./pages/Desk";
 import Executions from "./pages/Executions";
@@ -40,6 +41,7 @@ export default function App() {
   const [page, setPage] = useState<string>(fromHash);
   const [menu, setMenu] = useState(false);
   const cfg = useLoad(api.configCached);
+  const theme = useThemeMode();
   useEffect(() => {
     const on = () => {
       const next = fromHash();
@@ -66,6 +68,7 @@ export default function App() {
         <Logo size={20} />
         <div className="min-w-0 flex-1 truncate text-[13px] font-medium">NeuroRoute <span className="font-normal text-ink2">/ {P.label}</span></div>
         {c && <Badge tone={sim ? "sim" : "real"}>{sim ? "simulated" : "live"}</Badge>}
+        <ThemeButton mode={theme.mode} onToggle={theme.toggle} />
       </header>
 
       <aside id="nav" aria-label="Main"
@@ -85,7 +88,7 @@ export default function App() {
               <div key={k}>
                 {g && g !== pg && <div className="mb-1 mt-4 px-2 text-[10px] font-medium uppercase tracking-[0.1em] text-ink3">{g}</div>}
                 <a href={`#${k}`} aria-current={active ? "page" : undefined}
-                  className={`group flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] transition-colors ${active ? "bg-raised text-ink shadow-[inset_2px_0_0_#4F8CFF]" : "text-ink2 hover:bg-raised/60 hover:text-ink"}`}>
+                  className={`group flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] transition-colors ${active ? "bg-raised text-ink shadow-[inset_2px_0_0_var(--color-s1)]" : "text-ink2 hover:bg-raised/60 hover:text-ink"}`}>
                   <Icon name={PAGES[k].icon} size={15} className={active ? "text-s1" : "text-ink3 group-hover:text-ink2"} />
                   {PAGES[k].label}
                 </a>
@@ -101,7 +104,7 @@ export default function App() {
               <span className="ml-auto mono text-ink3">{c.provider_mode}</span>
             </div>
             <p className="leading-snug">{sim ? "Routing and checks are real; model replies, costs and timings are simulated." : "Answers, costs and timings come from real model calls."}</p>
-            {c.fallback_reasons.length > 0 && <p className="text-[#E7B867]" title={c.fallback_reasons.join("; ")}>Fell back to demo mode: {c.fallback_reasons[0]}</p>}
+            {c.fallback_reasons.length > 0 && <p className="text-warn-ink" title={c.fallback_reasons.join("; ")}>Fell back to demo mode: {c.fallback_reasons[0]}</p>}
             <details>
               <summary className="cursor-pointer hover:text-ink">Routing settings</summary>
               <div className="mono mt-1.5 space-y-0.5 text-[10.5px]">
@@ -120,11 +123,24 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="text-lg font-semibold tracking-tight text-ink">{P.title}</h1>
             {c && <span className="hidden lg:inline"><Badge tone={sim ? "sim" : "real"} title={sim ? "Model replies, tokens, costs and timings are simulated" : undefined}>{sim ? "Simulated models" : "Real models"}</Badge></span>}
+            <span className="ml-auto hidden lg:inline-flex"><ThemeButton mode={theme.mode} onToggle={theme.toggle} labelled /></span>
           </div>
           <p className="mt-1 max-w-3xl text-[13px] text-ink2">{P.sub}</p>
         </div>
         <div key={page} className="nr-page mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8"><Page /></div>
       </main>
     </div>
+  );
+}
+
+/** Light / dark switch. The icon shows the theme you will switch to. */
+function ThemeButton({ mode, onToggle, labelled }: { mode: "dark" | "light"; onToggle: () => void; labelled?: boolean }) {
+  const next = mode === "dark" ? "light" : "dark";
+  return (
+    <button onClick={onToggle} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`}
+      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-panel px-2 text-xs text-ink2 transition-colors hover:border-line-hover hover:text-ink">
+      <span key={mode} className="nr-pop inline-flex"><Icon name={next === "light" ? "sun" : "moon"} size={15} /></span>
+      {labelled && <span>{next === "light" ? "Light" : "Dark"}</span>}
+    </button>
   );
 }

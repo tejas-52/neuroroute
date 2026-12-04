@@ -10,9 +10,9 @@ import type { DeskDoc, DeskDocChunks, DeskId, Persona, QueryResponse } from "../
 const ACCESS_TONE: Record<string, string> = {
   all: "border-line bg-raised text-ink2",
   agents: "border-line bg-raised text-ink2",
-  managers: "border-s1/35 bg-s1/10 text-[#8DB4FF]",
-  leads: "border-[#A38BC9]/40 bg-[#A38BC9]/10 text-[#C9B6E8]",
-  hr: "border-[#A38BC9]/40 bg-[#A38BC9]/10 text-[#C9B6E8]",
+  managers: "border-s1/35 bg-s1/10 text-s1-ink",
+  leads: "border-violet/40 bg-violet/10 text-violet-ink",
+  hr: "border-violet/40 bg-violet/10 text-violet-ink",
 };
 /** Who can read a document, in words. */
 const ACCESS_LABEL: Record<string, string> = {
@@ -54,7 +54,7 @@ function AnswerCard({ t, onOpenDoc }: { t: Turn; onOpenDoc: (id: string) => void
       {access.length > 0 && (
         <div className="mt-3 space-y-1">
           {access.map((n, i) => (
-            <div key={i} className="flex items-start gap-1.5 rounded border border-crit/30 bg-crit/[0.07] px-2 py-1 text-[11px] text-[#F2B6BA]">
+            <div key={i} className="flex items-start gap-1.5 rounded border border-crit/30 bg-crit/[0.07] px-2 py-1 text-[11px] text-crit-ink2">
               <Icon name="lock" size={12} className="mt-px shrink-0 text-crit" /><span>{n.replace(/^Access( restricted)?: /, "")}</span>
             </div>
           ))}
@@ -70,7 +70,7 @@ function AnswerCard({ t, onOpenDoc }: { t: Turn; onOpenDoc: (id: string) => void
             </button>
           ))}
           {recs.slice(0, 8).map((c) => (
-            <span key={c.source_id} title="A database record used for this answer" className="mono inline-flex items-center gap-1 rounded border border-warn/30 bg-warn/[0.06] px-1.5 py-0.5 text-[11px] text-[#E2C08C]"><Icon name="db" size={11} />{c.source_id}</span>
+            <span key={c.source_id} title="A database record used for this answer" className="mono inline-flex items-center gap-1 rounded border border-warn/30 bg-warn/[0.06] px-1.5 py-0.5 text-[11px] text-warn-ink2"><Icon name="db" size={11} />{c.source_id}</span>
           ))}
           {recs.length > 8 && <span className="text-[11px] text-ink2">+{recs.length - 8} records</span>}
         </div>
@@ -96,7 +96,7 @@ function DocViewer({ desk, persona, id, onClose }: { desk: DeskId; persona: stri
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-black/50" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={d.data?.title ?? id} className="nr-fade h-full w-full max-w-xl overflow-y-auto border-l border-line bg-panel p-6 shadow-[0_0_40px_rgba(0,0,0,0.5)]" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={d.data?.title ?? id} className="nr-fade h-full w-full max-w-xl overflow-y-auto border-l border-line bg-panel p-6 shadow-[var(--nr-shadow-lg)]" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <div className="mono text-xs text-ink2">{id}</div>
@@ -107,7 +107,7 @@ function DocViewer({ desk, persona, id, onClose }: { desk: DeskId; persona: stri
               <span>· {d.data.chunks.length} sections</span>{d.data.data_status === "MOCK_SYNTHETIC" ? <Badge tone="sim">made-up demo document</Badge> : <Badge>{d.data.data_status}</Badge>}
             </div>}
           </div>
-          <button ref={closeBtn} onClick={onClose} className="rounded-md border border-line bg-raised px-2 py-1 text-xs text-ink hover:border-[#36424F]">Close (Esc)</button>
+          <button ref={closeBtn} onClick={onClose} className="rounded-md border border-line bg-raised px-2 py-1 text-xs text-ink hover:border-line-hover">Close (Esc)</button>
         </div>
         <ErrorBox error={d.error} />
         <div className="space-y-3">
@@ -154,7 +154,7 @@ function Upload({ desk, persona, levels, onDone }: { desk: DeskId; persona: Pers
         </select>
       </label>
       <Button kind="primary" icon="upload" onClick={go} disabled={!file || busy}>{busy ? "Indexing…" : "Add to knowledge base"}</Button>
-      {msg && <div className="rounded border border-good/35 bg-good/10 px-2 py-1 text-[#7AD3A8]">{msg}</div>}
+      {msg && <div className="rounded border border-good/35 bg-good/10 px-2 py-1 text-good-ink2">{msg}</div>}
       <ErrorBox error={err} />
     </div>
   );
@@ -168,7 +168,7 @@ function Library({ desk, persona, onOpen }: { desk: DeskId; persona: Persona; on
     <Card title="Company documents" subtitle={lib.data ? `${persona.name} can open ${readable} of ${lib.data.length}. Locked ones are hidden from their answers too.` : undefined}
       right={persona.can_upload ? (
         <div className="inline-flex rounded-md border border-line bg-sunken p-0.5 text-[11px]" role="tablist">
-          {(["docs", "upload"] as const).map((k) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-[4px] px-2 py-0.5 ${tab === k ? "bg-raised text-ink shadow-[0_0_0_1px_#2F3A48]" : "text-ink2 hover:text-ink"}`}>{k === "docs" ? "Documents" : "Upload"}</button>)}
+          {(["docs", "upload"] as const).map((k) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-[4px] px-2 py-0.5 ${tab === k ? "bg-raised text-ink shadow-[0_0_0_1px_var(--color-node)]" : "text-ink2 hover:text-ink"}`}>{k === "docs" ? "Documents" : "Upload"}</button>)}
         </div>) : undefined}>
       <ErrorBox error={lib.error} onRetry={lib.reload} what="Couldn't load the documents" />
       {!lib.data && !lib.error && <Thinking label="Loading documents…" detail="" />}
@@ -241,7 +241,7 @@ export default function Desk({ desk }: { desk: DeskId }) {
         <div className="grid gap-3 md:grid-cols-3" role="radiogroup" aria-label="Choose a person">
           {info.personas.map((p) => (
             <button key={p.id} role="radio" aria-checked={p.id === persona.id} onClick={() => { setPersonaId(p.id); setTurns([]); }}
-              className={`rounded-md border p-3 text-left transition-colors ${p.id === persona.id ? "border-s1/70 bg-s1/[0.06] shadow-[inset_0_0_0_1px_rgba(79,140,255,0.35)]" : "border-line bg-panel hover:border-[#36424F] hover:bg-raised"}`}>
+              className={`rounded-md border p-3 text-left transition-colors ${p.id === persona.id ? "border-s1/70 bg-s1/[0.06] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-s1)_35%,transparent)]" : "border-line bg-panel hover:border-line-hover hover:bg-raised"}`}>
               <div className="flex items-center justify-between"><span className="text-[13px] font-medium text-ink">{p.name} <span className="font-normal text-ink2">· {p.label}</span></span>
                 {p.id === persona.id && <span className="inline-flex items-center gap-1 text-[11px] font-medium text-s1"><Icon name="check" size={11} strokeWidth={2} />selected</span>}</div>
               <div className="text-[11px] text-ink2">{p.blurb}</div>
@@ -272,7 +272,7 @@ export default function Desk({ desk }: { desk: DeskId }) {
               <span className="text-[11px] text-ink2">Try:</span>
               {me.data?.workflows.map((w) => (
                 <button key={w.label} onClick={() => ask(w.query)} disabled={busy} title={w.query}
-                  className="rounded border border-line bg-raised px-2 py-0.5 text-[11px] text-ink2 transition-colors hover:border-[#36424F] hover:text-ink disabled:opacity-50">{w.label}</button>
+                  className="rounded border border-line bg-raised px-2 py-0.5 text-[11px] text-ink2 transition-colors hover:border-line-hover hover:text-ink disabled:opacity-50">{w.label}</button>
               ))}
             </div>
             <div className="space-y-4">
@@ -290,7 +290,7 @@ export default function Desk({ desk }: { desk: DeskId }) {
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Ask the ${info.name}…`} aria-label={`Your question for the ${info.name}`}
                 className="nr-input h-9 min-w-0 flex-1 px-3 text-[13px]" />
               <label className="order-last flex w-full items-center gap-1 text-[11px] text-ink2 sm:order-none sm:w-auto" title="Also run the same question through the fixed pipeline (largest model every time) and show how much NeuroRoute saved">
-                <input type="checkbox" className="accent-[#4F8CFF]" checked={compare} onChange={(e) => setCompare(e.target.checked)} /> compare cost with largest model
+                <input type="checkbox" className="accent-s1" checked={compare} onChange={(e) => setCompare(e.target.checked)} /> compare cost with largest model
               </label>
               <Button kind="primary" type="submit" disabled={busy || !q.trim()}>Ask</Button>
             </form>

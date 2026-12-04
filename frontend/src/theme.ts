@@ -1,8 +1,12 @@
 // Colour follows meaning. Model size is ordinal (small -> large), so the three sizes share one
 // slate-blue ramp that gets brighter with size; code and checker models get their own muted hues.
 // The saturated accent blue is reserved for interaction and for "NeuroRoute" in comparisons.
+// Every colour is a CSS variable, so the light and dark themes swap them without re-rendering.
+const v = (name: string) => `var(--color-${name})`;
+/** Mix a colour (hex or var) with transparency: alpha(WARN, 60) = 60% WARN. */
+export const alpha = (c: string, pct: number) => `color-mix(in srgb, ${c} ${pct}%, transparent)`;
 export const ROLE_COLOR: Record<string, string> = {
-  t1: "#5A7BA3", t2: "#8CA6C9", t3: "#C6D5EA", code: "#5FA89E", verifier: "#A38BC9", None: "#4B5563", null: "#4B5563",
+  t1: v("r-t1"), t2: v("r-t2"), t3: v("r-t3"), code: v("r-code"), verifier: v("violet"), None: v("r-none"), null: v("r-none"),
 };
 export const ROLE_LABEL: Record<string, string> = {
   t1: "Small model", t2: "Medium model", t3: "Large model", code: "Code model", verifier: "Checker model", None: "none", null: "none",
@@ -19,24 +23,33 @@ export const ROLE_HINT: Record<string, string> = {
 };
 export const ROLE_ORDER = ["t1", "code", "t2", "t3", "verifier", "None"];
 export const VARIANT_COLOR: Record<string, string> = {
-  fixed: "#6B7685", adaptive: "#4F8CFF", adaptive_untuned: "#5FA89E", adaptive_learned: "#A38BC9",
+  fixed: v("fixed"), adaptive: v("s1"), adaptive_untuned: v("r-code"), adaptive_learned: v("violet"),
 };
 export const VARIANT_LABEL: Record<string, string> = {
   fixed: "Fixed pipeline (always largest)", adaptive: "NeuroRoute", adaptive_untuned: "NeuroRoute, untuned rules", adaptive_learned: "NeuroRoute, learned router",
 };
 export const VARIANT_SHORT: Record<string, string> = { fixed: "Fixed", adaptive: "NeuroRoute", adaptive_untuned: "Untuned", adaptive_learned: "Learned" };
-export const SERIES = ["#4F8CFF", "#8CA6C9", "#5FA89E", "#A38BC9", "#D99A36", "#6B7685"];
-export const ACCENT = "#4F8CFF";
-export const INK = "#E8EDF4";
-export const INK2 = "#929EAD";
-export const INK3 = "#6F7B8B";
-export const GRID = "#1F2833";
-export const LINE = "#27313D";
-export const GOOD = "#22A06B";
-export const WARN = "#D99A36";
-export const CRIT = "#E15B64";
+export const SERIES = [v("s1"), v("r-t2"), v("r-code"), v("violet"), v("warn"), v("fixed")];
+export const ACCENT = v("s1");
+export const INK = v("ink");
+export const INK2 = v("ink2");
+export const INK3 = v("ink3");
+export const GRID = v("grid");
+export const LINE = v("line");
+export const GOOD = v("good");
+export const WARN = v("warn");
+export const CRIT = v("crit");
+export const PANEL = v("panel");
+export const MUTE = v("mute");
+export const GHOST = v("ghost");
+export const EDGE = v("edge");
+export const ESC_DIM = v("esc-dim");
+export const NODE = v("node");
+export const NODE_PENDING = v("node-pending");
+export const FLOW = v("flow");
+export const FIXED = v("fixed");
 export const STATUS_COLOR: Record<string, string> = {
-  ok: GOOD, low_confidence: WARN, budget_exhausted: WARN, error: CRIT, not_implemented: "#6B7685",
+  ok: GOOD, low_confidence: WARN, budget_exhausted: WARN, error: CRIT, not_implemented: FIXED,
 };
 
 /** Plain-language names for answer statuses. */

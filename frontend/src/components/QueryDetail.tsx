@@ -45,7 +45,7 @@ export function AnswerBody({ r }: { r: QueryResponse }) {
           <span className="text-[11px] text-ink2">Sources</span>
           {r.citations.map((c) => (
             <span key={c.source_id} title={`${c.title ?? c.source_id}${c.score != null ? ` · match score ${c.score.toFixed(2)}` : ""}${c.data_status ? ` · ${c.data_status}` : ""}`}
-              className={`rounded border px-1.5 py-px text-[11px] ${c.data_status === "MOCK_SYNTHETIC" ? "border-warn/30 bg-warn/[0.06] text-[#E2C08C]" : "border-line bg-raised text-ink"}`}>
+              className={`rounded border px-1.5 py-px text-[11px] ${c.data_status === "MOCK_SYNTHETIC" ? "border-warn/30 bg-warn/[0.06] text-warn-ink2" : "border-line bg-raised text-ink"}`}>
               <span className="mono">{c.source_id}</span>{c.title ? ` · ${c.title.length > 34 ? c.title.slice(0, 34) + "…" : c.title}` : ""}{SOURCE_LABEL[c.data_status] ? ` · ${SOURCE_LABEL[c.data_status]}` : ""}
             </span>
           ))}

@@ -1,29 +1,121 @@
 @import "tailwindcss";
 
-/* NeuroRoute design tokens. Dark, restrained; colour only where it carries meaning. */
-@theme {
+/* NeuroRoute design tokens. Dark by default, light on request; colour only where it carries meaning.
+   `static` keeps every token in the output, because components also read them from JS (var(--color-…)). */
+@theme static {
   --color-page: #0B0F14;      /* app background */
   --color-panel: #111720;     /* panels, sidebar */
   --color-raised: #171F2B;    /* hovered rows, popovers, inspector */
   --color-sunken: #0E131A;    /* wells: code, inputs, graph canvas */
   --color-line: #27313D;      /* 1px borders */
   --color-line2: #1D2530;     /* faint dividers inside panels */
+  --color-line-hover: #36424F;
   --color-ink: #E8EDF4;       /* primary text */
   --color-ink2: #929EAD;      /* secondary text */
   --color-ink3: #6F7B8B;      /* tertiary: axis ticks, placeholders (decorative only) */
   --color-s1: #4F8CFF;        /* interaction accent */
   --color-accent: #4F8CFF;
+  --color-s1-hover: #6A9DFF;
+  --color-s1-ink: #8DB4FF;    /* accent text on a tinted chip */
   --color-good: #22A06B;
+  --color-good-ink: #4CC38A;
+  --color-good-ink2: #7AD3A8;
   --color-warn: #D99A36;
+  --color-warn-ink: #E7B867;
+  --color-warn-ink2: #E2C08C;
+  --color-warn-ink3: #F0CF97;
   --color-crit: #E15B64;
+  --color-crit-ink: #F08A91;
+  --color-crit-ink2: #F2B6BA;
+  --color-crit-ink3: #F7CDD0;
   --color-info: #8995A5;
+  --color-violet: #A38BC9;
+  --color-violet-ink: #C9B6E8;
+  /* chart and graph strokes */
+  --color-grid: #1F2833;
+  --color-mute: #3A4656;      /* unused path, reference lines */
+  --color-ghost: #2E3946;     /* skipped / not-used nodes and edges */
+  --color-edge: #2A3441;      /* edge not yet traversed */
+  --color-esc-dim: #4A3D28;   /* escalation edge not yet traversed */
+  --color-node: #2F3A48;      /* finished node border, segmented ring */
+  --color-node-pending: #222B36;
+  --color-flow: #BFD3FF;      /* moving dash on the edge that is running */
+  /* model roles: an ordinal ramp, most contrast = largest model */
+  --color-r-t1: #5A7BA3;
+  --color-r-t2: #8CA6C9;
+  --color-r-t3: #C6D5EA;
+  --color-r-code: #5FA89E;
+  --color-r-none: #4B5563;
+  --color-fixed: #6B7685;
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --text-2xs: 11px;
   --text-2xs--line-height: 16px;
 }
 
-html { color-scheme: dark; }
+:root {
+  color-scheme: dark;
+  --nr-cursor: rgba(255, 255, 255, 0.03);
+  --nr-scroll: #2C3746;
+  --nr-skel-a: #151C26; --nr-skel-b: #1B2430;
+  --nr-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --nr-shadow-lg: 0 0 40px rgba(0, 0, 0, 0.5);
+  --nr-select: rgba(79, 140, 255, 0.35);
+}
+
+/* Light theme: same roles, re-tuned for a white surface (text tints darken so chips keep ≥4.5:1). */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-page: #F6F7F9;
+  --color-panel: #FFFFFF;
+  --color-raised: #F1F3F6;
+  --color-sunken: #F7F8FA;
+  --color-line: #DCE1E7;
+  --color-line2: #EBEEF2;
+  --color-line-hover: #C3CBD5;
+  --color-ink: #0E1621;
+  --color-ink2: #586474;
+  --color-ink3: #8A94A3;
+  --color-s1: #2C6BE8;
+  --color-accent: #2C6BE8;
+  --color-s1-hover: #1F59CC;
+  --color-s1-ink: #1D55C4;
+  --color-good: #1B8556;
+  --color-good-ink: #146B45;
+  --color-good-ink2: #146B45;
+  --color-warn: #C2821F;
+  --color-warn-ink: #85560F;
+  --color-warn-ink2: #7A4F0E;
+  --color-warn-ink3: #5E3D0B;
+  --color-crit: #D2434D;
+  --color-crit-ink: #B0303A;
+  --color-crit-ink2: #A02B34;
+  --color-crit-ink3: #82222A;
+  --color-info: #6B7685;
+  --color-violet: #7D63B3;
+  --color-violet-ink: #5B4590;
+  --color-grid: #EAEDF1;
+  --color-mute: #B5BEC9;
+  --color-ghost: #CDD3DB;
+  --color-edge: #D5DBE2;
+  --color-esc-dim: #ECD9B8;
+  --color-node: #CFD6DE;
+  --color-node-pending: #E4E8ED;
+  --color-flow: #8FB2F5;
+  --color-r-t1: #A3B8D4;
+  --color-r-t2: #6585B0;
+  --color-r-t3: #2D4A75;
+  --color-r-code: #3C887E;
+  --color-r-none: #A0A8B3;
+  --color-fixed: #8A94A3;
+  --nr-cursor: rgba(14, 22, 33, 0.04);
+  --nr-scroll: #C9D0D9;
+  --nr-skel-a: #EEF1F4; --nr-skel-b: #E3E7EC;
+  --nr-shadow: 0 8px 24px rgba(16, 24, 40, 0.10);
+  --nr-shadow-lg: 0 0 40px rgba(16, 24, 40, 0.16);
+  --nr-select: rgba(44, 107, 232, 0.22);
+}
+
 body {
   background: var(--color-page); color: var(--color-ink);
   font-family: var(--font-sans); font-size: 13px; line-height: 1.45;
@@ -31,12 +123,12 @@ body {
 }
 .num, td, .tabular { font-variant-numeric: tabular-nums; }
 .mono { font-family: var(--font-mono); font-size: 0.92em; letter-spacing: -0.01em; }
-::selection { background: rgba(79, 140, 255, 0.35); }
+::selection { background: var(--nr-select); }
 
-/* scrollbars that belong to a dark UI */
-* { scrollbar-width: thin; scrollbar-color: #2C3746 transparent; }
+/* quiet scrollbars in both themes */
+* { scrollbar-width: thin; scrollbar-color: var(--nr-scroll) transparent; }
 *::-webkit-scrollbar { width: 10px; height: 10px; }
-*::-webkit-scrollbar-thumb { background: #2C3746; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb { background: var(--nr-scroll); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
 
 /* ----- motion: short, purposeful, and off for reduced-motion users ----- */
 @keyframes nr-fade-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
@@ -44,15 +136,42 @@ body {
 @keyframes nr-page-in { from { opacity: 0; } to { opacity: 1; } }
 .nr-page { animation: nr-page-in 120ms ease-out both; }
 @keyframes nr-shimmer { from { background-position: -200px 0; } to { background-position: 200px 0; } }
-.nr-skel { background: linear-gradient(90deg, #151C26 0, #1B2430 40px, #151C26 80px) #151C26; background-size: 400px 100%; animation: nr-shimmer 1.4s linear infinite; border-radius: 4px; }
-@keyframes nr-run { 0%, 100% { box-shadow: 0 0 0 0 rgba(79,140,255,0.0); border-color: #4F8CFF; } 50% { box-shadow: 0 0 0 3px rgba(79,140,255,0.18); border-color: #7AA8FF; } }
+.nr-skel { background: linear-gradient(90deg, var(--nr-skel-a) 0, var(--nr-skel-b) 40px, var(--nr-skel-a) 80px) var(--nr-skel-a); background-size: 400px 100%; animation: nr-shimmer 1.4s linear infinite; border-radius: 4px; }
+@keyframes nr-run { 0%, 100% { box-shadow: 0 0 0 0 transparent; border-color: var(--color-s1); } 50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-s1) 18%, transparent); border-color: var(--color-s1-hover); } }
 .nr-running { animation: nr-run 1.1s ease-in-out infinite; }
 @keyframes nr-flow { to { stroke-dashoffset: -16; } }
 .nr-flow { stroke-dasharray: 4 4; animation: nr-flow 0.6s linear infinite; }
 @keyframes nr-toast { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .nr-toast { animation: nr-toast 150ms ease-out both; }
+/* page content settles in top-to-bottom, so the eye follows the reading order */
+/* applies to each page root (the .space-y-4 directly inside .nr-page) and to any explicit .nr-stagger list */
+@keyframes nr-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+:is(.nr-stagger, .nr-page > .space-y-4) > * { animation: nr-rise 260ms cubic-bezier(.2,.7,.3,1) both; }
+:is(.nr-stagger, .nr-page > .space-y-4) > *:nth-child(2) { animation-delay: 40ms; } :is(.nr-stagger, .nr-page > .space-y-4) > *:nth-child(3) { animation-delay: 80ms; }
+:is(.nr-stagger, .nr-page > .space-y-4) > *:nth-child(4) { animation-delay: 120ms; } :is(.nr-stagger, .nr-page > .space-y-4) > *:nth-child(5) { animation-delay: 160ms; }
+:is(.nr-stagger, .nr-page > .space-y-4) > *:nth-child(6) { animation-delay: 200ms; } :is(.nr-stagger, .nr-page > .space-y-4) > *:nth-child(n+7) { animation-delay: 240ms; }
+.nr-rise { animation: nr-rise 260ms cubic-bezier(.2,.7,.3,1) both; }
+/* a path that draws itself from start to end (needs pathLength="1"): shows the direction the run took */
+@keyframes nr-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.nr-draw { stroke-dasharray: 1; stroke-dashoffset: 0; animation: nr-draw 420ms cubic-bezier(.4,0,.2,1) both; }
+.nr-draw-slow { stroke-dasharray: 1; stroke-dashoffset: 0; animation: nr-draw 900ms cubic-bezier(.4,0,.2,1) both; }
+/* a status mark that lands when a step finishes */
+@keyframes nr-pop { 0% { opacity: 0; transform: scale(.4); } 70% { opacity: 1; transform: scale(1.15); } 100% { transform: scale(1); } }
+.nr-pop { animation: nr-pop 260ms cubic-bezier(.2,.7,.3,1) both; transform-origin: center; transform-box: fill-box; }
+/* one ring when a step escalates or a check fails: draws attention once, never loops */
+@keyframes nr-ping-warn { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-warn) 55%, transparent); } to { box-shadow: 0 0 0 8px transparent; } }
+.nr-ping-warn { animation: nr-ping-warn 700ms ease-out 1; }
+@keyframes nr-ping-good { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-good) 45%, transparent); } to { box-shadow: 0 0 0 8px transparent; } }
+.nr-ping-good { animation: nr-ping-good 700ms ease-out 1; }
+/* bars and meters that grow from zero to their value */
+@keyframes nr-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.nr-grow-x { transform-origin: left center; animation: nr-grow-x 520ms cubic-bezier(.2,.7,.3,1) both; }
+/* the theme switch cross-fades instead of flashing (browsers with view transitions) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 220ms; }
 @media (prefers-reduced-motion: reduce) {
-  .nr-fade, .nr-page, .nr-skel, .nr-running, .nr-flow, .nr-toast { animation: none !important; }
+  .nr-fade, .nr-page, .nr-skel, .nr-running, .nr-flow, .nr-toast, :is(.nr-stagger, .nr-page > .space-y-4) > *, .nr-rise, .nr-draw, .nr-draw-slow, .nr-pop,
+  .nr-ping-warn, .nr-ping-good, .nr-grow-x { animation: none !important; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
   * { transition-duration: 0ms !important; scroll-behavior: auto !important; }
 }
 
@@ -65,14 +184,14 @@ details > summary { list-style: none; }
 
 /* form controls */
 .nr-input { background: var(--color-sunken); border: 1px solid var(--color-line); border-radius: 6px; color: var(--color-ink); outline: none; transition: border-color 120ms; }
-.nr-input:hover { border-color: #33404F; }
+.nr-input:hover { border-color: var(--color-line-hover); }
 .nr-input:focus { border-color: var(--color-s1); }
 .nr-input::placeholder { color: var(--color-ink3); }
 select.nr-input option { background: var(--color-panel); }
 
-/* recharts on a dark surface */
+/* recharts tooltips follow the theme */
 .recharts-tooltip-wrapper { outline: none; }
-.recharts-default-tooltip { background: #171F2B !important; border: 1px solid #27313D !important; border-radius: 6px; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
-.recharts-tooltip-label { color: #E8EDF4 !important; margin-bottom: 2px !important; }
-.recharts-tooltip-item { color: #C9D2DD !important; }
+.recharts-default-tooltip { background: var(--color-raised) !important; border: 1px solid var(--color-line) !important; border-radius: 6px; font-size: 12px; box-shadow: var(--nr-shadow); }
+.recharts-tooltip-label { color: var(--color-ink) !important; margin-bottom: 2px !important; }
+.recharts-tooltip-item { color: var(--color-ink2) !important; }
 .recharts-cartesian-axis-tick-value { font-variant-numeric: tabular-nums; }

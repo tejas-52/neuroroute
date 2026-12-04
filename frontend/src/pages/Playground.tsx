@@ -63,7 +63,7 @@ export default function Playground() {
           <span className="mr-1 text-[11px] text-ink3">Examples</span>
           {EXAMPLES.map((x) => (
             <button key={x.q} title={x.q} onClick={() => setQuery(x.q)}
-              className="rounded border border-line bg-raised px-2 py-0.5 text-[11px] text-ink2 transition-colors hover:border-[#36424F] hover:text-ink">{x.label}</button>
+              className="rounded border border-line bg-raised px-2 py-0.5 text-[11px] text-ink2 transition-colors hover:border-line-hover hover:text-ink">{x.label}</button>
           ))}
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line2 pt-3 text-xs">
@@ -72,7 +72,7 @@ export default function Playground() {
             { value: "fixed", label: "Fixed pipeline", title: "Always the largest model plus a checker, for comparison" },
           ]} />
           <label className="flex cursor-pointer items-center gap-1.5 text-ink2" title="Also run the other pipeline on the same question and compare">
-            <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} className="accent-[#4F8CFF]" /> Compare both
+            <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} className="accent-s1" /> Compare both
           </label>
           <label className="flex items-center gap-1.5 text-ink2" title="Optional. NeuroRoute stops before spending more than this on one question.">Spending cap
             <span className="relative"><span className="absolute left-2 top-1/2 -translate-y-1/2 text-ink3">$</span>

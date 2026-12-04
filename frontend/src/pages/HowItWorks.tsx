@@ -39,7 +39,7 @@ export default function HowItWorks() {
                   <span className="mr-1 w-full text-[10px] font-medium uppercase tracking-[0.1em] text-ink3 sm:w-auto">{g}</span>
                   {w.data!.items.map((it, i) => it.group !== g ? null : (
                     <button key={it.key} role="radio" aria-checked={i === active} onClick={() => setActive(i)} title={it.query}
-                      className={`flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-left transition-colors ${i === active ? "border-s1/60 bg-s1/[0.08]" : "border-line bg-sunken hover:border-[#36424F] hover:bg-raised"}`}>
+                      className={`flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-left transition-colors ${i === active ? "border-s1/60 bg-s1/[0.08]" : "border-line bg-sunken hover:border-line-hover hover:bg-raised"}`}>
                       <Icon name={ICON[it.key] ?? "dot"} size={13} className={i === active ? "text-s1" : "text-ink3"} />
                       <span className={`text-[12.5px] ${i === active ? "text-ink" : "text-ink2"}`}>{it.title}</span>
                       <span className="inline-flex items-center gap-1 text-[10.5px] text-ink3">
@@ -90,8 +90,9 @@ function Summary({ item }: { item: Item }) {
   ];
   return (
     <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line sm:grid-cols-3 xl:grid-cols-5">
-      {parts.map(([k, v]) => (
-        <div key={k} className="bg-panel px-3 py-2">
+      {parts.map(([k, v], i) => (
+        // with five items, the last one fills the gap left on 2- and 3-column rows
+        <div key={k} className={`bg-panel px-3 py-2 ${parts.length === 5 && i === 4 ? "col-span-2 xl:col-span-1" : ""}`}>
           <dt className="text-[11px] text-ink2">{k}</dt>
           <dd className="num mt-0.5 truncate text-[13px] text-ink" title={typeof v === "string" ? v : undefined}>{v}</dd>
         </div>
@@ -119,7 +120,7 @@ function Welcome() {
         </div>
         <div className="grid gap-2 sm:grid-cols-3">
           {cards.map((c) => (
-            <a key={c.href} href={c.href} className="group flex flex-col rounded-md border border-line bg-sunken p-3 transition-colors hover:border-[#36424F] hover:bg-raised">
+            <a key={c.href} href={c.href} className="group flex flex-col rounded-md border border-line bg-sunken p-3 transition-colors hover:border-line-hover hover:bg-raised">
               <span className="flex items-center gap-2 text-[13px] font-medium text-ink"><Icon name={c.icon} size={14} className="text-s1" />{c.title}
                 <Icon name="chevron" size={12} className="ml-auto text-ink3 transition-transform group-hover:translate-x-0.5 group-hover:text-ink" /></span>
               <span className="mt-1.5 text-xs leading-snug text-ink2">{c.text}</span>

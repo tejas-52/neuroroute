@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { api } from "../api";
-import { ACTION_LABEL, CRIT, DATA_NEED_LABEL, GOOD, ROLE_COLOR, ROLE_LABEL, ROLE_SHORT, WARN, compact, ms, usdAuto } from "../theme";
+import { ACTION_LABEL, CRIT, DATA_NEED_LABEL, GOOD, ROLE_COLOR, ROLE_LABEL, ROLE_SHORT, WARN, alpha, compact, ms, usdAuto } from "../theme";
 import type { GraphNode, ModelCall, QueryResponse, ToolCall } from "../types";
 import { Icon, type IconName } from "./icons";
 import { Badge, KV, Meter, Segmented, useLoad } from "./ui";
@@ -33,7 +33,7 @@ const GHOST: Record<string, { title: string; icon: IconName; col: number }> = {
   tool: { title: "Tools", icon: "calc", col: 4 }, verify: { title: "Checker", icon: "shield", col: 6 },
 };
 const DECISION_STYLE: Record<string, { icon: IconName; color: string; title: string }> = {
-  accept: { icon: "check", color: GOOD, title: "Accept" }, verify: { icon: "shield", color: "#4F8CFF", title: "Re-check" },
+  accept: { icon: "check", color: GOOD, title: "Accept" }, verify: { icon: "shield", color: "var(--color-s1)", title: "Re-check" },
   escalate: { icon: "up", color: WARN, title: "Escalate" }, stop: { icon: "stop", color: CRIT, title: "Stop" },
 };
 
@@ -265,7 +265,7 @@ export default function ExecutionGraph({ r, limited = false, autoPlay = true, co
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1">
           <button onClick={() => { armed.current = false; if (finished) setT(0); setPlaying(!playing || finished); }}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-raised px-2.5 text-xs text-ink hover:border-[#36424F]"
+            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-raised px-2.5 text-xs text-ink hover:border-line-hover"
             aria-label={playing ? "Pause replay" : finished ? "Replay the run" : "Play replay"}>
             <Icon name={playing ? "pause" : finished ? "replay" : "play"} size={12} />{playing ? "Pause" : finished ? "Replay" : "Play"}
           </button>
@@ -273,7 +273,7 @@ export default function ExecutionGraph({ r, limited = false, autoPlay = true, co
         </div>
         <input type="range" min={0} max={Math.round(total)} value={Math.round(t)} aria-label="Replay position"
           onChange={(e) => { armed.current = false; setPlaying(false); setT(Number(e.target.value)); }}
-          className="h-1 min-w-24 flex-1 cursor-pointer accent-[#4F8CFF]" />
+          className="h-1 min-w-24 flex-1 cursor-pointer accent-s1" />
         <span className="num w-16 text-right text-[11px] text-ink2">{model.seq.filter((s) => doneIds.has(s.id)).length}/{model.seq.length} steps</span>
         <span className="sr-only" aria-live="polite">{current ? `Running: ${current.title}` : finished ? "Replay finished" : ""}</span>
       </div>
@@ -288,9 +288,9 @@ export default function ExecutionGraph({ r, limited = false, autoPlay = true, co
       </ol>}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink2">
-        <LegendDot color="#4F8CFF" label="executed path" />
+        <LegendDot color="var(--color-s1)" label="executed path" />
         <LegendDot color={WARN} label="escalation" />
-        <LegendDot color="#3A4656" label="not used (dashed)" dashed />
+        <LegendDot color="var(--color-mute)" label="not used (dashed)" dashed />
         <span className="inline-flex items-center gap-1.5"><span className="h-3 w-[3px] rounded-sm" style={{ background: ROLE_COLOR.t1 }} /><span className="h-3 w-[3px] rounded-sm" style={{ background: ROLE_COLOR.t2 }} /><span className="h-3 w-[3px] rounded-sm" style={{ background: ROLE_COLOR.t3 }} />model size (small → large)</span>
         <span className="ml-auto">{model.passes > 1 ? `${model.passes} passes · ${escalations} escalation${escalations === 1 ? "" : "s"}` : "1 pass · no escalation"}{sim ? " · replay paced for reading; model timings simulated" : " · replay paced for reading"}</span>
       </div>
@@ -377,12 +377,14 @@ function Canvas({ model, live, doneIds, selected, onSelect, compactHeight }: {
             }
             const traversed = doneIds.has(b.id) || live(b) === "running";
             const running = live(b) === "running";
-            const color = e.kind === "skip" ? "#2E3946" : e.kind === "escalate" ? (traversed ? WARN : "#4A3D28") : traversed ? "#4F8CFF" : "#2A3441";
+            const base = e.kind === "skip" ? "var(--color-ghost)" : e.kind === "escalate" ? "var(--color-esc-dim)" : "var(--color-edge)";
+            const lit = e.kind === "escalate" ? WARN : "var(--color-s1)";
             return (
               <g key={`${e.from}->${e.to}`}>
-                <path d={d} fill="none" stroke={color} strokeOpacity={traversed && e.kind !== "skip" ? 0.85 : 1} strokeWidth={traversed && e.kind !== "skip" ? 1.5 : 1}
-                  strokeDasharray={e.kind === "skip" ? "3 4" : undefined} style={{ transition: "stroke 200ms" }} />
-                {running && e.kind !== "skip" && <path d={d} fill="none" stroke="#BFD3FF" strokeWidth={1.5} className="nr-flow" />}
+                <path d={d} fill="none" stroke={base} strokeWidth={1} strokeDasharray={e.kind === "skip" ? "3 4" : undefined} />
+                {/* the traversed edge draws itself from source to target, so the direction of the run is visible */}
+                {traversed && e.kind !== "skip" && <path d={d} pathLength={1} fill="none" stroke={lit} strokeOpacity={0.9} strokeWidth={1.5} className="nr-draw" />}
+                {running && e.kind !== "skip" && <path d={d} fill="none" stroke="var(--color-flow)" strokeWidth={1.5} className="nr-flow" />}
               </g>
             );
           })}
@@ -408,23 +410,23 @@ function stateIcon(state: Status, s: Step): { icon: IconName; color: string } | 
 function NodeCard({ s, state, x, y, w, h, selected, onSelect }: { s: Step; state: Status; x: number; y: number; w: number; h: number; selected: boolean; onSelect: () => void }) {
   const ghost = state === "ghost", pending = state === "pending", skipped = state === "skipped";
   const si = stateIcon(state, s);
-  const border = state === "failed" ? CRIT : state === "running" ? "#4F8CFF" : s.kind === "escalate" && !pending ? `${WARN}99` : ghost || skipped ? "#2E3946" : pending ? "#222B36" : "#2F3A48";
+  const border = state === "failed" ? CRIT : state === "running" ? "var(--color-s1)" : s.kind === "escalate" && !pending ? alpha(WARN, 60) : ghost || skipped ? "var(--color-ghost)" : pending ? "var(--color-node-pending)" : "var(--color-node)";
   const label = `${s.title}${s.sub ? `, ${s.sub}` : ""}, ${ghost ? "not used" : state}${s.runtime ? ", added during the run" : ""}`;
   return (
     <button id={`gn-${cssId(s.id)}`} onClick={onSelect} aria-label={label} aria-pressed={selected}
-      className={`absolute flex flex-col justify-center overflow-hidden rounded-md border text-left transition-[border-color,opacity,background-color] duration-200 ${state === "running" ? "nr-running" : ""} ${selected ? "ring-1 ring-s1 ring-offset-1 ring-offset-sunken" : ""} ${ghost ? "bg-sunken" : "bg-panel hover:bg-raised"}`}
+      className={`absolute flex flex-col justify-center overflow-hidden rounded-md border text-left transition-[border-color,opacity,background-color] duration-200 ${state === "running" ? "nr-running" : ""} ${state === "done" && s.kind === "escalate" ? "nr-ping-warn" : ""} ${state === "done" && s.kind === "decision" && s.decision?.action === "escalate" ? "nr-ping-warn" : ""} ${state === "done" && s.kind === "final" ? "nr-ping-good" : ""} ${selected ? "ring-1 ring-s1 ring-offset-1 ring-offset-sunken" : ""} ${ghost ? "bg-sunken" : "bg-panel hover:bg-raised"}`}
       style={{ left: x, top: y, width: w, height: h, borderColor: border, borderStyle: ghost || skipped ? "dashed" : "solid", opacity: pending ? 0.5 : ghost ? 0.7 : skipped ? 0.6 : 1 }}>
-      {s.role && <span className="absolute left-0 top-0 bottom-0 w-[3px]" style={{ background: ROLE_COLOR[s.role] ?? "#4B5563" }} />}
+      {s.role && <span className="absolute left-0 top-0 bottom-0 w-[3px]" style={{ background: ROLE_COLOR[s.role] ?? "var(--color-r-none)" }} />}
       <span className="flex items-center gap-1 pl-2.5 pr-5">
         <span className={`min-w-0 flex-1 truncate text-[12px] font-medium ${ghost || pending ? "text-ink3" : "text-ink"}`}>{s.short ?? s.title}</span>
       </span>
       <span className="absolute right-1.5 top-1.5 flex h-3 w-3 items-center justify-center">
-        {si && <Icon name={si.icon} size={11} strokeWidth={2.2} style={{ color: si.color }} />}
+        {si && <span key={`${state}-${si.icon}`} className="nr-pop inline-flex"><Icon name={si.icon} size={11} strokeWidth={2.2} style={{ color: si.color }} /></span>}
         {state === "running" && <span className="h-2.5 w-2.5 animate-spin rounded-full border border-s1/30 border-t-s1" />}
       </span>
       <span className="mt-0.5 flex items-center gap-1 pl-2.5 pr-1.5">
         <span className={`mono min-w-0 flex-1 truncate text-[10.5px] ${ghost ? "text-ink3" : "text-ink2"}`}>{s.sub ?? " "}</span>
-        {s.runtime && <span className="shrink-0 rounded-sm bg-warn/15 px-1 text-[9px] font-medium text-[#E7B867]" title="Added while the run was in progress">added</span>}
+        {s.runtime && <span className="shrink-0 rounded-sm bg-warn/15 px-1 text-[9px] font-medium text-warn-ink" title="Added while the run was in progress">added</span>}
       </span>
     </button>
   );
@@ -561,19 +563,21 @@ function ConfidenceTrace({ points, high, low }: { points: { s: Step; shown: bool
   if (!points.length) return null;
   const x = (i: number) => padL + (points.length === 1 ? (W - padL - padR) / 2 : (i / (points.length - 1)) * (W - padL - padR));
   const y = (v: number) => padT + (1 - v) * (H - padT - padB);
-  const shown = points.filter((p) => p.shown);
   return (
     <div className="rounded-md border border-line bg-panel p-3">
       <div className="mb-1 flex items-center justify-between text-xs"><span className="font-medium text-ink">Confidence by pass</span><span className="text-[11px] text-ink2">thresholds from config</span></div>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Confidence by pass: ${points.map((p, i) => `pass ${i + 1} ${Math.round((p.s.decision?.confidence ?? 0) * 100)}% ${p.s.decision?.action}`).join(", ")}`}>
-        {[0, 0.5, 1].map((v) => <g key={v}><line x1={padL} x2={W - padR} y1={y(v)} y2={y(v)} stroke="#1F2833" /><text x={padL - 4} y={y(v) + 3} textAnchor="end" fontSize="9" fill="#6F7B8B">{v * 100}</text></g>)}
+        {[0, 0.5, 1].map((v) => <g key={v}><line x1={padL} x2={W - padR} y1={y(v)} y2={y(v)} stroke="var(--color-grid)" /><text x={padL - 4} y={y(v) + 3} textAnchor="end" fontSize="9" fill="var(--color-ink3)">{v * 100}</text></g>)}
         {high != null && <g><line x1={padL} x2={W - padR} y1={y(high)} y2={y(high)} stroke={GOOD} strokeOpacity={0.6} strokeDasharray="3 3" /><text x={W - padR} y={y(high) - 3} textAnchor="end" fontSize="9" fill={GOOD}>accept ≥ {Math.round(high * 100)}</text></g>}
         {low != null && <g><line x1={padL} x2={W - padR} y1={y(low)} y2={y(low)} stroke={WARN} strokeOpacity={0.6} strokeDasharray="3 3" /><text x={W - padR} y={y(low) + 10} textAnchor="end" fontSize="9" fill={WARN}>escalate &lt; {Math.round(low * 100)}</text></g>}
-        {shown.length > 1 && <polyline fill="none" stroke="#4F8CFF" strokeWidth="1.5" points={shown.map((p) => `${x(points.indexOf(p))},${y(p.s.decision!.confidence)}`).join(" ")} />}
+        {points.map((p, i) => i > 0 && p.shown && points[i - 1].shown && (
+          <line key={`seg-${p.s.id}`} pathLength={1} className="nr-draw" stroke="var(--color-s1)" strokeWidth="1.5"
+            x1={x(i - 1)} y1={y(points[i - 1].s.decision!.confidence)} x2={x(i)} y2={y(p.s.decision!.confidence)} />
+        ))}
         {points.map((p, i) => p.shown && (
           <g key={p.s.id} className="nr-fade">
-            <circle cx={x(i)} cy={y(p.s.decision!.confidence)} r="3.5" fill={DECISION_STYLE[p.s.decision!.action]?.color ?? "#4F8CFF"} stroke="#111720" strokeWidth="1.5" />
-            <text x={x(i)} y={H - 4} textAnchor={points.length === 1 ? "middle" : i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"} fontSize="9" fill="#929EAD">{points.length > 2 ? `P${i + 1}` : `Pass ${i + 1}`} · {Math.round(p.s.decision!.confidence * 100)}%{points.length > 2 ? "" : ` · ${ACTION_LABEL[p.s.decision!.action] ?? p.s.decision!.action}`}</text>
+            <circle className="nr-pop" cx={x(i)} cy={y(p.s.decision!.confidence)} r="3.5" fill={DECISION_STYLE[p.s.decision!.action]?.color ?? "var(--color-s1)"} stroke="var(--color-panel)" strokeWidth="1.5" />
+            <text x={x(i)} y={H - 4} textAnchor={points.length === 1 ? "middle" : i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"} fontSize="9" fill="var(--color-ink2)">{points.length > 2 ? `P${i + 1}` : `Pass ${i + 1}`} · {Math.round(p.s.decision!.confidence * 100)}%{points.length > 2 ? "" : ` · ${ACTION_LABEL[p.s.decision!.action] ?? p.s.decision!.action}`}</text>
           </g>
         ))}
       </svg>
@@ -585,7 +589,7 @@ function ConfidenceTrace({ points, high, low }: { points: { s: Step; shown: bool
 function MobileRow({ s, state, open, onOpen, r, limited }: { s: Step; state: Status; open: boolean; onOpen: () => void; r: QueryResponse; limited: boolean }) {
   const si = stateIcon(state, s);
   return (
-    <li className={`rounded-md border bg-panel ${state === "running" ? "nr-running" : ""}`} style={{ borderColor: state === "failed" ? CRIT : "#27313D", opacity: state === "pending" ? 0.55 : 1 }}>
+    <li className={`rounded-md border bg-panel ${state === "running" ? "nr-running" : ""}`} style={{ borderColor: state === "failed" ? CRIT : "var(--color-line)", opacity: state === "pending" ? 0.55 : 1 }}>
       <button onClick={onOpen} aria-expanded={open} className="flex w-full items-center gap-2 px-3 py-2 text-left">
         {s.role ? <span className="h-6 w-[3px] shrink-0 rounded-sm" style={{ background: ROLE_COLOR[s.role] }} /> : <span className="w-[3px]" />}
         <Icon name={s.icon} size={13} className="text-ink2" />

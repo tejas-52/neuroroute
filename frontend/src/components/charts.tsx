@@ -3,7 +3,10 @@ import type { ReactNode } from "react";
 import { ACCENT, GRID, INK2, INK3, LINE, SERIES } from "../theme";
 
 const axis = { tick: { fontSize: 11, fill: INK3 }, stroke: LINE, tickLine: false };
-const cursor = { fill: "rgba(255,255,255,0.03)" };
+// Bars grow and lines draw from their baseline once, so a reader sees magnitude and direction; skipped for reduced motion.
+const reduce = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const anim = { isAnimationActive: !reduce, animationDuration: 550, animationEasing: "ease-out" as const };
+const cursor = { fill: "var(--nr-cursor)" };
 const inkText = (v: ReactNode) => <span style={{ color: INK2, fontSize: 11 }}>{v}</span>;
 const keepOrder = (labels: string[]) => (item: { value?: unknown }) => labels.indexOf(String(item.value));
 const legendStyle = { fontSize: 11, paddingTop: 6 };
@@ -17,7 +20,7 @@ export function HBars({ data, fmt = (v: number) => String(v), height, labelWidth
         <XAxis type="number" {...axis} tickFormatter={fmt} />
         <YAxis type="category" dataKey="name" width={labelWidth} {...axis} tick={{ fontSize: 11, fill: INK2 }} />
         <Tooltip formatter={(v) => fmt(Number(v))} cursor={cursor} />
-        <Bar dataKey="value" radius={[0, 2, 2, 0]} barSize={12} isAnimationActive={false} label={{ position: "right", fontSize: 11, fill: INK2, formatter: (v: unknown) => fmt(Number(v)) }}>
+        <Bar dataKey="value" radius={[0, 2, 2, 0]} barSize={12} {...anim} label={{ position: "right", fontSize: 11, fill: INK2, formatter: (v: unknown) => fmt(Number(v)) }}>
           {data.map((d, i) => <Cell key={i} fill={d.color ?? SERIES[0]} />)}
         </Bar>
       </BarChart>
@@ -37,7 +40,7 @@ export function GroupedBars({ data, series, fmt = (v: number) => String(v), heig
         <YAxis {...axis} tickFormatter={fmt} domain={domain} width={52} />
         <Tooltip formatter={(v) => fmt(Number(v))} cursor={cursor} />
         <Legend wrapperStyle={legendStyle} iconType="square" iconSize={8} formatter={inkText} itemSorter={keepOrder(series.map((s) => s.label))} />
-        {series.map((s) => <Bar key={s.key} dataKey={s.key} name={s.label} fill={s.color} radius={[2, 2, 0, 0]} maxBarSize={28} isAnimationActive={false} />)}
+        {series.map((s) => <Bar key={s.key} dataKey={s.key} name={s.label} fill={s.color} radius={[2, 2, 0, 0]} maxBarSize={28} {...anim} />)}
       </BarChart>
     </ResponsiveContainer>
   );
@@ -57,7 +60,7 @@ export function StackedShare({ data, series, height, labelWidth = 130 }: { data:
           return [`${((Number(v) / tot) * 100).toFixed(1)}%`, n];
         }} cursor={cursor} />
         <Legend wrapperStyle={legendStyle} iconType="square" iconSize={8} formatter={inkText} itemSorter={keepOrder(series.map((s) => s.label))} />
-        {series.map((s) => <Bar key={s.key} dataKey={s.key} name={s.label} stackId="a" isAnimationActive={false} fill={s.color} stroke="#111720" strokeWidth={1} barSize={16} />)}
+        {series.map((s) => <Bar key={s.key} dataKey={s.key} name={s.label} stackId="a" {...anim} fill={s.color} stroke="var(--color-panel)" strokeWidth={1} barSize={16} />)}
       </BarChart>
     </ResponsiveContainer>
   );
@@ -72,7 +75,7 @@ export function SeriesLine({ data, dataKey, color, fmt = (v: number) => String(v
         <XAxis dataKey="i" {...axis} minTickGap={24} />
         <YAxis {...axis} tickFormatter={fmt} width={52} />
         <Tooltip formatter={(v) => [fmt(Number(v)), label]} labelFormatter={(l) => `Request ${l}`} />
-        <Line type="linear" dataKey={dataKey} stroke={color} strokeWidth={1.5} dot={false} activeDot={{ r: 3 }} isAnimationActive={false} connectNulls />
+        <Line type="linear" dataKey={dataKey} stroke={color} strokeWidth={1.5} dot={false} activeDot={{ r: 3 }} {...anim} connectNulls />
       </LineChart>
     </ResponsiveContainer>
   );
@@ -96,9 +99,9 @@ export function BandSeries({ data, color = ACCENT, fmt = (v: number) => String(v
         <ZAxis range={[10, 10]} />
         <Tooltip formatter={(v, n) => [fmt(Number(v)), n]} labelFormatter={(l) => `Request ${l}`} />
         <Legend wrapperStyle={legendStyle} iconSize={8} formatter={inkText} />
-        <Scatter dataKey="v" name={unit} fill={INK3} fillOpacity={0.45} isAnimationActive={false} />
-        <Line dataKey="p50" name={`rolling median (last ${window})`} stroke={color} strokeWidth={1.5} dot={false} isAnimationActive={false} />
-        <Line dataKey="p95" name={`rolling slowest 5% (last ${window})`} stroke={color} strokeOpacity={0.55} strokeDasharray="3 3" strokeWidth={1.25} dot={false} isAnimationActive={false} />
+        <Scatter dataKey="v" name={unit} fill={INK3} fillOpacity={0.45} {...anim} />
+        <Line dataKey="p50" name={`rolling median (last ${window})`} stroke={color} strokeWidth={1.5} dot={false} {...anim} />
+        <Line dataKey="p95" name={`rolling slowest 5% (last ${window})`} stroke={color} strokeOpacity={0.55} strokeDasharray="3 3" strokeWidth={1.25} dot={false} {...anim} />
       </ComposedChart>
     </ResponsiveContainer>
   );
@@ -114,7 +117,7 @@ export function StackedColumns({ data, series, height = 180 }: { data: Record<st
         <YAxis {...axis} allowDecimals={false} width={40} />
         <Tooltip cursor={cursor} />
         <Legend wrapperStyle={legendStyle} iconType="square" iconSize={8} formatter={inkText} itemSorter={keepOrder(series.map((s) => s.label))} />
-        {series.map((s) => <Bar key={s.key} dataKey={s.key} name={s.label} stackId="a" fill={s.color} isAnimationActive={false} />)}
+        {series.map((s) => <Bar key={s.key} dataKey={s.key} name={s.label} stackId="a" fill={s.color} {...anim} />)}
       </BarChart>
     </ResponsiveContainer>
   );
@@ -130,8 +133,8 @@ export function Reliability({ bins, color }: { bins: { confidence: number; accur
         <XAxis dataKey="x" type="number" domain={[0, 1]} {...axis} label={{ value: "stated confidence", position: "insideBottom", offset: -4, fontSize: 10, fill: INK3 }} />
         <YAxis domain={[0, 1]} {...axis} width={40} />
         <Tooltip formatter={(v, name, p) => [`${(Number(v) * 100).toFixed(0)}% (n=${p.payload.n})`, name]} labelFormatter={(l) => `Stated ${Number(l).toFixed(2)}`} />
-        <ReferenceLine segment={[{ x: 0, y: 0 }, { x: 1, y: 1 }]} stroke="#3A4656" strokeDasharray="4 4" ifOverflow="extendDomain" />
-        <Line dataKey="acc" name="observed accuracy" type="linear" stroke={color} strokeWidth={1.5} dot={{ r: 3, fill: color, strokeWidth: 0 }} isAnimationActive={false} />
+        <ReferenceLine segment={[{ x: 0, y: 0 }, { x: 1, y: 1 }]} stroke="var(--color-mute)" strokeDasharray="4 4" ifOverflow="extendDomain" />
+        <Line dataKey="acc" name="observed accuracy" type="linear" stroke={color} strokeWidth={1.5} dot={{ r: 3, fill: color, strokeWidth: 0 }} {...anim} />
       </LineChart>
     </ResponsiveContainer>
   );
@@ -147,7 +150,7 @@ export function CostQuality({ points }: { points: { name: string; cost: number; 
         <YAxis dataKey="success" type="number" {...axis} tickFormatter={(v) => `${Number(v).toFixed(1)}%`} width={54} domain={["auto", "auto"]} />
         <ZAxis range={[70, 70]} />
         <Tooltip formatter={(v, n) => [n === "cost" ? `$${Number(v).toFixed(3)}` : `${Number(v).toFixed(1)}%`, n === "cost" ? "cost / 1k" : "task success"]} />
-        {points.map((p) => <Scatter key={p.name} name={p.name} data={[p]} fill={p.color} isAnimationActive={false} />)}
+        {points.map((p) => <Scatter key={p.name} name={p.name} data={[p]} fill={p.color} {...anim} />)}
         <Legend wrapperStyle={legendStyle} iconSize={8} formatter={inkText} />
       </ComposedChart>
     </ResponsiveContainer>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { STATUS_COLOR, STATUS_LABEL } from "../theme";
+import { STATUS_COLOR, STATUS_LABEL, alpha } from "../theme";
 import { Icon, type IconName } from "./icons";
 
 export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
@@ -60,7 +60,7 @@ export function Stat({ label, value, hint, help, delta, spark, tone }: {
     <div className="min-w-0 bg-panel px-3.5 py-3">
       <div className="truncate text-xs text-ink2">{help ? <Term help={help}>{label}</Term> : label}</div>
       <div className="mt-1 flex items-baseline gap-2">
-        <span className={`num text-lg font-semibold tracking-tight ${toneCls}`}>{value}</span>
+        <span className={`num text-lg font-semibold tracking-tight ${toneCls}`}>{typeof value === "string" ? <CountText text={value} /> : value}</span>
         {delta && <span className={`num text-xs ${delta.good == null ? "text-ink2" : delta.good ? "text-good" : "text-crit"}`}>{delta.text}</span>}
       </div>
       <div className="mt-1 flex min-h-[18px] items-end justify-between gap-2">
@@ -77,23 +77,23 @@ export function KpiStrip({ children, cols = 4 }: { children: ReactNode; cols?: 3
   return <div className={`grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line ${c}`}>{children}</div>;
 }
 
-export function Sparkline({ values, width = 64, height = 18, color = "#4F8CFF" }: { values: number[]; width?: number; height?: number; color?: string }) {
+export function Sparkline({ values, width = 64, height = 18, color = "var(--color-s1)" }: { values: number[]; width?: number; height?: number; color?: string }) {
   const v = values.filter((x) => Number.isFinite(x));
   if (v.length < 2) return null;
   const lo = Math.min(...v), hi = Math.max(...v), span = hi - lo || 1;
   const pts = v.map((x, i) => `${(i / (v.length - 1)) * width},${height - 1.5 - ((x - lo) / span) * (height - 3)}`).join(" ");
-  return <svg width={width} height={height} className="shrink-0 opacity-80" aria-hidden><polyline points={pts} fill="none" stroke={color} strokeWidth="1.25" strokeLinejoin="round" /></svg>;
+  return <svg width={width} height={height} className="shrink-0 opacity-80" aria-hidden><polyline points={pts} pathLength={1} className="nr-draw-slow" fill="none" stroke={color} strokeWidth="1.25" strokeLinejoin="round" /></svg>;
 }
 
 export type Tone = "neutral" | "sim" | "real" | "warn" | "accent" | "crit";
 export function Badge({ children, tone = "neutral", title }: { children: ReactNode; tone?: Tone; title?: string }) {
   const cls = {
     neutral: "border-line bg-raised text-ink2",
-    sim: "border-warn/35 bg-warn/10 text-[#E7B867]",
-    warn: "border-warn/35 bg-warn/10 text-[#E7B867]",
-    real: "border-good/35 bg-good/10 text-[#4CC38A]",
-    accent: "border-s1/40 bg-s1/10 text-[#8DB4FF]",
-    crit: "border-crit/40 bg-crit/10 text-[#F08A91]",
+    sim: "border-warn/35 bg-warn/10 text-warn-ink",
+    warn: "border-warn/35 bg-warn/10 text-warn-ink",
+    real: "border-good/35 bg-good/10 text-good-ink",
+    accent: "border-s1/40 bg-s1/10 text-s1-ink",
+    crit: "border-crit/40 bg-crit/10 text-crit-ink",
   }[tone];
   return <span title={title} className={`inline-flex items-center gap-1 whitespace-nowrap rounded border px-1.5 py-px text-[11px] font-medium leading-4 ${cls}`}>{children}</span>;
 }
@@ -112,10 +112,10 @@ export function SourceTag({ source, simulated }: { source: "test" | "server" | "
 const STATUS_ICON: Record<string, IconName> = { ok: "check", low_confidence: "alert", budget_exhausted: "dollar", error: "x", not_implemented: "skip" };
 
 export function StatusPill({ status }: { status: string }) {
-  const c = STATUS_COLOR[status] ?? "#6B7685";
+  const c = STATUS_COLOR[status] ?? "var(--color-fixed)";
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-ink">
-      <span className="inline-flex h-4 w-4 items-center justify-center rounded-full" style={{ background: `${c}26`, color: c }}>
+      <span className="inline-flex h-4 w-4 items-center justify-center rounded-full" style={{ background: alpha(c, 15), color: c }}>
         <Icon name={STATUS_ICON[status] ?? "dot"} size={10} strokeWidth={2.2} />
       </span>
       {STATUS_LABEL[status] ?? status.replace("_", " ")}
@@ -126,10 +126,10 @@ export function StatusPill({ status }: { status: string }) {
 export function SimBanner({ simulated, what = "These numbers" }: { simulated: boolean; what?: string }) {
   if (!simulated) return null;
   return (
-    <details className="group rounded-md border border-warn/30 bg-warn/[0.06] px-3 py-2 text-xs text-[#E2C08C]">
+    <details className="group rounded-md border border-warn/30 bg-warn/[0.06] px-3 py-2 text-xs text-warn-ink2">
       <summary className="flex cursor-pointer items-center gap-2">
         <Icon name="info" size={13} className="shrink-0 text-warn" />
-        <span><b className="font-medium text-[#F0CF97]">Demo numbers.</b> {what} come from simulated AI models, not real ones.</span>
+        <span><b className="font-medium text-warn-ink3">Demo numbers.</b> {what} come from simulated AI models, not real ones.</span>
         <span className="ml-auto shrink-0 text-ink2 underline decoration-dotted underline-offset-2 group-open:hidden">What is real?</span>
       </summary>
       <p className="mt-1.5 pl-5 text-ink2">The routing decisions, data access rules, confidence checks, escalation, budgets and scoring are the real NeuroRoute code.
@@ -150,10 +150,10 @@ export function ErrorBox({ error, onRetry, what = "Something went wrong" }: { er
     : status >= 500 ? "The server hit a problem while answering. Trying again usually works."
     : "Please try again.";
   return (
-    <div role="alert" className="rounded-md border border-crit/35 bg-crit/[0.07] px-3 py-2.5 text-xs text-[#F2B6BA]">
+    <div role="alert" className="rounded-md border border-crit/35 bg-crit/[0.07] px-3 py-2.5 text-xs text-crit-ink2">
       <div className="flex flex-wrap items-center gap-2">
         <Icon name="alert" size={13} className="text-crit" />
-        <b className="font-medium text-[#F7CDD0]">{what}.</b><span>{hint}</span>
+        <b className="font-medium text-crit-ink3">{what}.</b><span>{hint}</span>
         {onRetry && <button onClick={onRetry} className="ml-auto rounded border border-crit/40 px-2 py-0.5 font-medium text-ink hover:bg-crit/15">Try again</button>}
       </div>
       <details className="mt-1 pl-5 text-[11px] text-ink2"><summary className="cursor-pointer hover:text-ink">Technical detail</summary><code className="mono break-all">{error}</code></details>
@@ -167,7 +167,7 @@ export function Term({ children, help }: { children: ReactNode; help: string }) 
     <span tabIndex={0} aria-label={`${typeof children === "string" ? children : ""}: ${help}`}
       className="group/term relative cursor-help underline decoration-ink3 decoration-dotted underline-offset-[3px] outline-none">
       {children}
-      <span role="tooltip" className="pointer-events-none absolute bottom-full left-0 z-50 mb-1.5 hidden w-64 whitespace-normal rounded-md border border-line bg-raised px-2.5 py-2 text-[11px] font-normal normal-case leading-snug tracking-normal text-ink shadow-[0_8px_24px_rgba(0,0,0,0.4)] group-hover/term:block group-focus-visible/term:block">
+      <span role="tooltip" className="pointer-events-none absolute bottom-full left-0 z-50 mb-1.5 hidden w-64 whitespace-normal rounded-md border border-line bg-raised px-2.5 py-2 text-[11px] font-normal normal-case leading-snug tracking-normal text-ink shadow-[var(--nr-shadow)] group-hover/term:block group-focus-visible/term:block">
         {help}
       </span>
     </span>
@@ -202,7 +202,7 @@ export function Empty({ children, action, icon = "info" }: { children: ReactNode
     <div className="flex flex-col items-center px-4 py-10 text-center text-[13px] text-ink2">
       <span className="mb-3 flex h-8 w-8 items-center justify-center rounded-md border border-line bg-raised text-ink2"><Icon name={icon} /></span>
       <div className="max-w-md">{children}</div>
-      {action && <a href={action.href} className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-s1 px-3 py-1.5 text-xs font-medium text-white hover:bg-[#6A9DFF]">{action.label}<Icon name="chevron" size={12} /></a>}
+      {action && <a href={action.href} className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-s1 px-3 py-1.5 text-xs font-medium text-white hover:bg-s1-hover">{action.label}<Icon name="chevron" size={12} /></a>}
     </div>
   );
 }
@@ -241,7 +241,7 @@ export function Table({ head, rows, onRow, selected, sort, onSort, sortable, ali
           {rows.map((r, i) => (
             <tr key={i} onClick={onRow ? () => onRow(i) : undefined} aria-selected={onRow ? selected === i : undefined}
               tabIndex={onRow ? 0 : undefined} onKeyDown={onRow ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onRow(i); } } : undefined}
-              className={`border-b border-line2 last:border-0 ${onRow ? "cursor-pointer outline-none transition-colors hover:bg-raised focus-visible:bg-raised" : ""} ${selected === i ? "bg-s1/[0.08] shadow-[inset_2px_0_0_#4F8CFF]" : ""}`}>
+              className={`border-b border-line2 last:border-0 ${onRow ? "cursor-pointer outline-none transition-colors hover:bg-raised focus-visible:bg-raised" : ""} ${selected === i ? "bg-s1/[0.08] shadow-[inset_2px_0_0_var(--color-s1)]" : ""}`}>
               {r.map((c, j) => <td key={j} className={`num px-3 ${py} align-top text-ink ${nowrap ? "whitespace-nowrap" : ""} ${align?.[j] === "r" ? "text-right" : ""}`}>{c}</td>)}
             </tr>
           ))}
@@ -271,7 +271,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
     <div role="radiogroup" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-md border border-line bg-sunken p-0.5">
       {options.map((o) => (
         <button key={o.value} role="radio" aria-checked={value === o.value} title={o.title} onClick={() => onChange(o.value)}
-          className={`rounded-[4px] ${size === "sm" ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs"} transition-colors ${value === o.value ? "bg-raised text-ink shadow-[0_0_0_1px_#2F3A48]" : "text-ink2 hover:text-ink"}`}>
+          className={`rounded-[4px] ${size === "sm" ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs"} transition-colors ${value === o.value ? "bg-raised text-ink shadow-[0_0_0_1px_var(--color-node)]" : "text-ink2 hover:text-ink"}`}>
           {o.label}
         </button>
       ))}
@@ -283,8 +283,8 @@ export function Button({ children, onClick, kind = "secondary", disabled, type =
   children?: ReactNode; onClick?: () => void; kind?: "primary" | "secondary" | "ghost"; disabled?: boolean; type?: "button" | "submit"; title?: string; icon?: IconName; className?: string;
 }) {
   const cls = {
-    primary: "bg-s1 text-white hover:bg-[#6A9DFF] border-transparent",
-    secondary: "border-line bg-raised text-ink hover:border-[#36424F] hover:bg-[#1C2532]",
+    primary: "bg-s1 text-white hover:bg-s1-hover border-transparent",
+    secondary: "border-line bg-raised text-ink hover:border-line-hover hover:bg-raised/70",
     ghost: "border-transparent text-ink2 hover:bg-raised hover:text-ink",
   }[kind];
   return (
@@ -296,9 +296,9 @@ export function Button({ children, onClick, kind = "secondary", disabled, type =
 }
 
 /** Animate a number towards its new value. Respects reduced motion. */
-export function useTween(target: number, ms = 220) {
-  const [v, setV] = useState(target);
-  const from = useRef(target);
+export function useTween(target: number, ms = 220, start?: number) {
+  const [v, setV] = useState(start ?? target);
+  const from = useRef(start ?? target);
   useEffect(() => {
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (reduce || !Number.isFinite(target)) { setV(target); from.current = target; return; }
@@ -317,7 +317,20 @@ export function useTween(target: number, ms = 220) {
 
 /** A number that eases to new values when live data refreshes. */
 export function TweenNum({ value, fmt }: { value: number; fmt: (x: number) => string }) {
-  return <>{fmt(useTween(value))}</>;
+  return <>{fmt(useTween(value, 650, 0))}</>;
+}
+
+/** A formatted KPI string ("$0.0123", "73.9%", "1.24 s", "12.4k") whose number counts up from zero when it first
+ *  appears and eases to new values on refresh. Text it can't parse is shown as is. */
+const NUM_RE = /^([^\d−-]*)([−-]?)([\d,]*\.?\d+)(.*)$/;
+export function CountText({ text, ms = 650 }: { text: string; ms?: number }) {
+  const m = NUM_RE.exec(text);
+  const target = m ? Number(m[3].replace(/,/g, "")) : NaN;
+  const v = useTween(Number.isFinite(target) ? target : 0, ms, 0);
+  if (!m || !Number.isFinite(target)) return <>{text}</>;
+  const dec = (m[3].split(".")[1] ?? "").length;
+  const body = m[3].includes(",") ? v.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec }) : v.toFixed(dec);
+  return <>{m[1]}{m[2]}{body}{m[4]}</>;
 }
 
 /** Small key/value list used in inspectors. */
@@ -335,8 +348,8 @@ export function Meter({ label, used, max, fmt, warnAt = 0.85 }: { label: ReactNo
   return (
     <div>
       <div className="flex justify-between gap-2 text-[11px]"><span className="text-ink2">{label}</span><span className="num text-ink">{fmt(used)} <span className="text-ink2">/ {fmt(max)}</span></span></div>
-      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-sunken shadow-[inset_0_0_0_1px_#1D2530]">
-        <div className="h-full rounded-full transition-[width] duration-300 ease-out" style={{ width: `${Math.max(share * 100, used > 0 ? 1.5 : 0)}%`, background: share >= warnAt ? "#E15B64" : "#4F8CFF" }} />
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-sunken shadow-[inset_0_0_0_1px_var(--color-line2)]">
+        <div className="nr-grow-x h-full rounded-full transition-[width] duration-300 ease-out" style={{ width: `${Math.max(share * 100, used > 0 ? 1.5 : 0)}%`, background: share >= warnAt ? "var(--color-crit)" : "var(--color-s1)" }} />
       </div>
     </div>
   );
