@@ -24,6 +24,7 @@ const PAGES: Record<string, React.LazyExoticComponent<() => React.JSX.Element | 
   announcements: lazy(() => import("./pages/Announcements")),
   reports: lazy(() => import("./pages/Reports")),
   forecast: lazy(() => import("./pages/Forecast")),
+  neuroroute: lazy(() => import("./pages/NeuroRoute")),
   ai: lazy(() => import("./pages/AiIntelligence")),
   settings: lazy(() => import("./pages/Settings")),
   profile: lazy(() => import("./pages/Profile")),
@@ -31,10 +32,10 @@ const PAGES: Record<string, React.LazyExoticComponent<() => React.JSX.Element | 
 const ICONS: Record<string, IconName> = {
   dashboard: "home", assistant: "ask", employees: "users", expertise: "search", forecast: "up", recruitment: "briefcase", onboarding: "userplus", attendance: "clock", leave: "calendar",
   payroll: "wallet", performance: "target", learning: "book", documents: "doc", announcements: "megaphone", reports: "chart",
-  ai: "sparkle", settings: "settings",
+  neuroroute: "layers", ai: "sparkle", settings: "settings",
 };
 const GROUPS: Record<string, string> = { dashboard: "", assistant: "", employees: "People", expertise: "People", forecast: "Insights", recruitment: "People", onboarding: "People", attendance: "Time", leave: "Time",
-  payroll: "Pay", performance: "Growth", learning: "Growth", documents: "Company", announcements: "Company", reports: "Insights", ai: "Insights", settings: "Admin" };
+  payroll: "Pay", performance: "Growth", learning: "Growth", documents: "Company", announcements: "Company", reports: "Insights", neuroroute: "Insights", ai: "Insights", settings: "Admin" };
 
 export default function HrApp() {
   const [me, setMe] = useState<Me | null>(null);

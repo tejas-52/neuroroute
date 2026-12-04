@@ -168,7 +168,13 @@ body {
 .nr-grow-x { transform-origin: left center; animation: nr-grow-x 520ms cubic-bezier(.2,.7,.3,1) both; }
 /* the theme switch cross-fades instead of flashing (browsers with view transitions) */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 220ms; }
+/* NeuroRoute live page: the current stage segment pulses once; the live dot breathes while listening for requests */
+@keyframes nr-ring { 0% { stroke-width: 10; } 40% { stroke-width: 15; } 100% { stroke-width: 10; } }
+.nr-ring-cur { animation: nr-ring 700ms ease-out 1; }
+@keyframes nr-live { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.nr-live-dot { animation: nr-live 2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
+  .nr-ring-cur, .nr-live-dot,
   .nr-fade, .nr-page, .nr-skel, .nr-running, .nr-flow, .nr-toast, :is(.nr-stagger, .nr-page > .space-y-4) > *, .nr-rise, .nr-draw, .nr-draw-slow, .nr-pop,
   .nr-ping-warn, .nr-ping-good, .nr-grow-x { animation: none !important; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }

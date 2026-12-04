@@ -52,6 +52,7 @@ NAV = [  # key, label, permission(s) that show it
     ("announcements", "Announcements", ("announcements.read",)),
     ("reports", "Reports & Analytics", ("reports.read",)),
     ("forecast", "Predictive analytics", ("reports.read",)),
+    ("neuroroute", "NeuroRoute live", ("ai.console",)),
     ("ai", "AI Intelligence", ("ai.console",)),
     ("settings", "Settings", ("org.manage", "users.manage", "roles.read", "audit.read")),
 ]
