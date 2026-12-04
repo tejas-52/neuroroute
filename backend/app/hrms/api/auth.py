@@ -38,7 +38,9 @@ class LoginBody(BaseModel):
 
 NAV = [  # key, label, permission(s) that show it
     ("dashboard", "Dashboard", None),
+    ("assistant", "HR Assistant", ("ai.use",)),
     ("employees", "Employees", ("directory.read",)),
+    ("expertise", "Find expertise", ("directory.read",)),
     ("recruitment", "Recruitment", ("recruitment.read", "recruitment.interview")),
     ("onboarding", "Onboarding", ("onboarding.read", "exit.self")),
     ("attendance", "Attendance", ("attendance.self",)),
@@ -49,6 +51,7 @@ NAV = [  # key, label, permission(s) that show it
     ("documents", "Documents", ("documents.self",)),
     ("announcements", "Announcements", ("announcements.read",)),
     ("reports", "Reports & Analytics", ("reports.read",)),
+    ("forecast", "Predictive analytics", ("reports.read",)),
     ("ai", "AI Intelligence", ("ai.console",)),
     ("settings", "Settings", ("org.manage", "users.manage", "roles.read", "audit.read")),
 ]

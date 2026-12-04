@@ -42,10 +42,11 @@ class AskBody(BaseModel):
 
 
 SUGGESTIONS = {
-    "employee": ["How many earned leaves can I carry forward?", "What is the notice period during probation?",
-                 "Can I work from home on Fridays?", "How do I claim internet reimbursement?",
-                 "What leave do I get as a new father?"],
-    "manager": ["What should I check before approving a long leave?", "How does the probation review work?",
+    "employee": ["How many leave days do I have?", "What is my salary this month?", "When is my next appraisal?",
+                 "What is the company's work-from-home policy?", "How many earned leaves can I carry forward?",
+                 "What is the notice period during probation?"],
+    "manager": ["How many leave days do I have?", "When is my next appraisal?",
+                "What should I check before approving a long leave?", "How does the probation review work?",
                 "What is the process if someone on my team resigns?"],
     "hr": ["When can an employee encash earned leave?", "What does the POSH policy require us to do after a complaint?",
            "Who approves an exception to the hybrid policy?"],
@@ -65,7 +66,8 @@ async def ask(body: AskBody, request: Request, p: Principal = Depends(require("a
     data = ai_gateway.HRDataServices(db, p, policies)
     res = await ai_gateway.run(st, db, p, "policy_qa", body.question.strip(), data)
     out = res.public()
-    if not out["citations"] and res.status == "ok":
+    out["records"] = data.record_lines  # quoted from the asker's own records, not generated
+    if not out["citations"] and not data.record_lines and res.status == "ok":
         out["notes"].append("No policy passage supported this answer. Confirm it with HR.")
     return out
 

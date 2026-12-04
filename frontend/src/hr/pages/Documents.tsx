@@ -7,6 +7,7 @@ import {
 } from "../kit";
 import { setQuery, useRoute } from "../router";
 import { useLookups } from "./Employees";
+import { DocAi, GenerateLetter } from "./DocumentsAi";
 
 type Doc = { id: number; title: string; category: string; category_label: string; description: string | null; employee: Brief | null; employee_id: number | null;
   access_level: string; version: number; expires_on: string | null; expiry_state: string | null; is_policy: boolean; filename: string | null; size_bytes: number | null;
@@ -32,13 +33,15 @@ export default function Documents() {
   const tab = tabs.some((t) => t.key === route.query.get("tab")) ? route.query.get("tab")! : "all";
   const [cat, setCat] = useState("");
   const [upload, setUpload] = useState(false);
+  const [letter, setLetter] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   const [rk, setRk] = useState(0);
   return (
     <div>
       <PageHeader title="Documents" sample={me.organization.is_sample}
         sub={manage ? "Contracts, policies, ID proofs and certificates. Files are checked on upload, versioned, and served only to people allowed to see them." : "Your own documents and company policies. You can upload your certificates, ID proofs and forms."}
-        actions={<Button kind="primary" icon="plus" onClick={() => setUpload(true)}>Upload</Button>} />
+        actions={<>{can("documents.manage", "recruitment.manage") && <Button icon="sparkle" onClick={() => setLetter(true)}>Generate letter</Button>}<Button kind="primary" icon="plus" onClick={() => setUpload(true)}>Upload</Button></>} />
+      {letter && <GenerateLetter onClose={() => setLetter(false)} onSaved={(id) => { setLetter(false); setRk((k) => k + 1); setOpen(id); }} />}
       <Tabs value={tab} onChange={(v) => setQuery("tab", v === "all" ? null : v)} tabs={tabs} />
       <DataTable<Doc> path={`${V1}/documents`} params={{ view: tab, category: cat }} reloadKey={rk} rowKey={(d) => d.id} onRow={(d) => setOpen(d.id)}
         searchPlaceholder="Search titles"
@@ -133,6 +136,7 @@ function DocDrawer({ id, onClose, onChanged }: { id: number; onClose: () => void
           ["Description", d.description],
           ["Policy assistant", d.is_policy ? "Included" : "Not included"],
         ]} />
+        <DocAi doc={d} onChanged={() => { r.reload(); onChanged(); }} />
         <div className="mt-4 text-[13px] font-medium">Versions</div>
         <SimpleTable rows={d.versions} rowKey={(v) => v.version}
           columns={[

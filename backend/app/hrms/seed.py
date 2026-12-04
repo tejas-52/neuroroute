@@ -434,6 +434,7 @@ def seed_spectov(db: Session) -> dict[str, Any]:
     seed_onboarding(db, ctx)
     seed_performance(db, ctx)
     seed_learning(db, ctx)
+    seed_expertise(db, ctx["org"])
     seed_documents(db, ctx)
     seed_announcements(db, ctx)
     return ctx
@@ -857,6 +858,55 @@ DEPT_SKILLS = {"ENG": ["Python", "React", "TypeScript", "PostgreSQL", "Machine l
                "FIN": ["Payroll", "Excel", "Compliance"], "LEG": ["People management", "Feedback"]}
 
 
+CERT_ISSUER = {"AWS Certified Developer": "Amazon Web Services", "Google UX Design": "Google", "Salesforce Admin": "Salesforce",
+               "ITIL Foundation": "Axelos"}
+# Extra engineering expertise, assigned with its own random stream so the rest of the sample data stays the same.
+EXPERTISE = {"AWS": 0.35, "Django": 0.25, "FastAPI": 0.3, "Docker": 0.4, "Kubernetes": 0.15}
+
+
+def seed_expertise(db: Session, org: Organization) -> int:
+    """Adds the EXPERTISE skills to sample engineers (idempotent). Returns how many skill records it added."""
+    have = {s.name: s for s in db.scalars(select(Skill).where(Skill.organization_id == org.id))}
+    if all(k in have for k in EXPERTISE):
+        return 0
+    for name in EXPERTISE:
+        if name not in have:
+            have[name] = Skill(organization_id=org.id, name=name, category="technical")
+            db.add(have[name])
+    db.flush()
+    eng = db.scalar(select(Department.id).where(Department.organization_id == org.id, Department.code == "ENG"))
+    r = random.Random(20261204)
+    added = 0
+    for e in db.scalars(select(Employee).where(Employee.organization_id == org.id, Employee.department_id == eng,
+                                               Employee.is_sample.is_(True)).order_by(Employee.id)):
+        if e.status == "exited":
+            continue
+        for name, share in EXPERTISE.items():
+            if r.random() < share:
+                lvl = r.randint(2, 5)
+                db.add(EmployeeSkill(employee_id=e.id, skill_id=have[name].id, level=lvl, target_level=min(5, lvl + r.choice([0, 1])),
+                                     verified=r.random() < 0.5))
+                added += 1
+    for c in db.scalars(select(Certification).where(Certification.organization_id == org.id, Certification.is_sample.is_(True))):
+        if c.name in CERT_ISSUER:
+            c.issuer = CERT_ISSUER[c.name]
+    # an uploaded certificate that isn't in the person's certifications yet, to show certificate extraction
+    emp_id = db.scalar(select(User.employee_id).where(User.email == "employee@spectov.example"))
+    if emp_id:
+        e = db.get(Employee, emp_id)
+        body = (f"CERTIFICATE OF COMPLETION\n\nThis is to certify that {e.full_name} has successfully completed "
+                "AWS Certified Cloud Practitioner.\nIssued by Amazon Web Services on 14 August 2025\n"
+                "Valid until: 14 August 2028\nCredential ID: AWS-CCP-55120\n\n(Sample certificate for the SpectoV HR system demo.)\n").encode()
+        key, sha = store_bytes(body)
+        d = Document(organization_id=org.id, title=f"Certificate — AWS Cloud Practitioner — {e.full_name}", category="certificate",
+                     employee_id=e.id, access_level="self", is_sample=True)
+        d.versions = [DocumentVersion(version=1, storage_key=key, filename="aws-cloud-practitioner.txt", content_type="text/plain",
+                                      size_bytes=len(body), sha256=sha)]
+        db.add(d)
+    db.flush()
+    return added
+
+
 def seed_learning(db: Session, ctx: dict[str, Any]) -> None:
     org, emps, r, t0, depts = ctx["org"], ctx["emps"], ctx["r"], ctx["t0"], ctx["depts"]
     courses = []
@@ -889,9 +939,10 @@ def seed_learning(db: Session, ctx: dict[str, Any]) -> None:
             db.add(EmployeeSkill(employee_id=e.id, skill_id=skills[s].id, level=lvl, target_level=min(5, lvl + r.choice([0, 1, 1, 2])),
                                  verified=r.random() < 0.5))
         if r.random() < 0.15:
-            db.add(Certification(organization_id=org.id, employee_id=e.id,
-                                 name=r.choice(["AWS Certified Developer", "Google UX Design", "Salesforce Admin", "ITIL Foundation"]),
-                                 issuer=r.choice(["AWS", "Google", "Salesforce", "Axelos"]), issued_on=t0 - timedelta(days=r.randint(60, 700)),
+            cert = r.choice(list(CERT_ISSUER))
+            r.random()  # keeps the random stream (and so the rest of the sample data) as it was
+            db.add(Certification(organization_id=org.id, employee_id=e.id, name=cert, issuer=CERT_ISSUER[cert],
+                                 issued_on=t0 - timedelta(days=r.randint(60, 700)),
                                  expires_on=t0 + timedelta(days=r.randint(-20, 400)), is_sample=True))
         if r.random() < 0.1:
             db.add(DevelopmentPlan(organization_id=org.id, employee_id=e.id, title="Grow into a senior role",
@@ -1055,6 +1106,9 @@ def ensure_seeded(url: str | None = None) -> bool:
     db = get_sessionmaker(url)()
     try:
         if db.scalar(select(Organization.id).limit(1)) is not None:
+            org = db.scalar(select(Organization).where(Organization.slug == "spectov", Organization.is_sample.is_(True)))
+            if org is not None and seed_expertise(db, org):  # top up sample data created before these skills existed
+                db.commit()
             return False
         seed_all(db)
         return True

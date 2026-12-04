@@ -10,6 +10,7 @@ import {
 } from "../kit";
 import { go, setQuery, useRoute } from "../router";
 import { useLookups, type Lookups } from "./Employees";
+import { ApplicationMatch, CandidateAi, CvFill, JobRanking } from "./RecruitmentAi";
 
 type Job = { id: number; title: string; department: string; department_id: number; branch: string | null; branch_id: number | null; designation_id: number | null; hiring_manager: Brief | null; hiring_manager_id: number | null;
   employment_type: string; work_mode: string; openings: number; status: string; description: string; requirements: string; skills: string; min_experience_years: number; salary_min: string | null; salary_max: string | null;
@@ -114,6 +115,7 @@ function JobView({ id, onCandidate, cand, onClose }: { id: number; onCandidate: 
   const lk = useLookups().data;
   const { data: j, error, loading, reload } = useApi<Job & { pipeline: PipeRow[] }>(`${V1}/recruitment/jobs/${id}`);
   const [edit, setEdit] = useState(false);
+  const [rank, setRank] = useState(false);
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (loading && !j) return <Loading rows={8} />;
   if (!j) return null;
@@ -121,7 +123,8 @@ function JobView({ id, onCandidate, cand, onClose }: { id: number; onCandidate: 
     <div className="space-y-4">
       <a href="#/recruitment" className="inline-flex items-center gap-1 text-xs text-ink2 hover:text-ink"><Icon name="chevron" size={12} className="rotate-180" />Jobs</a>
       <PageHeader title={j.title} sample={j.is_sample} sub={<span className="inline-flex flex-wrap items-center gap-2"><Pill status={j.status} />{j.department} · {j.branch ?? "Any location"} · {j.openings} opening(s) · {j.salary_min ? `${inr(j.salary_min)}–${inr(j.salary_max)}` : "Salary not set"}</span>}
-        actions={can("recruitment.manage") && <Button icon="edit" onClick={() => setEdit(true)}>Edit job</Button>} />
+        actions={<>{j.pipeline.length > 0 && <Button icon="sparkle" onClick={() => setRank(true)}>Rank applicants</Button>}{can("recruitment.manage") && <Button icon="edit" onClick={() => setEdit(true)}>Edit job</Button>}</>} />
+      {rank && <JobRanking jobId={j.id} onCandidate={onCandidate} onClose={() => setRank(false)} />}
       <div className="grid gap-3 overflow-x-auto pb-2 md:grid-cols-5">
         {STAGES.map((s) => {
           const rows = j.pipeline.filter((p) => p.stage === s);
@@ -229,7 +232,14 @@ function AddCandidate({ onClose, onDone }: { onClose: () => void; onDone: (id: n
         <Field label="Source"><Select value={v.source} onChange={(x) => setV({ ...v, source: x })} options={["careers_page", "referral", "linkedin", "job_board", "agency", "campus"].map((s) => ({ value: s, label: label(s) }))} /></Field>
         <Field label="Skills" className="sm:col-span-2" hint="Comma-separated"><Input value={v.skills} onChange={set("skills")} /></Field>
         <Field label="Apply to job"><Select value={v.job_id} onChange={(x) => setV({ ...v, job_id: x })} placeholder="Not yet" options={jobs.map((j) => ({ value: j.id, label: j.title }))} /></Field>
-        <Field label="CV (PDF, DOCX or TXT, max 10 MB)" hint="Stored privately; its text is indexed for search."><input type="file" accept=".pdf,.docx,.txt" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-xs" /></Field>
+        <Field label="CV (PDF, DOCX or TXT, max 10 MB)" hint="Stored privately; its text is indexed for search.">
+          <div className="flex flex-wrap items-center gap-2"><input type="file" accept=".pdf,.docx,.txt" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-xs" />
+            <CvFill file={file} onFill={(f) => setV((cur) => {
+              const n = { ...cur };
+              (Object.keys(cur) as (keyof typeof cur)[]).forEach((k) => { if (!cur[k] && f[k]) n[k] = f[k]; });
+              return n;
+            })} /></div>
+        </Field>
       </div>
     </Modal>
   );
@@ -252,6 +262,7 @@ function CandidateDrawer({ id, onClose }: { id: number; onClose: () => void }) {
         <div className="space-y-5">
           <KVList rows={[["Email", c.email], ["Phone", c.phone], ["Location", c.location], ["Experience", c.experience_years ? `${Number(c.experience_years)} years` : null], ["Source", label(c.source)], ["Skills", c.skills]]} />
           {c.resume_document_id && <a className="inline-flex items-center gap-1.5 text-xs text-s1-ink hover:underline" href={`${V1}/documents/${c.resume_document_id}/download`}><Icon name="doc" size={13} />Download CV</a>}
+          <CandidateAi id={c.id} hasCv={!!c.resume_text} manage={manage} onUpdated={reload} />
           {c.applications.map((a) => (
             <section key={a.id} className="rounded-lg border border-line">
               <header className="flex flex-wrap items-center gap-2 border-b border-line2 px-3 py-2.5">
@@ -264,6 +275,7 @@ function CandidateDrawer({ id, onClose }: { id: number; onClose: () => void }) {
               </header>
               <div className="space-y-3 p-3">
                 {a.rejection_reason && <p className="text-xs text-ink2">Closed: {a.rejection_reason}</p>}
+                <ApplicationMatch appId={a.id} />
                 <div className="flex items-center gap-2"><h4 className="text-xs font-semibold uppercase tracking-wide text-ink2">Interviews</h4>
                   {manage && ["screening", "interview"].includes(a.stage) && <Button kind="ghost" icon="plus" onClick={() => setSched(a.id)}>Schedule</Button>}</div>
                 {a.interviews.length ? a.interviews.map((iv) => (

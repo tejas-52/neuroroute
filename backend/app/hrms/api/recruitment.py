@@ -216,10 +216,8 @@ async def create_candidate(full_name: str = Form(..., min_length=2, max_length=1
         db.add(d)
         db.flush()
         c.resume_document_id = d.id
-        if ctype.startswith("text/"):
-            c.resume_text = data.decode("utf-8", "replace")[:20000]
-        elif ctype == "application/pdf":
-            c.resume_text = _pdf_text(data)
+        from app.hrms.textextract import extract_text
+        c.resume_text = extract_text(data, ctype)[:20000] or None
     db.add(c)
     db.flush()
     if job_id:
@@ -230,19 +228,27 @@ async def create_candidate(full_name: str = Form(..., min_length=2, max_length=1
     return {"id": c.id}
 
 
-def _pdf_text(data: bytes) -> str | None:
-    """Best-effort text from simple PDFs (uncompressed text operators). Good enough for keyword search."""
-    import re
-    import zlib
-    chunks = []
-    for m in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", data, re.S):
-        raw = m.group(1)
-        try:
-            raw = zlib.decompress(raw)
-        except Exception:
-            pass
-        chunks += [t.decode("latin-1") for t in re.findall(rb"\(([^)]{1,400})\)\s*Tj", raw)]
-    return " ".join(chunks)[:20000] or None
+class CandidateUpdate(BaseModel):
+    full_name: str | None = Field(None, min_length=2, max_length=160)
+    phone: str | None = Field(None, max_length=40)
+    location: str | None = Field(None, max_length=120)
+    current_company: str | None = Field(None, max_length=160)
+    current_title: str | None = Field(None, max_length=160)
+    experience_years: Decimal | None = Field(None, ge=0, le=60)
+    skills: str | None = Field(None, max_length=1000)
+    notes: str | None = Field(None, max_length=4000)
+
+
+@router.patch("/candidates/{cid}")
+def update_candidate(cid: int, body: CandidateUpdate, p: Principal = Depends(require("recruitment.manage")),
+                     db: Session = Depends(get_db)) -> dict:
+    """A recruiter confirms fields (typed, or accepted from the CV extraction)."""
+    c = get_or_404(db, Candidate, cid, p, "Candidate")
+    changes = apply_changes(c, body.model_dump(exclude_unset=True))
+    if changes:
+        audit(db, p, "update", "candidate", c.id, f"Updated candidate {c.full_name}", changes)
+    db.commit()
+    return {"id": c.id, "changed": sorted(changes)}
 
 
 class ApplyIn(BaseModel):

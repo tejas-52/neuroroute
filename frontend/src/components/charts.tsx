@@ -156,3 +156,40 @@ export function CostQuality({ points }: { points: { name: string; cost: number; 
     </ResponsiveContainer>
   );
 }
+
+/** Actual values as a solid line, projected values dashed, joined at the last actual point. */
+export function ActualForecast({ data, color = ACCENT, fmt = (v: number) => String(v), height = 220, labels = ["Actual", "Trend projection"] }: {
+  data: { label: string; actual?: number | null; forecast?: number | null }[]; color?: string; fmt?: (v: number) => string; height?: number; labels?: [string, string] | string[];
+}) {
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <LineChart data={data} margin={{ left: -8, right: 12, top: 6 }}>
+        <CartesianGrid vertical={false} stroke={GRID} />
+        <XAxis dataKey="label" {...axis} minTickGap={16} />
+        <YAxis {...axis} tickFormatter={fmt} width={44} domain={["auto", "auto"]} />
+        <Tooltip formatter={(v, n) => [fmt(Number(v)), n === "actual" ? labels[0] : labels[1]]} />
+        <Legend wrapperStyle={legendStyle} formatter={(v) => inkText(v === "actual" ? labels[0] : labels[1])} />
+        <Line type="linear" dataKey="actual" stroke={color} strokeWidth={2} dot={{ r: 2 }} {...anim} connectNulls={false} />
+        <Line type="linear" dataKey="forecast" stroke={color} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 2 }} {...anim} connectNulls={false} />
+      </LineChart>
+    </ResponsiveContainer>
+  );
+}
+
+/** A few named series over the same x axis (e.g. weekly rates). */
+export function MultiLine({ data, series, fmt = (v: number) => String(v), height = 200, xKey = "label" }: {
+  data: Record<string, string | number>[]; series: { key: string; label: string; color: string; dashed?: boolean }[]; fmt?: (v: number) => string; height?: number; xKey?: string;
+}) {
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <LineChart data={data} margin={{ left: -8, right: 12, top: 6 }}>
+        <CartesianGrid vertical={false} stroke={GRID} />
+        <XAxis dataKey={xKey} {...axis} minTickGap={16} />
+        <YAxis {...axis} tickFormatter={fmt} width={44} />
+        <Tooltip formatter={(v, n) => [fmt(Number(v)), series.find((s) => s.key === n)?.label ?? String(n)]} />
+        <Legend wrapperStyle={legendStyle} itemSorter={keepOrder(series.map((s) => s.key))} formatter={(v) => inkText(series.find((s) => s.key === v)?.label ?? v)} />
+        {series.map((s) => <Line key={s.key} type="linear" dataKey={s.key} stroke={s.color} strokeWidth={1.75} strokeDasharray={s.dashed ? "4 3" : undefined} dot={false} activeDot={{ r: 3 }} {...anim} />)}
+      </LineChart>
+    </ResponsiveContainer>
+  );
+}
