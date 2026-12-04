@@ -1,23 +1,25 @@
-import { StrictMode } from "react";
+import { StrictMode, lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "./index.css";
-import { useEffect, useState } from "react";
-import App from "./App";
-import Workplace, { WORKPLACE_KEYS } from "./workplace/Workplace";
+import HrApp from "./hr/HrApp";
 
-// Two separate apps on one server: SpectoV Workplace (the product, the default) and the NeuroRoute
-// engine console (#how, #overview, #executions, ...). The hash decides which one is shown.
-const isWorkplace = () => WORKPLACE_KEYS.includes(window.location.hash.slice(1).split(/[/?]/)[0]);
+// One server, two apps. The SpectoV HR system is the product (#/dashboard, #/leave, ...). The NeuroRoute
+// engine console (#how, #overview, #executions, ...) is the AI service's own console; it is opened from
+// AI Intelligence and its data endpoints need an administrator session.
+const EngineConsole = lazy(() => import("./App"));
+const ENGINE_KEYS = ["how", "playground", "overview", "executions", "routing", "benchmark", "rag", "cost", "performance", "engine"];
+const isEngine = () => ENGINE_KEYS.includes(window.location.hash.slice(1).split(/[/?]/)[0]);
+
 function Root() {
-  const [wp, setWp] = useState(isWorkplace);
+  const [engine, setEngine] = useState(isEngine);
   useEffect(() => {
-    const on = () => setWp(isWorkplace());
+    const on = () => setEngine(isEngine());
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);
-  return wp ? <Workplace /> : <App />;
+  return engine ? <Suspense fallback={null}><EngineConsole /></Suspense> : <HrApp />;
 }
 
 createRoot(document.getElementById("root")!).render(

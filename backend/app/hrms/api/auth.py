@@ -73,6 +73,33 @@ def me_payload(db: Session, p: Principal) -> dict:
     }
 
 
+DEMO_ACCOUNTS = [
+    ("superadmin@spectov.example", "Super Admin", "Platform owner, every organisation"),
+    ("admin@spectov.example", "Company Admin", "Arjun Mehta, CEO"),
+    ("hr.admin@spectov.example", "HR Admin", "Tara Sharma, sees salary and personal data"),
+    ("hr.exec@spectov.example", "HR Executive", "Day-to-day HR, no salary access"),
+    ("manager@spectov.example", "Department Manager", "Vihaan Iyer, Engineering"),
+    ("finance@spectov.example", "Finance Manager", "Approves payroll"),
+    ("payroll@spectov.example", "Payroll Manager", "Prepares payroll"),
+    ("employee@spectov.example", "Employee", "Meera Rao, developer"),
+    ("admin@northwind.example", "Company Admin (2nd org)", "Northwind Labs, for isolation checks"),
+]
+
+
+@router.get("/demo-accounts")
+def demo_accounts(db: Session = Depends(get_db)) -> dict:
+    """Sign-in helpers for the demo. Off when HR_SHOW_DEMO_ACCOUNTS=false or when no sample organisation exists.
+    The password is only shown while it is still the published default."""
+    import os
+    if os.environ.get("HR_SHOW_DEMO_ACCOUNTS", "true").lower() == "false" or not db.scalar(
+            select(Organization.id).where(Organization.is_sample.is_(True)).limit(1)):
+        return {"enabled": False, "accounts": []}
+    custom = bool(os.environ.get("HR_DEMO_PASSWORD"))
+    return {"enabled": True, "password": None if custom else "SpectoV-demo-2026",
+            "password_note": "Set by HR_DEMO_PASSWORD on this server" if custom else "Default demo password",
+            "accounts": [{"email": e, "role": r, "who": w} for e, r, w in DEMO_ACCOUNTS]}
+
+
 @router.post("/login")
 def login(body: LoginBody, request: Request, response: Response, db: Session = Depends(get_db)) -> dict:
     ip = request.client.host if request.client else "?"

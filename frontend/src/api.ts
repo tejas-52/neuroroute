@@ -18,7 +18,8 @@ export const api = {
   benchmark: () => get<Benchmark>("/api/benchmark/latest"),
   chartUrl: (runId: string, name: string) => `/api/benchmark/${runId}/charts/${name}`,
   async query(body: { query: string; mode: string; budget?: { max_usd?: number; max_tokens?: number; max_ms?: number } }): Promise<QueryResponse> {
-    const r = await fetch("/api/query", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const csrf = decodeURIComponent(document.cookie.match(/(?:^|; )shr_csrf=([^;]+)/)?.[1] ?? "");
+    const r = await fetch("/api/query", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 300)}`);
     return r.json();
   },

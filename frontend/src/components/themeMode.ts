@@ -4,9 +4,9 @@ export type ThemeMode = "dark" | "light";
 const KEY = "nr-theme";
 const META = { dark: "#0B0F14", light: "#F6F7F9" };
 
-/** The saved theme, else dark (the product's default look). index.html applies it before first paint. */
+/** The saved theme, else light (the HR system's default look). index.html applies it before first paint. */
 export function savedTheme(): ThemeMode {
-  try { return localStorage.getItem(KEY) === "light" ? "light" : "dark"; } catch { return "dark"; }
+  try { return localStorage.getItem(KEY) === "dark" ? "dark" : "light"; } catch { return "light"; }
 }
 
 function apply(mode: ThemeMode) {

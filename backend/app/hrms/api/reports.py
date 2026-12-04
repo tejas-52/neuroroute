@@ -160,7 +160,11 @@ def _restricted_to_team(p: Principal) -> bool:
 
 @router.get("")
 def catalogue(p: Principal = Depends(require("reports.read")), db: Session = Depends(get_db)) -> list[dict]:
-    return [{"key": k, "title": t, "available": p.can(perm)} for k, (t, perm, _) in REPORTS.items()]
+    team_only = _restricted_to_team(p)
+    return [{"key": k, "title": t, "available": p.can(perm) and (not team_only or k == "recruitment"),
+             "reason": None if p.can(perm) and (not team_only or k == "recruitment") else
+             ("Organisation-wide reports need HR or admin access" if p.can(perm) else "Your role doesn't include this report")}
+            for k, (t, perm, _) in REPORTS.items()]
 
 
 def _range(start: date | None, end: date | None) -> tuple[date, date]:
