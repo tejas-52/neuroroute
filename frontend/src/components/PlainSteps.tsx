@@ -14,12 +14,12 @@ export default function PlainSteps({ r }: { r: QueryResponse }) {
   const last = (r.routing.decisions ?? []).at(-1);
   if (last) steps.push(`Confidence ${Math.round(last.confidence * 100)}%, so the answer was ${ACTION_LABEL[last.action] ?? last.action}`);
   return (
-    <ol className="flex flex-wrap items-center gap-1 text-[11px] text-ink">
+    <ol className="flex flex-wrap items-center gap-1 text-[11px] text-ink" aria-label="How it was answered">
       <li className="mr-1 font-medium text-ink2">How it was answered:</li>
       {steps.map((s, i) => (
         <li key={i} className="inline-flex items-center gap-1">
-          {i > 0 && <span className="text-ink2" aria-hidden>→</span>}
-          <span className="rounded-md border border-line bg-white px-1.5 py-0.5">{s}</span>
+          {i > 0 && <span className="text-ink3" aria-hidden>→</span>}
+          <span className="rounded border border-line bg-raised px-1.5 py-0.5 text-ink">{s}</span>
         </li>
       ))}
     </ol>

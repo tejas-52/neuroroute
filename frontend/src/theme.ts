@@ -1,10 +1,18 @@
-// Reference categorical palette (validated, fixed order, never cycled). Colour follows the entity.
+// Colour follows meaning. Model size is ordinal (small -> large), so the three sizes share one
+// slate-blue ramp that gets brighter with size; code and checker models get their own muted hues.
+// The saturated accent blue is reserved for interaction and for "NeuroRoute" in comparisons.
+// Every colour is a CSS variable, so the light and dark themes swap them without re-rendering.
+const v = (name: string) => `var(--color-${name})`;
+/** Mix a colour (hex or var) with transparency: alpha(WARN, 60) = 60% WARN. */
+export const alpha = (c: string, pct: number) => `color-mix(in srgb, ${c} ${pct}%, transparent)`;
 export const ROLE_COLOR: Record<string, string> = {
-  t1: "#257de0", t2: "#f47230", t3: "#00b894", code: "#f2a600", verifier: "#6a4ce2", None: "#9c9c9c", null: "#9c9c9c",
+  t1: v("r-t1"), t2: v("r-t2"), t3: v("r-t3"), code: v("r-code"), verifier: v("violet"), None: v("r-none"), null: v("r-none"),
 };
 export const ROLE_LABEL: Record<string, string> = {
   t1: "Small model", t2: "Medium model", t3: "Large model", code: "Code model", verifier: "Checker model", None: "none", null: "none",
 };
+/** Short name for tight spaces (graph nodes, chips). */
+export const ROLE_SHORT: Record<string, string> = { t1: "Small", t2: "Medium", t3: "Large", code: "Code", verifier: "Checker" };
 /** One-line plain-language description of each model role, for tooltips and legends. */
 export const ROLE_HINT: Record<string, string> = {
   t1: "fastest and cheapest; handles simple questions",
@@ -15,17 +23,33 @@ export const ROLE_HINT: Record<string, string> = {
 };
 export const ROLE_ORDER = ["t1", "code", "t2", "t3", "verifier", "None"];
 export const VARIANT_COLOR: Record<string, string> = {
-  fixed: "#257de0", adaptive: "#f47230", adaptive_untuned: "#00b894", adaptive_learned: "#6a4ce2",
+  fixed: v("fixed"), adaptive: v("s1"), adaptive_untuned: v("r-code"), adaptive_learned: v("violet"),
 };
 export const VARIANT_LABEL: Record<string, string> = {
   fixed: "Fixed pipeline (always largest)", adaptive: "NeuroRoute", adaptive_untuned: "NeuroRoute, untuned rules", adaptive_learned: "NeuroRoute, learned router",
 };
-export const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
-export const INK = "#191919";
-export const INK2 = "#666666";
-export const GRID = "#e6e6e6";
+export const VARIANT_SHORT: Record<string, string> = { fixed: "Fixed", adaptive: "NeuroRoute", adaptive_untuned: "Untuned", adaptive_learned: "Learned" };
+export const SERIES = [v("s1"), v("r-t2"), v("r-code"), v("violet"), v("warn"), v("fixed")];
+export const ACCENT = v("s1");
+export const INK = v("ink");
+export const INK2 = v("ink2");
+export const INK3 = v("ink3");
+export const GRID = v("grid");
+export const LINE = v("line");
+export const GOOD = v("good");
+export const WARN = v("warn");
+export const CRIT = v("crit");
+export const PANEL = v("panel");
+export const MUTE = v("mute");
+export const GHOST = v("ghost");
+export const EDGE = v("edge");
+export const ESC_DIM = v("esc-dim");
+export const NODE = v("node");
+export const NODE_PENDING = v("node-pending");
+export const FLOW = v("flow");
+export const FIXED = v("fixed");
 export const STATUS_COLOR: Record<string, string> = {
-  ok: "#0aac23", low_confidence: "#fbb315", budget_exhausted: "#f18a59", error: "#dc3c3d", not_implemented: "#9c9c9c",
+  ok: GOOD, low_confidence: WARN, budget_exhausted: WARN, error: CRIT, not_implemented: FIXED,
 };
 
 /** Plain-language names for answer statuses. */
@@ -51,3 +75,16 @@ export const ACTION_LABEL: Record<string, string> = {
 };
 /** Labelled difficulty tiers of the test set, in words. */
 export const TIER_LABEL: Record<string, string> = { "1": "easy", "2": "medium", "3": "hard", "4": "multi-step" };
+
+/** Compact counts: 950, 12.4k, 3.1M. */
+export const compact = (x: number | null | undefined) =>
+  x == null ? "–" : Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : Math.abs(x) >= 1e4 ? `${(x / 1e3).toFixed(1)}k` : Math.round(x).toLocaleString("en-US");
+/** USD with enough significant digits for sub-cent values. */
+export const usdAuto = (x: number | null | undefined) => {
+  if (x == null) return "–";
+  const a = Math.abs(x);
+  return a === 0 ? "$0" : a >= 1 ? `$${x.toFixed(2)}` : a >= 0.01 ? `$${x.toFixed(4)}` : a >= 0.0001 ? `$${x.toFixed(5)}` : `$${x.toFixed(6)}`;
+};
+/** Signed percentage change, e.g. "−78%" / "+12%". */
+export const signedPct = (x: number | null | undefined, digits = 0) =>
+  x == null ? "–" : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(digits)}%`;

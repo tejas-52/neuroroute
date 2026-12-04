@@ -6,8 +6,11 @@ async function get<T>(path: string, headers?: Record<string, string>): Promise<T
   return r.json() as Promise<T>;
 }
 
+let cfgPromise: Promise<AppConfig> | null = null;
 export const api = {
   config: () => get<AppConfig>("/api/config"),
+  /** Config rarely changes; share one request across components. */
+  configCached: () => (cfgPromise ??= get<AppConfig>("/api/config").catch((e) => { cfgPromise = null; throw e; })),
   health: () => get<{ provider_mode: string; fallback_reasons: string[] }>("/api/health"),
   metrics: () => get<Metrics>("/api/metrics"),
   traces: (limit = 100) => get<TraceRow[]>(`/api/traces?limit=${limit}`),
