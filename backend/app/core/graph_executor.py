@@ -29,6 +29,10 @@ from app.schemas.query import Citation
 
 _NUM_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
 _WORD_RE = re.compile(r"[a-z][a-z\-]{3,}")
+# questions whose answer is computed from the looked-up values rather than being one of them
+_DERIVED_RE = re.compile(r"\b(change[ds]?|differen\w*|grow\w*|growth|increase[ds]?|decrease[ds]?|declin\w*|percent\w*|"
+                         r"ratio|combined|sum of|in total|altogether|how much more|how many more|compared? (to|with))\b", re.I)
+_VERDICT_RE = re.compile(r"VERDICT\W{0,3}\s*[:=-]?\s*\W{0,3}(PASS|FAIL)", re.I)
 _NOT_AVAILABLE_RE = re.compile(r"not available|cannot (be )?determin|no (information|data)|insufficient|not (in|found in) the (data|evidence)|could not find", re.I)
 
 
@@ -44,6 +48,8 @@ class Candidate:
     text: str
     self_confidence: float | None
     verified: bool | None = None
+    verify_attempted: bool = False  # a verify step ran (even if it failed): never retry it in a loop
+    truncated: bool = False
     confidence: float | None = None
     confidence_detail: dict[str, Any] = field(default_factory=dict)
 
@@ -144,13 +150,49 @@ def _key_numbers(text: str) -> set[str]:
     return {n.replace(",", "").rstrip(".") for n in _NUM_RE.findall(text)}
 
 
+_CTX_NORM_RE = re.compile(r"[^a-z0-9%.]+")
+_CTX_STOP = {"of", "the", "a", "an", "per", "in", "is", "are", "for", "to", "and", "at", "on", "by", "up"}
+
+
+def _norm_ctx(text: str) -> str:
+    """Lower-case, hyphens and punctuation to spaces, plural 's' dropped: '6-month' == '6 months'."""
+    words = [w.strip(".") for w in _CTX_NORM_RE.sub(" ", text.lower().replace(",", "")).split()]
+    words = [w for w in words if w and w not in _CTX_STOP]
+    return " " + " ".join(w[:-1] if len(w) > 3 and w.endswith("s") else w for w in words) + " "
+
+
+def _number_contexts(text: str) -> list[tuple[str, str, str]]:
+    """(number, number + next word, number + next two words) for each number in the text."""
+    words = _norm_ctx(text).split()
+    out = []
+    for i, w in enumerate(words):
+        if _NUM_RE.fullmatch(w.rstrip("%.")) or (w.rstrip("%.") and w.rstrip("%.")[0].isdigit() and _NUM_RE.match(w)):
+            out.append((w.rstrip("."), " ".join(words[i:i + 2]), " ".join(words[i:i + 3])))
+    return out
+
+
 def evidence_support(candidate: str, evidence: str) -> float | None:
+    """How much of the answer the evidence backs. A number counts fully only if it appears with the same
+    following words ("6 month probation"), so a changed figure that happens to occur elsewhere in the
+    evidence ("7 days") no longer passes as supported."""
     if not evidence.strip():
         return None
     nums = _key_numbers(candidate)
-    ev_nums = _key_numbers(evidence)
     if nums:
-        return sum(n in ev_nums for n in nums) / len(nums)
+        ev = _norm_ctx(evidence)
+        ev_nums = _key_numbers(evidence)
+        ctxs = _number_contexts(candidate)
+        if not ctxs:
+            return sum(n in ev_nums for n in nums) / len(nums)
+        score = 0.0
+        for n, two, three in ctxs:
+            if f" {three} " in ev:
+                score += 1.0
+            elif f" {two} " in ev and len(two.split()) > 1:
+                score += 0.85
+            elif n.replace(",", "").rstrip("%") in ev_nums:
+                score += 0.5
+        return score / len(ctxs)
     words = set(_WORD_RE.findall(candidate.lower()))
     if not words:
         return 0.5
@@ -183,8 +225,10 @@ async def handle_sql(node: Node, graph: ExecutionGraph, ctx: RunContext) -> dict
                 params={"top_k": int(ctx.planner.cfg.get("retrieval_top_k", 5))},
                 reason=f"SQL could not answer ({res.error}); falling back to knowledge-base retrieval")])
         raise NodeSkipped(f"SQL unavailable: {res.error}")
-    if res.answer_text and res.context_only:
-        # a record card: evidence to reason over, not the answer itself
+    derived = bool(_DERIVED_RE.search(ctx.query)) and not _DERIVED_RE.search(res.answer_text or "")
+    if res.answer_text and (res.context_only or derived):
+        # a record card, or the raw values behind a question that asks for something derived from them
+        # (a change, a growth rate, a sum): evidence to reason over, not the answer, and no hard check
         ctx.evidence.append(f"[SQL {res.template}] {res.answer_text}")
     elif res.answer_text:
         ctx.computed.append(res.answer_text)
@@ -226,7 +270,14 @@ async def handle_tool(node: Node, graph: ExecutionGraph, ctx: RunContext) -> dic
         if res.detail.get("is_final_answer"):
             ctx.draft_answer = ctx.draft_answer or res.output  # the result is the answer: use it as a hard check
     elif tool == "code_exec":
-        node.params["tests_passed"] = bool(res.value)
+        node.params["checked"] = ctx.candidates[-1].node_id if ctx.candidates else None
+        if not res.value:
+            node.params["tests_passed"] = False  # the code crashed or an assert failed: a real failure
+        elif res.detail.get("has_tests"):
+            node.params["tests_passed"] = True
+        else:
+            node.params["tests_passed"] = None  # it ran, but nothing was asserted: no evidence it is right
+            ctx.notes.append("code ran without errors but has no tests; not counted as a passed check")
     else:
         ctx.evidence.append(f"[{tool}] {res.output}")
     return {"output": res.output[:2000], "detail": res.detail}
@@ -246,7 +297,7 @@ async def handle_model(node: Node, graph: ExecutionGraph, ctx: RunContext) -> di
     req = GenRequest(messages=_model_messages(ctx), metadata=md)
     result = await _call_model(node, ctx, role, req)
     cand = Candidate(node_id=node.id, role=role, tier=result.tier, text=result.text,
-                     self_confidence=result.self_confidence)
+                     self_confidence=result.self_confidence, truncated=result.truncated)
     ctx.candidates.append(cand)
     return {"model": result.model_id, "answer": result.text[:2000], "tokens_in": result.input_tokens,
             "tokens_out": result.output_tokens, "cost_usd": round(result.cost_usd, 6),
@@ -257,6 +308,7 @@ async def handle_verify(node: Node, graph: ExecutionGraph, ctx: RunContext) -> d
     if not ctx.candidates:
         raise NodeSkipped("no candidate answer to verify")
     cand = ctx.candidates[-1]
+    cand.verify_attempted = True
     role = verifier_role_for(cand.role, ctx)
     node.params["role"] = role
     md = {"purpose": "verify", "candidate": cand.text, "complexity": ctx.cx.score, **ctx.sim_hints}
@@ -265,12 +317,24 @@ async def handle_verify(node: Node, graph: ExecutionGraph, ctx: RunContext) -> d
     req = GenRequest(
         messages=[ChatMessage(role="system", content=prompts.VERIFY_SYSTEM),
                   ChatMessage(role="user", content=prompts.verify_user_prompt(ctx.query, cand.text, ctx.evidence, ctx.computed))],
-        max_tokens=80, temperature=0.0, metadata=md,
+        # the role's own output limit: reasoning verifiers need room to think before the one-line verdict
+        max_tokens=ctx.registry.specs[role].max_output_tokens, temperature=0.0, metadata=md,
     )
     result = await _call_model(node, ctx, role, req)
-    verdict = result.text.strip().upper().startswith("VERDICT: PASS")
+    verdict = parse_verdict(result.text)
+    if verdict is None:
+        ctx.notes.append(f"{node.id}: verifier reply had no VERDICT line; ignored")
+        return {"verdict": "UNPARSEABLE", "raw": result.text[:300], "checked": cand.node_id}
     cand.verified = verdict
     return {"verdict": "PASS" if verdict else "FAIL", "raw": result.text[:300], "checked": cand.node_id}
+
+
+def parse_verdict(text: str) -> bool | None:
+    """The verifier's last VERDICT line, tolerant of markdown and preambles ("**Verdict:** PASS")."""
+    hits = _VERDICT_RE.findall(text)
+    if not hits:
+        return None
+    return hits[-1].upper() == "PASS"
 
 
 async def handle_confidence(node: Node, graph: ExecutionGraph, ctx: RunContext) -> dict[str, Any]:
@@ -288,12 +352,18 @@ async def handle_confidence(node: Node, graph: ExecutionGraph, ctx: RunContext) 
         current_role = _planned_role(graph)  # the model node that failed or was skipped
     else:
         ev = ctx.evidence_text()
+        # only the code check of *this* answer counts (an escalated answer was not executed)
         code_ok = next((n.params.get("tests_passed") for n in graph.nodes.values()
-                        if n.params.get("tool") == "code_exec" and n.status == NodeStatus.DONE), None)
+                        if n.params.get("tool") == "code_exec" and n.status == NodeStatus.DONE
+                        and n.params.get("checked") == cand.node_id), None)
         policy = None
         says_unavailable = bool(_NOT_AVAILABLE_RE.search(cand.text))
         if ctx.cls.data_need != "none" and ctx.data_attempted and not ev.strip():
             policy = 1.0 if says_unavailable else 0.2  # no evidence: the right answer is "not available"
+        elif says_unavailable and ev.strip():
+            # evidence was found, yet the model says there is nothing: most often a weak model that
+            # failed to read it. Push it toward escalation so a stronger model reads the same evidence.
+            policy = 0.1
         elif ctx.cls.data_need == "none" and says_unavailable:
             policy = 0.2  # a general question answered with a non-answer
         signals = {
@@ -306,10 +376,20 @@ async def handle_confidence(node: Node, graph: ExecutionGraph, ctx: RunContext) 
             "policy": policy,
         }
         res = ctx.confidence.score(signals)
-        cand.confidence = res.score
-        cand.confidence_detail = res.model_dump()
-        conf_score = res.score
         detail = res.model_dump()
+        conf_score = res.score
+        corroborated = any(signals.get(k) is not None for k in ("verifier", "check_pass", "evidence_support", "retrieval_rel"))
+        if not corroborated:
+            # only the model's own view and the tier prior back this answer: never accept it outright,
+            # whatever calibration says (the engine's raw cap can be lifted by the calibration map)
+            conf_score = min(conf_score, max(0.0, ctx.escalation.high - 0.01))
+            detail["uncorroborated_cap"] = conf_score
+        if cand.truncated:
+            # an answer cut off by the token limit is incomplete by definition: below the escalate line
+            conf_score = min(conf_score, max(0.0, ctx.escalation.low - 0.05))
+            detail["truncated_cap"] = conf_score
+        cand.confidence = conf_score
+        cand.confidence_detail = detail
         current_role = cand.role
 
     est_in, est_out = ctx.planner.est_model_tokens(ctx.cls, ctx.query)
@@ -324,7 +404,7 @@ async def handle_confidence(node: Node, graph: ExecutionGraph, ctx: RunContext) 
             next_role=next_role,
             escalations_done=ctx.escalations,
             used_roles=ctx.used_roles,
-            verified=cand.verified is not None if cand else True,
+            verified=(cand.verified is not None or cand.verify_attempted) if cand else True,
             verifier_available=ctx.registry.has("verifier") and cand is not None,
             budget=ctx.budget,
             est_next_usd=ctx.planner.est_cost(next_role, est_in, est_out) if next_role else 0.0,

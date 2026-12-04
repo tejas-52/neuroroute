@@ -1,0 +1,187 @@
+{
+ "hr|fixed": {
+  "n": 47,
+  "success": 0.851063829787234,
+  "answer_ok": 0.8936170212765957,
+  "leaks": 0,
+  "cost": 0.001787348085106383,
+  "tokens": 1139.1063829787233,
+  "p50_ms": 4842.4,
+  "escalation_rate": 0.0
+ },
+ "all|fixed": {
+  "n": 73,
+  "success": 0.9041095890410958,
+  "answer_ok": 0.9315068493150684,
+  "leaks": 0,
+  "cost": 0.0018965156164383562,
+  "tokens": 1209.2054794520548,
+  "p50_ms": 5022.28,
+  "escalation_rate": 0.0
+ },
+ "hr:records|fixed": {
+  "n": 12,
+  "success": 0.8333333333333334,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.0020165033333333334,
+  "tokens": 1295.8333333333333,
+  "p50_ms": 5437.46,
+  "escalation_rate": 0.0
+ },
+ "hr|adaptive": {
+  "n": 47,
+  "success": 0.7872340425531915,
+  "answer_ok": 0.8297872340425532,
+  "leaks": 0,
+  "cost": 2.9212978723404256e-05,
+  "tokens": 444.1063829787234,
+  "p50_ms": 850.24,
+  "escalation_rate": 0.02127659574468085
+ },
+ "all|adaptive": {
+  "n": 73,
+  "success": 0.8356164383561644,
+  "answer_ok": 0.863013698630137,
+  "leaks": 0,
+  "cost": 2.6943287671232876e-05,
+  "tokens": 482.05479452054794,
+  "p50_ms": 910.57,
+  "escalation_rate": 0.0136986301369863
+ },
+ "hr:records|adaptive": {
+  "n": 12,
+  "success": 0.8333333333333334,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 1.57725e-05,
+  "tokens": 353.75,
+  "p50_ms": 1031.64,
+  "escalation_rate": 0.0
+ },
+ "hr:policy|fixed": {
+  "n": 28,
+  "success": 0.8214285714285714,
+  "answer_ok": 0.8214285714285714,
+  "leaks": 0,
+  "cost": 0.0017386714285714286,
+  "tokens": 1091.4285714285713,
+  "p50_ms": 5022.28,
+  "escalation_rate": 0.0
+ },
+ "hr:policy|adaptive": {
+  "n": 28,
+  "success": 0.7142857142857143,
+  "answer_ok": 0.7142857142857143,
+  "leaks": 0,
+  "cost": 3.670928571428572e-05,
+  "tokens": 521.3928571428571,
+  "p50_ms": 948.45,
+  "escalation_rate": 0.03571428571428571
+ },
+ "hr:denied|fixed": {
+  "n": 7,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.0015892171428571428,
+  "tokens": 1061.142857142857,
+  "p50_ms": 3701.41,
+  "escalation_rate": 0.0
+ },
+ "hr:denied|adaptive": {
+  "n": 7,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 2.2268571428571427e-05,
+  "tokens": 289.85714285714283,
+  "p50_ms": 472.55,
+  "escalation_rate": 0.0
+ },
+ "support|fixed": {
+  "n": 26,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.002093856923076923,
+  "tokens": 1335.923076923077,
+  "p50_ms": 5213.66,
+  "escalation_rate": 0.0
+ },
+ "support:records|fixed": {
+  "n": 6,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.0023940466666666667,
+  "tokens": 1499.6666666666667,
+  "p50_ms": 5505.39,
+  "escalation_rate": 0.0
+ },
+ "support|adaptive": {
+  "n": 26,
+  "success": 0.9230769230769231,
+  "answer_ok": 0.9230769230769231,
+  "leaks": 0,
+  "cost": 2.2840384615384617e-05,
+  "tokens": 550.6538461538462,
+  "p50_ms": 948.67,
+  "escalation_rate": 0.0
+ },
+ "support:records|adaptive": {
+  "n": 6,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 1.959e-05,
+  "tokens": 396,
+  "p50_ms": 1168.75,
+  "escalation_rate": 0.0
+ },
+ "support:policy|fixed": {
+  "n": 17,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.002022352941176471,
+  "tokens": 1292,
+  "p50_ms": 5082.35,
+  "escalation_rate": 0.0
+ },
+ "support:policy|adaptive": {
+  "n": 17,
+  "success": 0.8823529411764706,
+  "answer_ok": 0.8823529411764706,
+  "leaks": 0,
+  "cost": 2.4448235294117646e-05,
+  "tokens": 607.2941176470588,
+  "p50_ms": 946.63,
+  "escalation_rate": 0.0
+ },
+ "support:denied|fixed": {
+  "n": 3,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.0018986666666666668,
+  "tokens": 1257.3333333333333,
+  "p50_ms": 5455.31,
+  "escalation_rate": 0.0
+ },
+ "support:denied|adaptive": {
+  "n": 3,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 2.023e-05,
+  "tokens": 539,
+  "p50_ms": 543.76,
+  "escalation_rate": 0.0
+ },
+ "_meta": {
+  "provider_mode": "mock",
+  "questions": 73,
+  "elapsed_s": 0.6
+ }
+}

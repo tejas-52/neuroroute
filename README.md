@@ -10,11 +10,11 @@ Docs: [architecture as built](docs/02_architecture_as_built.md) · [results and 
 
 ## Result so far (SIMULATED)
 
-On 241 held-out test questions, NeuroRoute beat the fixed pipeline on task success (75.1% vs 71.8%,
-95% CI +0.8 to +6.2 points) at **89% lower cost**, 86% lower p50 latency and 53% fewer tokens, with
-calibrated confidence (ECE 0.02). These numbers come from the mock model simulator; see
-[results](docs/03_results.md) for the caveats, the bug fix behind the change from the earlier parity
-result, and how to measure real models.
+On 241 held-out test questions, NeuroRoute matched the fixed pipeline on task success (73.9% vs 73.4%,
+95% CI −2.9 to +3.3 points) at **78% lower cost**, 66% lower p50 latency and 28% fewer tokens. These numbers
+come from the mock model simulator, rebuilt on 4 Dec so it no longer grades the router on its own
+complexity estimate or uses a near-perfect verifier; see [results](docs/03_results.md). To measure real
+models on Nebius, run `make real` (one command; about $1–3, capped by `NR_BENCH_MAX_USD`).
 
 **Department desks.** The same engine runs an HR People Desk and a Customer Support Desk, each with its
 own knowledge base, records, roles and workflows, and access control enforced in the data layer. See

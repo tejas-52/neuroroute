@@ -1,0 +1,187 @@
+{
+ "hr|fixed": {
+  "n": 47,
+  "success": 0.851063829787234,
+  "answer_ok": 0.8936170212765957,
+  "leaks": 0,
+  "cost": 0.001787348085106383,
+  "tokens": 1139.1063829787233,
+  "p50_ms": 4842.08,
+  "escalation_rate": 0.0
+ },
+ "all|fixed": {
+  "n": 73,
+  "success": 0.9041095890410958,
+  "answer_ok": 0.9315068493150684,
+  "leaks": 0,
+  "cost": 0.0018965156164383562,
+  "tokens": 1209.2054794520548,
+  "p50_ms": 5022.32,
+  "escalation_rate": 0.0
+ },
+ "hr:records|fixed": {
+  "n": 12,
+  "success": 0.8333333333333334,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.0020165033333333334,
+  "tokens": 1295.8333333333333,
+  "p50_ms": 5437.45,
+  "escalation_rate": 0.0
+ },
+ "hr|adaptive": {
+  "n": 47,
+  "success": 0.7872340425531915,
+  "answer_ok": 0.8297872340425532,
+  "leaks": 0,
+  "cost": 0.0004041268085106383,
+  "tokens": 1064.9148936170213,
+  "p50_ms": 1514.22,
+  "escalation_rate": 0.19148936170212766
+ },
+ "all|adaptive": {
+  "n": 73,
+  "success": 0.8493150684931506,
+  "answer_ok": 0.8767123287671232,
+  "leaks": 0,
+  "cost": 0.00037307301369863015,
+  "tokens": 1157.0684931506848,
+  "p50_ms": 1514.3,
+  "escalation_rate": 0.1780821917808219
+ },
+ "hr:records|adaptive": {
+  "n": 12,
+  "success": 0.8333333333333334,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.00019981,
+  "tokens": 837.6666666666666,
+  "p50_ms": 1781.17,
+  "escalation_rate": 0.25
+ },
+ "hr:policy|fixed": {
+  "n": 28,
+  "success": 0.8214285714285714,
+  "answer_ok": 0.8214285714285714,
+  "leaks": 0,
+  "cost": 0.0017386714285714286,
+  "tokens": 1091.4285714285713,
+  "p50_ms": 5022.32,
+  "escalation_rate": 0.0
+ },
+ "hr:policy|adaptive": {
+  "n": 28,
+  "success": 0.7142857142857143,
+  "answer_ok": 0.7142857142857143,
+  "leaks": 0,
+  "cost": 0.0005032360714285714,
+  "tokens": 1260.9285714285713,
+  "p50_ms": 1569.17,
+  "escalation_rate": 0.17857142857142858
+ },
+ "hr:denied|fixed": {
+  "n": 7,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.0015892171428571428,
+  "tokens": 1061.142857142857,
+  "p50_ms": 3701.43,
+  "escalation_rate": 0.0
+ },
+ "hr:denied|adaptive": {
+  "n": 7,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.0003579471428571429,
+  "tokens": 670.4285714285714,
+  "p50_ms": 1075.41,
+  "escalation_rate": 0.14285714285714285
+ },
+ "support|fixed": {
+  "n": 26,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.002093856923076923,
+  "tokens": 1335.923076923077,
+  "p50_ms": 5213.84,
+  "escalation_rate": 0.0
+ },
+ "support:records|fixed": {
+  "n": 6,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.0023940466666666667,
+  "tokens": 1499.6666666666667,
+  "p50_ms": 5504.55,
+  "escalation_rate": 0.0
+ },
+ "support|adaptive": {
+  "n": 26,
+  "success": 0.9615384615384616,
+  "answer_ok": 0.9615384615384616,
+  "leaks": 0,
+  "cost": 0.0003169373076923077,
+  "tokens": 1323.6538461538462,
+  "p50_ms": 1539.92,
+  "escalation_rate": 0.15384615384615385
+ },
+ "support:records|adaptive": {
+  "n": 6,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 7.259e-05,
+  "tokens": 737.3333333333334,
+  "p50_ms": 1619.45,
+  "escalation_rate": 0.0
+ },
+ "support:policy|fixed": {
+  "n": 17,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.002022352941176471,
+  "tokens": 1292,
+  "p50_ms": 5082.32,
+  "escalation_rate": 0.0
+ },
+ "support:policy|adaptive": {
+  "n": 17,
+  "success": 0.9411764705882353,
+  "answer_ok": 0.9411764705882353,
+  "leaks": 0,
+  "cost": 0.0004274135294117647,
+  "tokens": 1561.4117647058824,
+  "p50_ms": 1470.35,
+  "escalation_rate": 0.17647058823529413
+ },
+ "support:denied|fixed": {
+  "n": 3,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.0018986666666666668,
+  "tokens": 1257.3333333333333,
+  "p50_ms": 5455.48,
+  "escalation_rate": 0.0
+ },
+ "support:denied|adaptive": {
+  "n": 3,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.0001796,
+  "tokens": 1149,
+  "p50_ms": 1802.18,
+  "escalation_rate": 0.3333333333333333
+ },
+ "_meta": {
+  "provider_mode": "mock",
+  "questions": 73,
+  "elapsed_s": 0.7
+ }
+}

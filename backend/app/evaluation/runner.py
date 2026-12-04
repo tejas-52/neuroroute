@@ -58,11 +58,17 @@ def stratified_sample(items: list[dict[str, Any]], n: int, seed: int = 7) -> lis
     return out[:n]
 
 
+TIER_DIFFICULTY = {1: 0.15, 2: 0.4, 3: 0.65, 4: 0.9}  # labelled benchmark tier -> simulator difficulty
+
+
 async def run_one(orch: NeuroRouteOrchestrator, item: dict[str, Any], arch: str) -> dict[str, Any]:
     hints: dict[str, Any] = {"sim_salt": item["id"],
                              "evidence_ids": [e for e in str(item.get("evidence_ids") or "").split(";") if e]}
     if orch.registry.provider_mode == "mock":
+        # simulation only: what a model that "knows" the answer would say, and how hard the item is
+        # by its own label. NeuroRoute's complexity estimate is never used as the item's difficulty.
         hints["reference_answer"] = item.get("reference_summary") or item["expected_answer"]
+        hints["difficulty"] = TIER_DIFFICULTY.get(int(item["complexity_tier"]), 0.5)
     t0 = time.perf_counter()
     resp = await orch.run(QueryRequest(query=item["question"], mode=arch), sim_hints=hints)
     wall = (time.perf_counter() - t0) * 1000

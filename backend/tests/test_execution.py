@@ -117,3 +117,94 @@ async def test_verifier_is_from_a_different_family(tmp_path: Path) -> None:
     fam = {role: spec.family for role, spec in o.registry.specs.items()}
     for v in verify_calls:
         assert all(fam[v["role"]] != fam[a["role"]] for a in answer_calls[:1])
+
+
+async def test_truncated_answer_escalates(tmp_path: Path) -> None:
+    o = orch(tmp_path)
+    t1 = mock(o, "t1")
+    real = t1.generate
+
+    async def cut_off(request):
+        res = await real(request)
+        return res.model_copy(update={"truncated": True, "finish_reason": "length"})
+    t1.generate = cut_off
+    r = await o.run(QueryRequest(query="What is 12 * 7?"))
+    assert r.usage.escalations >= 1
+    assert r.routing["final_role"] != "t1"
+
+
+async def test_failing_verifier_is_not_retried_in_a_loop(tmp_path: Path) -> None:
+    o = orch(tmp_path, nr_conf_high=0.999, nr_conf_low=0.001)  # every answer lands in the "verify" band
+    for role in ("t2", "verifier", "t3"):
+        mock(o, role).fail_queue.extend(ModelResponseError("model ran out of output tokens") for _ in range(50))
+    r = await o.run(QueryRequest(query="What is the capital of France?"))
+    assert any(n.kind.value == "verify" for n in r.graph.nodes.values())
+    verifies = [n for n in r.graph.nodes.values() if n.kind.value == "verify"]
+    assert len(verifies) <= 2
+    assert not any("exceeded" in n for n in r.notes)
+
+
+class CodeData(NullDataServices):
+    def __init__(self, has_tests: bool, passed: bool = True):
+        self.has_tests, self.passed = has_tests, passed
+
+    async def run_tool(self, tool, question, context):
+        from app.core.data_services import ToolResult
+        return ToolResult(ok=True, tool=tool, value=self.passed, output="",
+                          detail={"has_tests": self.has_tests, "returncode": 0 if self.passed else 1})
+
+
+CODE_Q = "Write a Python function that reverses a linked list, with tests."
+
+
+async def _code_check_signal(tmp_path: Path, data) -> float | None:
+    r = await orch(tmp_path, data).run(QueryRequest(query=CODE_Q))
+    assert "code_exec" in r.routing["executed_path"]
+    first_conf = next(n for n in r.graph.nodes.values() if n.kind.value == "confidence" and n.output)
+    return first_conf.output["detail"]["signals"].get("check_pass")
+
+
+async def test_code_that_only_runs_is_not_a_passed_check(tmp_path: Path) -> None:
+    assert await _code_check_signal(tmp_path, CodeData(has_tests=False)) is None
+
+
+async def test_code_with_passing_asserts_is_a_passed_check(tmp_path: Path) -> None:
+    assert await _code_check_signal(tmp_path, CodeData(has_tests=True)) == 1.0
+
+
+async def test_crashing_code_is_a_failed_check(tmp_path: Path) -> None:
+    assert await _code_check_signal(tmp_path, CodeData(has_tests=False, passed=False)) == 0.0
+
+
+async def test_not_available_despite_evidence_escalates(tmp_path: Path) -> None:
+    chunks = [RetrievedChunk(document_id="DOC-001", chunk_id="DOC-001-C1", title="Leave policy", text=
+                             "Employees get 18 days of earned leave per year.", score=0.8, data_status="MOCK_SYNTHETIC")]
+    o = orch(tmp_path, FakeData(chunks=chunks))
+    for role in ("t1", "t2"):  # whichever tier answers first gives up
+        p = mock(o, role)
+
+        async def gives_up(request, _real=p.generate):
+            res = await _real(request)
+            return res.model_copy(update={"text": "The answer is not available in the provided data."})
+        p.generate = gives_up
+    r = await o.run(QueryRequest(query="How many days of earned leave do employees get according to the leave policy?"))
+    first = next(n for n in r.graph.nodes.values() if n.kind.value == "confidence" and n.output)
+    assert first.output["detail"]["signals"]["policy"] == 0.1
+    assert first.output["action"] == "escalate"
+
+
+async def test_code_sandbox_has_no_network() -> None:
+    from app.tools.code_exec import run_python
+    r = await run_python("import urllib.request\nurllib.request.urlopen('https://pypi.org', timeout=3)\nprint('reached')")
+    assert r.value is False and "reached" not in r.output
+    assert r.detail["network_isolation"] in ("namespace", "socket guard")
+
+
+def test_evidence_support_needs_the_number_in_its_context() -> None:
+    from app.core.graph_executor import evidence_support
+    ev = "All new employees serve a 6-month probation period. Apply 7 calendar days ahead. Basic pay is 40% of fixed pay; HRA is 50% of basic."
+    assert evidence_support("All new employees serve a 6-month probation period.", ev) == 1.0
+    assert evidence_support("The probation lasts 6 months.", ev) == 1.0  # paraphrase with the same unit
+    assert evidence_support("All new employees serve a 7-month probation period.", ev) <= 0.5  # 7 occurs, but as days
+    assert evidence_support("Basic pay is 50% of fixed pay.", ev) <= 0.5  # 50% occurs, but of basic
+    assert evidence_support("Basic pay is 45% of fixed pay.", ev) == 0.0

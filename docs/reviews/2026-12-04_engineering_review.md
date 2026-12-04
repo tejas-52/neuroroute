@@ -46,3 +46,20 @@ Reviewed 4 Dec 2026 for the 02SNH-AI-02 judging (4 to 6 Dec). This was a read-on
 - The `X-NR-Persona` header is trusted as given (`api/routes_desk.py:40-48`), so anyone can send `EMP-012` and get HR-admin access. That's fine for a demo, but say so on stage, or sign the persona with a demo token.
 - `code_exec` runs model-written code with network access (`tools/code_exec.py:44-48`). Only demo it inside the Docker image.
 - There's still no git repo. Push to a private GitHub repo before judging so the work has history and a backup.
+
+---
+
+## Status, 4 Dec 2026: all items fixed
+
+| # | Fix | Where |
+|---|---|---|
+| 1 | Simulator difficulty comes from the item's labelled tier; errors correlate across models and the judge; the judge has realistic, difficulty-dependent accuracy. Headline moved from "+3.3 pts quality" to **parity at −78% cost**. | `models/mock.py`, `config/mock_profiles.yaml`, `evaluation/runner.py` |
+| 2 | Verify uses the role's own token limit; reasoning replies (`reasoning_content`) are handled; an empty reply after running out of tokens is retried once with a bigger budget; `finish_reason=length` marks the answer truncated and forces escalation; the verdict is parsed leniently. Recorded-shape fixtures added. Also found and fixed a **loop**: a failing verifier was re-inserted until the 40-node limit (18 verifier calls on one question). | `models/nebius.py`, `core/graph_executor.py`, `tests/test_real_replies.py` |
+| 3 | Tuned files live in `config/tuned/<mode>/` and carry their mode; mock-fitted files never load for real models. `make train-real` fits real ones. | `core/planner.py`, `core/orchestrator.py`, `evaluation/train.py` |
+| 4 | Code counts as a passed check only with asserts; "not available" despite evidence escalates; numbers must match their unit in the evidence; answers with no corroborating signal are never accepted outright; Platt calibration replaces isotonic (whose flat steps erased the ranking); database lookups behind derived questions are evidence, not answers. | `core/graph_executor.py`, `evaluation/train.py` |
+| 5 | New 73-question held-out set, run once: NeuroRoute 84% vs fixed 90% at 1.4% of the cost, 0 leaks. | `benchmark/desks/heldout2.yaml` |
+| + | Signed persona tokens (optional, `NR_PERSONA_SECRET`), code sandbox without network (`unshare -rn`, socket guard fallback), local git repo. | `api/routes_desk.py`, `tools/code_exec.py` |
+
+Still open: a real-model run (`make real`, from a machine that reaches Nebius), the SQL template matcher's
+precision (it sometimes answers the nearest field, which then passes its own hard check), and pushing the
+repo to GitHub.

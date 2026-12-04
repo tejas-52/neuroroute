@@ -200,3 +200,27 @@ def test_failed_check_stays_capped_after_calibration() -> None:
     eng = ConfidenceEngine(calibrator=lifting)
     res = eng.score({"check_pass": 0.0, "tier_prior": 0.85, "self_report": 0.9, "evidence_support": 0.9})
     assert res.score <= 0.45
+
+
+def test_signed_persona_tokens_when_secret_is_set(client: TestClient) -> None:
+    from pydantic import SecretStr
+
+    from app.api.deps import get_settings_dep
+    locked = client.app.state.settings.model_copy(update={"nr_persona_secret": SecretStr("s3cret"), "nr_demo_passcode": SecretStr("judge")})
+    client.app.dependency_overrides[get_settings_dep] = lambda: locked
+    try:
+        r = client.get("/api/desks/hr/me", headers={"X-NR-Persona": "hr:employee:EMP-015"})
+        assert r.status_code == 401  # a bare persona id no longer works
+        assert client.post("/api/desks/login", json={"persona": "hr:hr:EMP-012", "passcode": "nope"}).status_code == 401
+        tok = client.post("/api/desks/login", json={"persona": "hr:employee:EMP-015", "passcode": "judge"}).json()
+        assert tok["signed"] and tok["token"].startswith("hr:employee:EMP-015.")
+        assert client.get("/api/desks/hr/me", headers={"X-NR-Persona": tok["token"]}).status_code == 200
+        forged = tok["token"].replace("EMP-015", "EMP-012").replace("employee", "hr")
+        assert client.get("/api/desks/hr/me", headers={"X-NR-Persona": forged}).status_code == 401
+    finally:
+        client.app.dependency_overrides.pop(get_settings_dep, None)
+
+
+def test_open_demo_login_returns_plain_persona(client: TestClient) -> None:
+    r = client.post("/api/desks/login", json={"persona": "hr:employee:EMP-015"})
+    assert r.json() == {"token": "hr:employee:EMP-015", "signed": False}

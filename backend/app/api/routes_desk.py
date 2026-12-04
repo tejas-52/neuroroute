@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
+import hmac
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
@@ -37,9 +39,25 @@ async def get_hub(request: Request) -> DeskHub:
     return hub
 
 
-async def get_principal(desk: DeskName, x_nr_persona: str | None = Header(default=None), hub: DeskHub = Depends(get_hub)) -> Principal:
+def sign_persona(secret: str, persona: str) -> str:
+    return persona + "." + hmac.new(secret.encode(), persona.encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def check_persona(settings: Settings, header: str) -> str:
+    """The persona id from the header; with a persona secret configured, only a valid signed token passes."""
+    if not settings.nr_persona_secret:
+        return header.rsplit(".", 1)[0] if header.count(".") == 1 and len(header.rsplit(".", 1)[1]) == 32 else header
+    persona, _, _sig = header.rpartition(".")
+    if not persona or not hmac.compare_digest(sign_persona(settings.nr_persona_secret.get_secret_value(), persona), header):
+        raise HTTPException(status_code=401, detail="sign in: this desk needs a signed persona token (POST /api/desks/login)")
+    return persona
+
+
+async def get_principal(desk: DeskName, x_nr_persona: str | None = Header(default=None), hub: DeskHub = Depends(get_hub),
+                        settings: Settings = Depends(get_settings_dep)) -> Principal:
     if not x_nr_persona:
         raise HTTPException(status_code=401, detail="pick a persona: send X-NR-Persona: desk:role:EMP-000")
+    x_nr_persona = check_persona(settings, x_nr_persona)
     try:
         p = hub.principal(x_nr_persona)
     except PermissionError as e:
@@ -60,6 +78,26 @@ class UploadBody(BaseModel):
     content_base64: str
     title: str = Field(default="", max_length=200)
     access: str
+
+
+class LoginBody(BaseModel):
+    persona: str = Field(min_length=3, max_length=60)
+    passcode: str = Field(default="", max_length=200)
+
+
+@router.post("/login")
+async def login(body: LoginBody, hub: DeskHub = Depends(get_hub), settings: Settings = Depends(get_settings_dep)) -> dict[str, Any]:
+    """Issue a persona token. Open demo (no secret): the token is the persona id itself."""
+    try:
+        hub.principal(body.persona)
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e)) from e
+    if not settings.nr_persona_secret:
+        return {"token": body.persona, "signed": False}
+    want = settings.nr_demo_passcode.get_secret_value() if settings.nr_demo_passcode else ""
+    if not want or not hmac.compare_digest(body.passcode.encode(), want.encode()):
+        raise HTTPException(status_code=401, detail="wrong passcode")
+    return {"token": sign_persona(settings.nr_persona_secret.get_secret_value(), body.persona), "signed": True}
 
 
 @router.get("")

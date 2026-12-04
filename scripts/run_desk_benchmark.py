@@ -53,6 +53,11 @@ async def main() -> None:
     settings = get_settings()
     if not args.real:
         settings = settings.model_copy(update={"neuroroute_mode": "mock"})
+    else:
+        mode_now, problems = settings.provider_status()
+        if mode_now != "real":
+            sys.exit(f"--real requested but models are not configured: {problems}")
+    cap = settings.nr_bench_max_usd if args.real else None
     registry = ModelRegistry(settings)
     base = EnterpriseDataServices(settings, registry)
     await base.startup()
@@ -69,6 +74,9 @@ async def main() -> None:
         for role, items in roles.items():
             p = hub.principal(f"{desk}:{role}:{PERSONAS[(desk, role)]}")
             for item in items:
+                if cap is not None and sum(r["cost_usd"] for r in rows) >= cap:
+                    print(f"stopped at the spending cap (${cap}); {len(rows)} runs completed")
+                    break
                 for variant in ("fixed", "adaptive"):
                     resp = await hub.ask(orch, p, QueryRequest(query=item["q"], mode=variant))
                     s = score(item, resp)

@@ -44,7 +44,7 @@ RAG_CUES = [
 ]
 CODING = [
     r"python", r"javascript", r"typescript", r"\bjava\b", r"\bc\+\+", r"\bsql\b(?! table)", r"function", r"code",
-    r"script", r"implement", r"debug", r"\bbug\b", r"refactor", r"algorithm", r"regex", r"unit test", r"class\b",
+    r"script", r"implement", r"debug", r"\bbug\b", r"refactor", r"algorithm", r"regex", r"unit test", r"\b(?:write|define|create|implement) (?:a |the )?class\b", r"\bclass (?:method|definition|hierarchy)",
     r"api endpoint", r"stack trace", r"exception", r"compile", r"big-o", r"complexity of",
 ]
 MATH = [

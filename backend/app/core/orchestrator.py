@@ -15,7 +15,7 @@ from app.core.data_services import DataServices, NullDataServices
 from app.core.escalation import EscalationEngine
 from app.core.graph_executor import GraphExecutor, RunContext
 from app.core.learned_router import LearnedRouter
-from app.core.planner import TUNED_DIR, Planner, load_routing_config
+from app.core.planner import Planner, load_routing_config, tuned_dir as tuned_dir_for
 from app.models.registry import ModelRegistry
 from app.schemas.query import QueryRequest, QueryResponse, Status, UsageSummary
 
@@ -28,7 +28,7 @@ class Orchestrator(Protocol):
 
 def resolve_thresholds(settings: Settings, routing_cfg: dict[str, Any]) -> tuple[float, float, str]:
     """Confidence thresholds, by precedence: explicitly set (env / .env / override) > tuned in
-    config/tuned/routing_tuned.yaml (written by evaluation/train.py) > Settings defaults."""
+    config/tuned/<provider mode>/routing_tuned.yaml (written by evaluation/train.py) > Settings defaults."""
     tuned = routing_cfg.get("confidence_thresholds") or {}
     explicit = settings.model_fields_set
     high = settings.nr_conf_high if "nr_conf_high" in explicit or "high" not in tuned else float(tuned["high"])
@@ -54,8 +54,10 @@ class NeuroRouteOrchestrator:
         self.data = data if data is not None else NullDataServices()
         overrides = dict(overrides or {})
         use_calibration = overrides.pop("calibration", True)
-        self.routing_cfg = load_routing_config(settings.nr_config_dir, settings.nr_use_tuned) | overrides
-        tuned_dir = settings.nr_config_dir / TUNED_DIR
+        mode = self.registry.provider_mode
+        self.routing_cfg = load_routing_config(settings.nr_config_dir, settings.nr_use_tuned, mode) | overrides
+        tuned_dir = tuned_dir_for(settings.nr_config_dir, mode)
+        self.tuned_artifacts = tuned_dir if settings.nr_use_tuned and (tuned_dir / "routing_tuned.yaml").exists() else None
         self.classifier = InputClassifier()
         self._sync_entities()
         self.complexity = ComplexityEstimator(self.routing_cfg.get("complexity_weights"))

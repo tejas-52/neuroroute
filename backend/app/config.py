@@ -71,6 +71,11 @@ class Settings(BaseSettings):
     nr_config_dir: Path = PROJECT_ROOT / "config"
     # use the learned router / calibration / thresholds in config/tuned/ when present
     nr_use_tuned: bool = True
+    # Desk sign-in. When nr_persona_secret is set, the X-NR-Persona header must carry a signed token
+    # ("desk:role:EMP-000.<hmac>") issued by POST /api/desks/login for the right passcode.
+    # Unset (the default) keeps the open demo: anyone can pick any persona.
+    nr_persona_secret: SecretStr | None = None
+    nr_demo_passcode: SecretStr | None = None
     database_url: str = f"sqlite:///{PROJECT_ROOT / 'var' / 'neuroroute.db'}"
 
     # ---- derived -------------------------------------------------------

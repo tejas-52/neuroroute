@@ -3,7 +3,7 @@
 1. Router: multinomial logistic regression on the *train* split (label = benchmark complexity tier).
 2. Calibration: run NeuroRoute on *train*, fit isotonic regression of correctness on raw confidence.
 3. Thresholds: sweep (high, low) on *val*; keep the pair with the best task success per unit cost.
-Outputs go to config/tuned/: router_model.json, calibration.json, routing_tuned.yaml (policy +
+Outputs go to config/tuned/<provider mode>/: router_model.json, calibration.json, routing_tuned.yaml (policy +
 thresholds) and training_report.json; the hand-set config/routing.yaml is never rewritten. The test split stays untouched for the final report.
 """
 from __future__ import annotations
@@ -19,7 +19,7 @@ from app.core.classifier import InputClassifier, severity_for
 from app.core.complexity import ComplexityEstimator
 from app.core.learned_router import LearnedRouter, feature_vector
 from app.core.orchestrator import NeuroRouteOrchestrator
-from app.core.planner import TUNED_DIR
+from app.core.planner import tuned_dir as tuned_dir_for
 from app.evaluation.runner import run_benchmark, summarise
 
 
@@ -47,17 +47,32 @@ def train_router(items: list[dict[str, Any]], min_prob: float = 0.5,
     return router, {"train_n": len(y), "train_accuracy": acc}
 
 
-def fit_calibration(rows: list[dict[str, Any]], knots: int = 21) -> dict[str, Any]:
-    from sklearn.isotonic import IsotonicRegression
+def fit_calibration(rows: list[dict[str, Any]], knots: int = 41) -> dict[str, Any]:
+    """Platt scaling (a logistic fit of correctness on raw confidence), stored as a piecewise-linear map.
+
+    Isotonic regression was used before; its flat steps mapped every raw score between ~0.6 and ~0.95
+    to the same value, so the router could no longer tell a weak answer from a strong one (all landed
+    above the accept line). A logistic curve is strictly increasing: it calibrates and keeps the ranking.
+    """
+    from sklearn.linear_model import LogisticRegression
 
     pts = [(r["raw_confidence"], float(r["correct"])) for r in rows if r.get("raw_confidence") is not None]
-    x = np.asarray([p[0] for p in pts])
+    x = np.asarray([p[0] for p in pts]).reshape(-1, 1)
     y = np.asarray([p[1] for p in pts])
-    iso = IsotonicRegression(y_min=0.0, y_max=1.0, out_of_bounds="clip").fit(x, y)
+    if len(set(y.tolist())) < 2:  # degenerate split: identity map
+        xs = np.linspace(0, 1, knots)
+        return {"xs": xs.round(4).tolist(), "ys": xs.round(4).tolist(), "n": len(pts), "method": "identity (one class only)"}
+    lr = LogisticRegression(C=100.0).fit(x, y)
     xs = np.linspace(0, 1, knots)
-    ys = np.maximum.accumulate(iso.predict(xs))
-    return {"xs": [round(float(v), 4) for v in xs], "ys": [round(float(v), 4) for v in ys], "n": len(pts),
-            "method": "isotonic regression of answer correctness on raw confidence (train split)"}
+    if lr.coef_[0][0] <= 0.05:
+        # raw confidence does not predict correctness on this data: a calibration map would flatten or
+        # invert the ranking. Keep the raw score and say so, rather than ship a misleading map.
+        return {"xs": xs.round(4).tolist(), "ys": xs.round(4).tolist(), "n": len(pts), "a": float(lr.coef_[0][0]),
+                "method": "identity: raw confidence was not predictive of correctness on the train split (logistic slope <= 0.05)"}
+    ys = lr.predict_proba(xs.reshape(-1, 1))[:, 1]
+    return {"xs": [round(float(v), 4) for v in xs], "ys": [round(float(v), 5) for v in ys], "n": len(pts),
+            "a": float(lr.coef_[0][0]), "b": float(lr.intercept_[0]),
+            "method": "Platt scaling: logistic regression of answer correctness on raw confidence (train split)"}
 
 
 def objective(summary: dict[str, Any], fixed_cost: float, cost_weight: float = 0.05) -> float:
@@ -67,7 +82,7 @@ def objective(summary: dict[str, Any], fixed_cost: float, cost_weight: float = 0
 
 async def run_training(settings: Settings, items: list[dict[str, Any]], data: Any, registry: Any = None,
                        sweep: bool = True, log=print) -> dict[str, Any]:
-    tuned_dir = settings.nr_config_dir / TUNED_DIR
+    tuned_dir = tuned_dir_for(settings.nr_config_dir, settings.provider_status()[0])
     tuned_dir.mkdir(parents=True, exist_ok=True)
     train = [i for i in items if i["split"] == "train"]
     val = [i for i in items if i["split"] == "val"]

@@ -6,7 +6,16 @@
 > Run `python ../scripts/run_benchmark.py --real --sample 120` (from `backend/`) to measure real models.
 > That run stops at `NR_BENCH_MAX_USD`.
 
-Full report with charts: [`benchmark/results/20261203-211156-mock/report.md`](../benchmark/results/20261203-211156-mock/report.md).
+Full report with charts: [`benchmark/results/20261204-081348-mock/report.md`](../benchmark/results/20261204-081348-mock/report.md).
+
+> **The simulator was rebuilt on 4 Dec 2026, and the numbers changed.** The earlier runs (kept in
+> `benchmark/results/2026120*-mock`) graded NeuroRoute in a world it defined: the simulated models'
+> difficulty came from NeuroRoute's own complexity estimate, errors were independent across models, and
+> the simulated verifier was close to an oracle. So escalation was a free, independent re-roll with a
+> near-perfect check, and that produced the earlier "+3.3 points" quality gain. The simulator now takes
+> difficulty from each question's labelled tier, correlates errors across models and the judge, and gives
+> the judge a realistic accuracy (about 0.92 on easy questions, 0.6 on the hardest). See
+> `config/mock_profiles.yaml` and [the review](reviews/2026-12-04_engineering_review.md).
 
 ## Setup
 
@@ -24,48 +33,54 @@ Full report with charts: [`benchmark/results/20261203-211156-mock/report.md`](..
 
 | | A: fixed | B: NeuroRoute | change |
 |---|---|---|---|
-| cost per question | $0.00205 | $0.00023 | **−89%** (95% CI of the difference −$0.00192 to −$0.00171) |
-| task success | 71.8% | 75.1% | **+3.3 pts** (95% CI +0.8 to +6.2) |
-| accuracy | 80.9% | 85.9% | +5.0 pts (95% CI +2.5 to +7.9) |
-| p50 latency | 2,956 ms | 405 ms | −86% |
-| p95 latency | 4,680 ms | 4,030 ms | −14% |
-| tokens per question | 1,456 | 690 | −53% |
-| confidence ECE | 0.117 | 0.024 | calibrated |
+| cost per question | $0.00204 | $0.00046 | **−78%** (95% CI of the difference −$0.00169 to −$0.00147) |
+| task success | 73.4% | 73.9% | +0.4 pts (95% CI −2.9 to +3.3): **parity** |
+| accuracy | 82.2% | 83.8% | +1.7 pts (95% CI −2.1 to +5.4) |
+| p50 latency | 2,946 ms | 990 ms | −66% |
+| p95 latency | 4,359 ms | 5,797 ms | +33% (escalated questions run several models in a row) |
+| tokens per question | 1,453 | 1,046 | −28% |
+| confidence ECE | 0.063 | 0.035 | |
 
-In simulation, NeuroRoute now answers **better at about a ninth of the cost**: the task-success and
-accuracy intervals exclude zero. The gain comes from the cascade: when the deterministic check or the
-verifier fails, the adaptive graph escalates to another model, while the fixed pipeline has nothing to
-escalate to. Treat it as a result about the control logic until a real-model run confirms it.
+The honest claim from the simulator is **the same quality at about a fifth of the cost**, not better
+quality. The quality intervals include zero. Whether real models keep this trade-off is what `make real`
+measures.
 
-### What changed since the previous run (20261203-191614)
+### What else changed on 4 Dec
 
-The earlier run showed parity (72.2% vs 71.8%, interval including zero) at −91% cost. Building the
-department desks exposed a bug: a failed hard check capped the raw confidence at 0.45, but isotonic
-calibration ran after the cap and could lift it back to about 0.75, where the answer was accepted after
-verification. The cap now also applies after calibration. The fix came from desk testing, not from the
-test split, and training and threshold tuning were re-run on train and validation only (they chose the
-same thresholds, 0.80 / 0.55). The previous run is kept for comparison.
+- **Calibration** is now Platt scaling (a logistic curve). The isotonic map it replaced had flat steps that
+  sent most raw scores to the same value, so the router could not tell weak answers from strong ones.
+  When raw confidence does not predict correctness on the train split, training now keeps the raw score
+  instead of shipping a map that flattens or inverts the ranking.
+- **Confidence signals.** Code that merely runs no longer counts as a passed test; an answer that says
+  "not available" when evidence was found is pushed to escalate; a number only counts as supported when
+  it appears in the evidence with the same unit ("6-month", not just "6"); an answer backed only by the
+  model's own view is never accepted outright; a cut-off (truncated) answer always escalates.
+- **Database lookups behind derived questions** ("how much did X change", "growth", "combined") are now
+  evidence for the model to compute from, not a ready answer with a hard check.
+- **Tuned files are per provider mode** (`config/tuned/mock/`, `config/tuned/real/`): simulator-fitted
+  thresholds and calibration are never applied to real models.
 
 ## Ablations (same test questions)
 
 | variant | task success | cost / question | escalation rate | ECE |
 |---|---|---|---|---|
-| B tuned (shipped) | 75.1% | $0.00023 | 15.4% | 0.024 |
-| B untuned rules (no calibration, thresholds 0.85 / 0.60) | 74.7% | $0.00033 | 24.9% | 0.184 |
-| B learned router | 74.3% | $0.00038 | 8.3% | 0.029 |
+| B tuned (shipped) | 73.9% | $0.00046 | 23.2% | 0.035 |
+| B untuned rules (no calibration, thresholds 0.85 / 0.60) | 74.7% | $0.00042 | 34.4% | 0.186 |
+| B learned router | 73.4% | $0.00069 | 14.1% | 0.052 |
 
-- **Calibration** fixed the confidence scale (ECE 0.18 → 0.02 on test) and cut cost by 29% against the
-  untuned rules with no loss of task success.
-- **Learned router** cut under-provisioning (first model below the benchmark's tier label) from 47% to
-  15%. It did not beat the rules on the validation objective, because in the simulator the cheap-first
-  cascade recovers most under-provisioned questions by escalating. Real models may behave differently,
-  so it is worth re-checking with `--real`.
+- **Tuning did not help on the test split** under the new simulator: the hand-set rules were slightly
+  better and cheaper. Calibration still improves the confidence scale (ECE 0.19 → 0.04), which matters for
+  the confidence numbers shown to users, but not for routing quality here.
+- **Learned router** cut under-provisioning (first model below the benchmark's tier label) from 47% to 15%,
+  at a higher cost and no gain in task success.
 
 ## Department desks
 
-The HR and Support desks have their own question sets and results, including a held-out set where
-NeuroRoute scored below the fixed pipeline (79% vs 92%) at about 2% of its cost. See
-[department desks](04_department_desks.md).
+The HR and Support desks have their own question sets. On the new 73-question held-out set (written
+4 Dec, after the fixes), NeuroRoute scored **84% vs 90%** for the fixed pipeline on its first run, at
+about 1.4% of the cost, with no access leaks. After two later fixes found by looking at its misses
+(calibration, uncorroborated answers), it scored 85% vs 90% at about 20% of the cost; that second
+number is no longer a held-out result. See [department desks](04_department_desks.md).
 
 ## What training found and fixed
 
@@ -90,10 +105,15 @@ Validation task success for the adaptive system rose from 45% to 79% (the fixed 
   that point were made from train and validation errors only.
 - **Hardest questions.** Complex multi-step enterprise questions (tier 4) stay weak for both architectures
   (≈46% accuracy, 5% task success). They need multi-step tool use that neither pipeline does yet.
-- **Calibration plateaus.** The isotonic calibration maps a wide range of raw scores to a few values (most
-  accepted answers show 0.85). The middle band (0.55–0.80) has few answers and is poorly calibrated.
-  Hard-check failures are now capped after calibration, so a plateau can no longer accept them.
-- **Unnecessary escalations.** 19% of NeuroRoute's escalations happened when the first answer was
-  already right. They cost little here, but they are the main lever for further savings.
+- **Confidence ranks poorly in the simulator.** The confidence score barely separates right from wrong
+  answers here (AUC about 0.5). The largest single cause: the SQL template matcher sometimes answers the
+  nearest field rather than the one asked (e.g. operating expenses including employee costs when the
+  question excludes them), and that answer then passes its own hard check. Fixing the matcher's
+  precision is the next most valuable change.
+- **Unnecessary escalations.** About 40% of NeuroRoute's escalations happened when the first answer was
+  already right. They are the main lever for further savings.
+- **Tools differ between pipelines.** The fixed pipeline does SQL + retrieval + the largest model + a
+  verifier, but no calculator; NeuroRoute adds the calculator when a question needs one. Part of its
+  tier-1 accuracy edge comes from that.
 - **Web search** is an adapter with no provider configured. It reports "not configured" and does not invent results.
 - **Cost estimates.** In mock mode, cost comes from estimated tokens × the listed prices.

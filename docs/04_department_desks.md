@@ -120,3 +120,31 @@ gain; see [results](03_results.md).
 - The answers' wording in mock mode is extractive (the evidence lines that share the most words with
   the question, the asker's own records first). Real models will write fuller answers and need a
   real-model run to judge.
+
+## Update, 4 Dec 2026: new held-out set
+
+The first held-out set (`benchmark/desks/heldout.yaml`) had been used to guide fixes, so it no longer
+counts as held out. A second set, `benchmark/desks/heldout2.yaml` (73 questions over the 5 personas: 47 HR,
+26 Support, 10 of them access-denied checks), was written from the source documents and tables only,
+after the review fixes, and run once:
+
+| run | A: fixed | B: NeuroRoute | B cost vs A | leaks |
+|---|---|---|---|---|
+| first run (the held-out result) | 90% | 84% | 1.4% | 0 |
+| after two later fixes (no longer held out) | 90% | 85% | 20% | 0 |
+
+NeuroRoute still trails the fixed pipeline on desk questions. Most misses are policy questions where the
+cheapest model's answer was wrong but looked supported, and was accepted. The confidence fixes made it
+verify more (escalation 1% → 18%), which costs more but has not closed the gap in simulation.
+Real models will change both numbers: `make real` runs this set on Nebius.
+
+Reports: `benchmark/results/desks-heldout2-20261204-075941-mock/` (first run) and
+`benchmark/results/desks-heldout2-20261204-081106-mock/`. In the dev set, item `sup-a13` now forbids the
+goodwill-credit figure instead of the id `SUP-015`: the agent-visible SUP-007 itself mentions that id, which
+is not a leak.
+
+## Sign-in for demos
+
+Set `NR_PERSONA_SECRET` and `NR_DEMO_PASSCODE` in `.env` to stop anyone from picking any persona. The
+dashboard then asks once for the passcode, and the server issues a signed persona token
+(`POST /api/desks/login`); a bare or edited persona id is refused. Unset, the desks stay open for demos.

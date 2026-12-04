@@ -1,0 +1,7 @@
+{
+  "_note": "Reply shapes modelled on OpenAI-compatible reasoning-model output (gpt-oss / GLM / DeepSeek style). Swap in real recorded replies once a run on Nebius has been made.",
+  "reasoning_ok": {"choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "reasoning_content": "The user asks 2+2. That is 4.", "content": "4\nCONFIDENCE: 0.9"}}], "usage": {"prompt_tokens": 40, "completion_tokens": 30}},
+  "reasoning_ran_out": {"choices": [{"index": 0, "finish_reason": "length", "message": {"role": "assistant", "reasoning_content": "Let me think step by step about whether the candidate", "content": null}}], "usage": {"prompt_tokens": 120, "completion_tokens": 80}},
+  "verify_markdown": {"choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "I checked the figures against the evidence.\n\n**Verdict:** PASS"}}], "usage": {"prompt_tokens": 300, "completion_tokens": 20}},
+  "truncated_answer": {"choices": [{"index": 0, "finish_reason": "length", "message": {"role": "assistant", "content": "The quarterly revenue was 12,400 and the main drivers were"}}], "usage": {"prompt_tokens": 200, "completion_tokens": 512}}
+}

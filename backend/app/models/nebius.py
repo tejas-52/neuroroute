@@ -82,28 +82,46 @@ class OpenAICompatibleProvider(ModelProvider):
             attempt += 1
             await asyncio.sleep(self.backoff_s * 2 ** (attempt - 1))
 
+    @staticmethod
+    def _parse(data: dict[str, Any]) -> tuple[str, str, str | None]:
+        """(content, reasoning, finish_reason). Reasoning models (gpt-oss, GLM, DeepSeek) put their
+        thinking in `reasoning_content` / `reasoning` and only the final answer in `content`."""
+        try:
+            choice = data["choices"][0]
+            msg = choice["message"]
+            content = msg.get("content") or ""
+            reasoning = msg.get("reasoning_content") or msg.get("reasoning") or ""
+        except (KeyError, IndexError, TypeError, AttributeError) as e:
+            raise ModelResponseError("response has no choices[0].message") from e
+        return str(content), str(reasoning), choice.get("finish_reason")
+
     async def generate(self, request: GenRequest) -> GenResult:
+        max_tokens = request.max_tokens or self.spec.max_output_tokens
         body = {
             "model": self.spec.model_id,
             "messages": [m.model_dump() for m in request.messages],
-            "max_tokens": request.max_tokens or self.spec.max_output_tokens,
+            "max_tokens": max_tokens,
             "temperature": request.temperature,
         }
         t0 = time.perf_counter()
         data = await self._post(body)
+        content, reasoning, finish = self._parse(data)
+        usages = [data.get("usage") or {}]
+        if not clean_model_text(content)[0] and finish == "length":
+            # a reasoning model spent the whole budget thinking: retry once with a larger budget
+            body["max_tokens"] = max(max_tokens * 4, self.spec.max_output_tokens)
+            data = await self._post(body)
+            content, reasoning, finish = self._parse(data)
+            usages.append(data.get("usage") or {})
         latency_ms = (time.perf_counter() - t0) * 1000
-        try:
-            choice = data["choices"][0]
-            raw = choice["message"].get("content") or ""
-        except (KeyError, IndexError, TypeError, AttributeError) as e:
-            raise ModelResponseError("response has no choices[0].message") from e
+        raw = content
         text, conf = clean_model_text(raw)
         if not text:
-            raise ModelResponseError("model returned an empty answer")
-        usage = data.get("usage") or {}
-        estimated = not usage
-        in_tok = int(usage.get("prompt_tokens") or estimate_tokens(request.prompt_text()))
-        out_tok = int(usage.get("completion_tokens") or estimate_tokens(raw))
+            why = "ran out of output tokens while reasoning" if finish == "length" else "returned an empty answer"
+            raise ModelResponseError(f"model {why}")
+        estimated = not all(usages)
+        in_tok = sum(int(u.get("prompt_tokens") or 0) for u in usages) or estimate_tokens(request.prompt_text()) * len(usages)
+        out_tok = sum(int(u.get("completion_tokens") or 0) for u in usages) or estimate_tokens(raw + reasoning)
         return GenResult(
             text=text,
             role=self.role,
@@ -115,6 +133,7 @@ class OpenAICompatibleProvider(ModelProvider):
             usage_estimated=estimated,
             latency_ms=latency_ms,
             cost_usd=self.spec.cost_usd(in_tok, out_tok),
-            finish_reason=choice.get("finish_reason"),
+            finish_reason=finish,
+            truncated=finish == "length",
             self_confidence=conf,
         )

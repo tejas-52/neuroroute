@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 from app.config import Settings  # noqa: E402
 from app.core.enterprise_services import EnterpriseDataServices  # noqa: E402
 from app.core.orchestrator import NeuroRouteOrchestrator  # noqa: E402
-from app.core.planner import TUNED_DIR  # noqa: E402
+from app.core.planner import tuned_dir as tuned_dir_for  # noqa: E402
 from app.evaluation.runner import compare, load_items, run_benchmark, stratified_sample, summarise  # noqa: E402
 from app.models.registry import ModelRegistry  # noqa: E402
 
@@ -110,7 +110,7 @@ async def run(args: argparse.Namespace) -> Path:
         "accuracy_diff": paired_bootstrap([float(fa[i]["correct"]) for i in ids], [float(ad[i]["correct"]) for i in ids]),
         "cost_diff_usd": paired_bootstrap([fa[i]["cost_usd"] for i in ids], [ad[i]["cost_usd"] for i in ids]),
     }
-    tuned_cfg = ROOT / "config" / TUNED_DIR / "routing_tuned.yaml"
+    tuned_cfg = tuned_dir_for(ROOT / "config", mode) / "routing_tuned.yaml"
     meta = {"run_id": run_id, "provider_mode": mode, "simulated": sim, "split": args.split, "n_items": len(items),
             "paired_items": len(ids), "seconds": round(secs, 1), "spending_cap_usd": cap,
             "total_cost_usd": sum(r["cost_usd"] for r in rows),
@@ -275,9 +275,15 @@ def _ablation_note(summary: dict) -> str:
         return ""
     ds = (t["task_success_rate"] - u["task_success_rate"]) * 100
     dc = (t["avg_cost_usd"] / u["avg_cost_usd"] - 1) * 100 if u["avg_cost_usd"] else 0
-    trade = ("Tuning bought lower cost with some task success: the validation objective weighs both, "
-             "so this is the chosen trade-off, not a free gain." if ds < 0 and dc < 0 else
-             "Tuning improved or held task success.")
+    if ds >= 0 and dc <= 0:
+        trade = "Tuning improved or held task success and did not raise cost."
+    elif ds < 0 and dc < 0:
+        trade = ("Tuning bought lower cost with some task success: the validation objective weighs both, "
+                 "so this is the chosen trade-off, not a free gain.")
+    elif ds >= 0:
+        trade = "Tuning raised task success at a higher cost."
+    else:
+        trade = "Tuning did not help on the test split: lower task success at a higher cost than the hand-set rules."
     return (f"Tuned vs untuned NeuroRoute: task success {ds:+.1f} points, cost {dc:+.1f}%, "
             f"ECE {t['ece']:.3f} vs {u['ece']:.3f}. {trade}")
 
@@ -384,7 +390,7 @@ the difference is not distinguishable from noise on this sample.
 - Rule fixes (entity lookup, SQL-to-RAG fallback, cue words) were made after inspecting errors on the
   train and validation splits. Early development probes used a stratified sample over all splits before
   the split protocol existed, so a small amount of indirect exposure of test questions cannot be ruled out.
-{"- In mock mode the simulator decides correctness from the complexity score with fixed per-tier curves, so the size of every gap depends on those curves (config/mock_profiles.yaml)." if sim else ""}
+{"- In mock mode the simulator decides correctness from each question's labelled tier (not NeuroRoute's own complexity estimate) with fixed per-tier curves, errors correlated across models, and a simulated judge of limited accuracy, so the size of every gap depends on those assumptions (config/mock_profiles.yaml)." if sim else ""}
 
 ## Tuned configuration used
 

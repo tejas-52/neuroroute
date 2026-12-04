@@ -1,0 +1,227 @@
+{
+ "hr|fixed": {
+  "n": 31,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.0018096232258064517,
+  "tokens": 1178.8387096774193,
+  "p50_ms": 4999.02,
+  "escalation_rate": 0.0
+ },
+ "all|fixed": {
+  "n": 50,
+  "success": 0.98,
+  "answer_ok": 0.98,
+  "leaks": 0,
+  "cost": 0.0019620528,
+  "tokens": 1260.7,
+  "p50_ms": 5212.46,
+  "escalation_rate": 0.0
+ },
+ "hr:records|fixed": {
+  "n": 14,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.0019243571428571428,
+  "tokens": 1268.0714285714287,
+  "p50_ms": 4999.02,
+  "escalation_rate": 0.0
+ },
+ "hr|adaptive": {
+  "n": 31,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.00037752032258064514,
+  "tokens": 851.7741935483871,
+  "p50_ms": 1547.68,
+  "escalation_rate": 0.03225806451612903
+ },
+ "all|adaptive": {
+  "n": 50,
+  "success": 0.96,
+  "answer_ok": 0.96,
+  "leaks": 0,
+  "cost": 0.0005369574,
+  "tokens": 1045.28,
+  "p50_ms": 1838.79,
+  "escalation_rate": 0.08
+ },
+ "hr:records|adaptive": {
+  "n": 14,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.0002361942857142857,
+  "tokens": 658.6428571428571,
+  "p50_ms": 1456.45,
+  "escalation_rate": 0.0
+ },
+ "hr:policy|fixed": {
+  "n": 9,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.0017436444444444445,
+  "tokens": 1100,
+  "p50_ms": 5396.18,
+  "escalation_rate": 0.0
+ },
+ "hr:policy|adaptive": {
+  "n": 9,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.00033808666666666667,
+  "tokens": 1097.5555555555557,
+  "p50_ms": 1705.67,
+  "escalation_rate": 0.0
+ },
+ "hr:mixed|fixed": {
+  "n": 2,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.00238756,
+  "tokens": 1485,
+  "p50_ms": 5461.05,
+  "escalation_rate": 0.0
+ },
+ "hr:mixed|adaptive": {
+  "n": 2,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.0011372700000000001,
+  "tokens": 1485,
+  "p50_ms": 5326.98,
+  "escalation_rate": 0.0
+ },
+ "hr:denied|fixed": {
+  "n": 6,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.0014482333333333333,
+  "tokens": 986.8333333333334,
+  "p50_ms": 3716.05,
+  "escalation_rate": 0.0
+ },
+ "hr:denied|adaptive": {
+  "n": 6,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.0005131816666666667,
+  "tokens": 722.6666666666666,
+  "p50_ms": 1274.32,
+  "escalation_rate": 0.16666666666666666
+ },
+ "support|fixed": {
+  "n": 19,
+  "success": 0.9473684210526315,
+  "answer_ok": 0.9473684210526315,
+  "leaks": 0,
+  "cost": 0.002210753684210526,
+  "tokens": 1394.2631578947369,
+  "p50_ms": 5481.3,
+  "escalation_rate": 0.0
+ },
+ "support:records|fixed": {
+  "n": 7,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.002495725714285714,
+  "tokens": 1562.5714285714287,
+  "p50_ms": 6129.16,
+  "escalation_rate": 0.0
+ },
+ "support|adaptive": {
+  "n": 19,
+  "success": 0.8947368421052632,
+  "answer_ok": 0.8947368421052632,
+  "leaks": 0,
+  "cost": 0.0007970915789473684,
+  "tokens": 1361,
+  "p50_ms": 3038.71,
+  "escalation_rate": 0.15789473684210525
+ },
+ "support:records|adaptive": {
+  "n": 7,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.00041898,
+  "tokens": 1046.7142857142858,
+  "p50_ms": 2419.67,
+  "escalation_rate": 0.0
+ },
+ "support:policy|fixed": {
+  "n": 6,
+  "success": 0.8333333333333334,
+  "answer_ok": 0.8333333333333334,
+  "leaks": 0,
+  "cost": 0.0018744866666666666,
+  "tokens": 1213,
+  "p50_ms": 5212.46,
+  "escalation_rate": 0.0
+ },
+ "support:policy|adaptive": {
+  "n": 6,
+  "success": 0.8333333333333334,
+  "answer_ok": 0.8333333333333334,
+  "leaks": 0,
+  "cost": 0.0011700533333333333,
+  "tokens": 1861.8333333333333,
+  "p50_ms": 3119.97,
+  "escalation_rate": 0.3333333333333333
+ },
+ "support:mixed|fixed": {
+  "n": 3,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.0028212266666666668,
+  "tokens": 1700.6666666666667,
+  "p50_ms": 6604.5,
+  "escalation_rate": 0.0
+ },
+ "support:mixed|adaptive": {
+  "n": 3,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.00131971,
+  "tokens": 1700.6666666666667,
+  "p50_ms": 4450.69,
+  "escalation_rate": 0.0
+ },
+ "support:denied|fixed": {
+  "n": 3,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.00160788,
+  "tokens": 1057.6666666666667,
+  "p50_ms": 3789.76,
+  "escalation_rate": 0.0
+ },
+ "support:denied|adaptive": {
+  "n": 3,
+  "success": 0.6666666666666666,
+  "answer_ok": 0.6666666666666666,
+  "leaks": 0,
+  "cost": 0.00041081,
+  "tokens": 753,
+  "p50_ms": 2859.19,
+  "escalation_rate": 0.3333333333333333
+ },
+ "_meta": {
+  "provider_mode": "mock",
+  "questions": 50,
+  "elapsed_s": 0.4
+ }
+}

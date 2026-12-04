@@ -98,8 +98,8 @@ def test_fit_calibration_is_monotone_and_maps_to_accuracy() -> None:
         raw = rng.random()
         rows.append({"raw_confidence": raw, "correct": rng.random() < raw ** 2})  # over-confident raw score
     cal = fit_calibration(rows)
-    assert cal["n"] == 2000 and len(cal["xs"]) == len(cal["ys"]) == 21
-    assert all(b >= a for a, b in zip(cal["ys"], cal["ys"][1:]))
+    assert cal["n"] == 2000 and len(cal["xs"]) == len(cal["ys"]) == 41
+    assert all(b > a for a, b in zip(cal["ys"], cal["ys"][1:]))  # strictly increasing: no flat steps that erase the ranking
     c = Calibrator(cal["xs"], cal["ys"])
     assert abs(c(0.5) - 0.25) < 0.08 and abs(c(0.9) - 0.81) < 0.08
     assert c(-1) == cal["ys"][0] and c(2) == cal["ys"][-1]
@@ -123,9 +123,9 @@ def test_threshold_precedence(tmp_path: Path) -> None:
 def test_tuned_config_overlays_routing_yaml(tmp_path: Path) -> None:
     cfg_dir = tmp_path / "config"
     shutil.copytree(ROOT / "config", cfg_dir, ignore=shutil.ignore_patterns(TUNED_DIR))
-    (cfg_dir / TUNED_DIR).mkdir()
-    (cfg_dir / TUNED_DIR / "routing_tuned.yaml").write_text(yaml.safe_dump(
-        {"policy": "rules", "confidence_thresholds": {"high": 0.75, "low": 0.45}}))
+    (cfg_dir / TUNED_DIR / "mock").mkdir(parents=True)
+    (cfg_dir / TUNED_DIR / "mock" / "routing_tuned.yaml").write_text(yaml.safe_dump(
+        {"policy": "rules", "confidence_thresholds": {"high": 0.75, "low": 0.45}, "trained": {"provider_mode": "mock"}}))
     assert load_routing_config(cfg_dir)["confidence_thresholds"]["high"] == 0.75
     assert "confidence_thresholds" not in load_routing_config(cfg_dir, use_tuned=False)
     orch = NeuroRouteOrchestrator(make_settings(tmp_path, nr_config_dir=cfg_dir, nr_use_tuned=True))
@@ -141,3 +141,18 @@ def test_splits_are_stable_and_disjoint() -> None:
     counts = {s: sum(i["split"] == s for i in items) for s in ("train", "val", "test")}
     assert sum(counts.values()) == len(items)
     assert 0.5 < counts["train"] / len(items) < 0.7 and counts["test"] > 150
+
+
+def test_mock_tuning_never_applies_to_real_models(tmp_path: Path) -> None:
+    cfg_dir = tmp_path / "config"
+    shutil.copytree(ROOT / "config", cfg_dir, ignore=shutil.ignore_patterns(TUNED_DIR))
+    (cfg_dir / TUNED_DIR / "mock").mkdir(parents=True)
+    (cfg_dir / TUNED_DIR / "mock" / "routing_tuned.yaml").write_text(yaml.safe_dump(
+        {"confidence_thresholds": {"high": 0.75, "low": 0.45}, "trained": {"provider_mode": "mock"}}))
+    (cfg_dir / TUNED_DIR / "mock" / "calibration.json").write_text('{"xs": [0, 1], "ys": [0.5, 0.5]}')
+    assert "confidence_thresholds" not in load_routing_config(cfg_dir, provider_mode="real")
+    # a file in the wrong folder is still refused by its own provider_mode stamp
+    (cfg_dir / TUNED_DIR / "real").mkdir()
+    (cfg_dir / TUNED_DIR / "real" / "routing_tuned.yaml").write_text(yaml.safe_dump(
+        {"confidence_thresholds": {"high": 0.75, "low": 0.45}, "trained": {"provider_mode": "mock"}}))
+    assert "confidence_thresholds" not in load_routing_config(cfg_dir, provider_mode="real")

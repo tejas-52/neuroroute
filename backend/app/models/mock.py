@@ -6,7 +6,12 @@ What it does honestly:
   `metadata["reference_answer"]`).
 - A tier-dependent probability (config/mock_profiles.yaml) decides whether that answer
   is returned faithfully or corrupted (a changed number, a wrong entity, a hedge),
-  so weaker tiers make more mistakes on harder questions.
+  so weaker tiers make more mistakes on harder questions. In benchmarks the difficulty is the
+  item's labelled tier, not NeuroRoute's own complexity estimate.
+- Errors are correlated across models through a shared per-question draw, so escalation is not
+  an independent re-roll.
+- The verifier is a simulated judge with an explicit, difficulty-dependent accuracy; its errors
+  correlate with the answering models' errors.
 - Tokens are estimated and latency is simulated; both are flagged as such.
 Mock results show that routing, checks and escalation behave correctly. They say nothing
 about how good real LLMs are.
@@ -40,6 +45,8 @@ class MockProvider(ModelProvider):
         super().__init__(spec)
         self.profile: dict[str, float] = profiles["profiles"][spec.tier]
         self.seed = int(profiles.get("seed", 0))
+        self.rho = float(profiles.get("error_correlation", 0.0))
+        self.judge = profiles.get("judge", {"base": 0.95, "slope": 0.0, "gamma": 1.0})
         self.sleep_scale = sleep_scale
         self.fail_queue: list[ModelError] = []  # tests push errors here to simulate failures
         self.calls = 0
@@ -49,6 +56,20 @@ class MockProvider(ModelProvider):
         salt = request.metadata.get("sim_salt", "")
         key = f"{self.seed}|{self.spec.role}|{salt}|{request.prompt_text()}"
         return random.Random(int(hashlib.sha256(key.encode()).hexdigest()[:16], 16))
+
+    def _question_z(self, request: GenRequest) -> float:
+        """Shared standard-normal draw for this question (same for every model and the judge)."""
+        md = request.metadata
+        key = md.get("sim_salt") or request.messages[-1].content.split("\n", 1)[0]
+        return random.Random(int(hashlib.sha256(f"{self.seed}|q|{key}".encode()).hexdigest()[:16], 16)).gauss(0, 1)
+
+    def _correlated(self, request: GenRequest, rng: random.Random, p: float) -> bool:
+        z = math.sqrt(self.rho) * self._question_z(request) + math.sqrt(1 - self.rho) * rng.gauss(0, 1)
+        return 0.5 * (1 + math.erf(z / math.sqrt(2))) < p
+
+    def p_judge(self, difficulty: float) -> float:
+        j = self.judge
+        return max(0.5, min(0.995, j["base"] - j["slope"] * max(0.0, min(1.0, difficulty)) ** j["gamma"]))
 
     def p_correct(self, complexity: float) -> float:
         p = self.profile["base"] - self.profile["slope"] * max(0.0, min(1.0, complexity)) ** self.profile["gamma"]
@@ -94,7 +115,9 @@ class MockProvider(ModelProvider):
     def _verify(self, request: GenRequest, rng: random.Random, correct: bool) -> str:
         md = request.metadata
         candidate = str(md.get("candidate", ""))
-        truth = md.get("reference_answer") or md.get("draft_answer")
+        # the simulator's ground truth: an exactly computed value when the pipeline has one, else the
+        # benchmark reference. The judge only *rules* correctly with probability p_judge (see generate)
+        truth = md.get("draft_answer") or md.get("reference_answer")
         if truth is not None:
             ok = _normalise(candidate) == _normalise(str(truth)) or _normalise(str(truth)) in _normalise(candidate)
         else:
@@ -111,13 +134,17 @@ class MockProvider(ModelProvider):
         if self.fail_queue:
             raise self.fail_queue.pop(0)
         rng = self._rng(request)
-        complexity = float(request.metadata.get("complexity", 0.5))
-        p = self.p_correct(complexity)
-        if request.metadata.get("evidence_hit") is False and not request.metadata.get("draft_answer") \
-                and request.metadata.get("purpose") != "verify":
-            p *= 0.35  # the needed company data never reached the model: it can mostly only guess
-        correct = rng.random() < p
-        if request.metadata.get("purpose") == "verify":
+        md = request.metadata
+        # benchmark: the item's labelled difficulty; live use: the complexity estimate
+        difficulty = float(md.get("difficulty", md.get("complexity", 0.5)))
+        if md.get("purpose") == "verify":
+            p = self.p_judge(difficulty)
+        else:
+            p = self.p_correct(difficulty)
+            if md.get("evidence_hit") is False and not md.get("draft_answer"):
+                p *= 0.35  # the needed company data never reached the model: it can mostly only guess
+        correct = self._correlated(request, rng, p)
+        if md.get("purpose") == "verify":
             text = self._verify(request, rng, correct)
         else:
             base = self._base_answer(request)

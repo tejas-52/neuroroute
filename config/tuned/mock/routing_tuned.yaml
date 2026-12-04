@@ -1,7 +1,7 @@
 # Written by scripts/train_and_calibrate.py. Overrides config/routing.yaml; delete to go back to hand-set rules.
 policy: rules
 confidence_thresholds:
-  high: 0.8
+  high: 0.85
   low: 0.55
   source: tuned on the validation split
 trained:

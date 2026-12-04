@@ -56,7 +56,7 @@ async def main() -> None:
     print(f"\nchosen: policy={report['policy']} thresholds={report['thresholds']}")
     print(f"  final val: success {fv['task_success_rate']:.3f}  acc {fv['accuracy']:.3f}  cost ${fv['avg_cost_usd']:.5f}  "
           f"ECE {fv['ece']:.3f} (raw ECE on train {report['calibration']['ece_raw_train']:.3f})")
-    print(f"wrote {settings.nr_config_dir / 'tuned'}")
+    print(f"wrote {settings.nr_config_dir / 'tuned' / settings.provider_status()[0]}")
 
 
 if __name__ == "__main__":

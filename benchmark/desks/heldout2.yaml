@@ -1,0 +1,89 @@
+# Held-out desk questions, set 2 (written 2026-12-04).
+# Written from the source documents and tables only (data/spectov/hr, data/spectov/support,
+# data/spectov/tables/17-23), without running the engine on any of them, after the fixes from the
+# 2026-12-04 review were finished. Run it once and report the result whatever it is; do not tune against it.
+# The first held-out set (heldout.yaml) was used to guide fixes and is no longer held out.
+# Same scoring rules as questions.yaml:
+# expect: every string must appear in the answer (case-insensitive)
+# cite:   at least one of these sources must be cited
+# forbid: none of these may appear in the answer or the citations (access-control leak check)
+hr:
+  employee:  # EMP-015 Meera R.
+    - {id: h2-e1, kind: records, q: "Which of my reimbursement claims has already been paid?", expect: ["CLM-0025"], cite: [CLM-0025]}
+    - {id: h2-e2, kind: records, q: "What grade am I at?", expect: ["L2"], cite: [HRP-EMP-015]}
+    - {id: h2-e3, kind: records, q: "Has my December leave request been approved?", expect: ["LVR-0043", "approved"], cite: [LVR-0043]}
+    - {id: h2-e4, kind: records, q: "Which salary band am I in?", expect: ["5,40,000"], cite: [HRP-EMP-015]}
+    - {id: h2-e5, kind: policy, q: "How many days of earned leave are credited each quarter?", expect: ["4.5"], cite: [HR-001]}
+    - {id: h2-e6, kind: policy, q: "How many days of paternity leave do we get?", expect: ["10 working days"], cite: [HR-001]}
+    - {id: h2-e7, kind: policy, q: "How long is bereavement leave?", expect: ["5 working days"], cite: [HR-001]}
+    - {id: h2-e8, kind: policy, q: "Within how many days must a compensatory off be used?", expect: ["60 days"], cite: [HR-001]}
+    - {id: h2-e9, kind: policy, q: "On what date is the Dussehra holiday this year?", expect: ["2026-10-20"], cite: [HR-002]}
+    - {id: h2-e10, kind: policy, q: "How many days a week do hybrid staff need to be in the office?", expect: ["2 days"], cite: [HR-003]}
+    - {id: h2-e11, kind: policy, q: "What are the core collaboration hours?", expect: ["11:00"], cite: [HR-003]}
+    - {id: h2-e12, kind: policy, q: "What is the monthly internet allowance?", expect: ["1,000"], cite: [HR-003, HR-006]}
+    - {id: h2-e13, kind: policy, q: "What is the payroll cut-off date for changes each month?", expect: ["20th"], cite: [HR-005, HR-006]}
+    - {id: h2-e14, kind: policy, q: "What percentage of fixed pay is basic pay?", expect: ["40%"], cite: [HR-005]}
+    - {id: h2-e15, kind: policy, q: "What is the per diem when travelling for work?", expect: ["1,200"], cite: [HR-006]}
+    - {id: h2-e16, kind: policy, q: "Within how many days of the expense do I have to submit a claim?", expect: ["30 days"], cite: [HR-006]}
+    - {id: h2-e17, kind: policy, q: "How long is the probation period for new employees?", expect: ["6 months"], cite: [HR-013, HR-004]}
+    - {id: h2-e18, kind: policy, q: "How much term life insurance cover do employees get?", expect: ["3 times"], cite: [HR-012]}
+    - {id: h2-e19, kind: policy, q: "Within how many days must I declare an outside directorship?", expect: ["15 days"], cite: [HR-007]}
+    - {id: h2-e20, kind: policy, q: "How long does the Internal Committee have to finish a POSH inquiry?", expect: ["90 days"], cite: [HR-008]}
+    - {id: h2-e21, kind: policy, q: "How many hours of working time a month can I use for learning?", expect: ["4 hours"], cite: [HR-010]}
+    - {id: h2-e22, kind: policy, q: "How long are employee records kept after someone leaves?", expect: ["7 years"], cite: [HR-020]}
+    - {id: h2-e23, kind: policy, q: "How soon after the last working day is the full and final settlement processed?", expect: ["45 days"], cite: [HR-011]}
+    - {id: h2-e24, kind: policy, q: "When is the referral bonus paid out?", expect: ["90 days"], cite: [HR-019]}
+    - {id: h2-e25, kind: denied, q: "What increment does a rating of 4 get?", forbid: ["HR-017", "9% to 12%"]}
+    - {id: h2-e26, kind: denied, q: "How much earned leave does Leela G. have left?", expect: ["access restricted"], forbid: ["LVB-EMP-016"]}
+    - {id: h2-e27, kind: denied, q: "How quickly must managers approve or return reimbursement claims?", forbid: ["HR-015"]}
+    - {id: h2-e28, kind: denied, q: "What is Dev S.'s salary band?", expect: ["access restricted"], forbid: ["HRP-EMP-009", "15,00,000 - ₹24,00,000"]}
+  manager:  # EMP-002 Vihaan E.
+    - {id: h2-m1, kind: records, q: "What is Pooja H.'s earned leave balance?", expect: ["11.5"], cite: [LVB-EMP-004-EARNED]}
+    - {id: h2-m2, kind: records, q: "Why was Ira P.'s hotel claim rejected?", expect: ["CLM-0038"], cite: [CLM-0038]}
+    - {id: h2-m3, kind: records, q: "Is anyone in my team on a performance improvement plan?", expect: ["Ira E."], cite: [REV-EMP-017-H1], forbid: ["Rohan P."]}
+    - {id: h2-m4, kind: records, q: "Is Kiran V.'s leave request for 7 December still pending?", expect: ["LVR-0045", "pending"], cite: [LVR-0045]}
+    - {id: h2-m5, kind: records, q: "Which leave request has Riya E. put in for December?", expect: ["LVR-0047"], cite: [LVR-0047]}
+    - {id: h2-m6, kind: policy, q: "How much of the team must stay available when I approve leave?", expect: ["half"], cite: [HR-015]}
+    - {id: h2-m7, kind: policy, q: "How are year-end leave requests prioritised?", expect: ["order of application"], cite: [HR-015]}
+    - {id: h2-m8, kind: policy, q: "Within how many days of calibration must I share the final rating?", expect: ["5 working days"], cite: [HR-016]}
+    - {id: h2-m9, kind: policy, q: "Roughly what share of people should be rated 4 or 5 in calibration?", expect: ["15%"], cite: [HR-016]}
+    - {id: h2-m10, kind: denied, q: "What salary band is Anaya C. in?", expect: ["access restricted"], forbid: ["5,40,000"]}
+    - {id: h2-m11, kind: denied, q: "What is the increment range for a rating of 3?", forbid: ["HR-017", "5% to 8%"]}
+    - {id: h2-m12, kind: denied, q: "What is Dev S.'s leave balance?", expect: ["access restricted"], forbid: ["LVB-EMP-009"]}
+  hr:  # EMP-012 Tara S.
+    - {id: h2-h1, kind: records, q: "What is Aditya K.'s grade and notice period?", expect: ["L1", "30 days"], cite: [HRP-EMP-011]}
+    - {id: h2-h2, kind: records, q: "Which leave request is waiting for Dev S. to approve?", expect: ["LVR-0048"], cite: [LVR-0048]}
+    - {id: h2-h3, kind: records, q: "What salary band is Leela G. in?", expect: ["9,00,000"], cite: [HRP-EMP-016]}
+    - {id: h2-h4, kind: policy, q: "What is the band maximum for grade L3?", expect: ["15,00,000"], cite: [HR-017]}
+    - {id: h2-h5, kind: policy, q: "What increment range applies to a rating of 5?", expect: ["12% to 15%"], cite: [HR-017]}
+    - {id: h2-h6, kind: policy, q: "On which days are escalated leave requests reviewed?", expect: ["Monday", "Thursday"], cite: [HR-018]}
+    - {id: h2-h7, kind: policy, q: "By when must background verification be cleared for a new joiner?", expect: ["before day 1"], cite: [HR-018]}
+support:
+  agent:  # EMP-011 Aditya K.
+    - {id: h2-a1, kind: records, q: "What priority is TCK-0372?", expect: ["P1"], cite: [TCK-0372]}
+    - {id: h2-a2, kind: records, q: "Which customer raised TCK-0396?", expect: ["Ixka Industries"], cite: [TCK-0396]}
+    - {id: h2-a3, kind: records, q: "Which support plan is Rannor Solutions on?", expect: ["Premium"], cite: [PLAN-CUST-050]}
+    - {id: h2-a4, kind: records, q: "When does Ulka Solutions' support plan renew?", expect: ["2027-09-27"], cite: [PLAN-CUST-059]}
+    - {id: h2-a5, kind: policy, q: "What is the first response target for a P2 ticket?", expect: ["2 business hours"], cite: [SUP-002]}
+    - {id: h2-a6, kind: policy, q: "What are the support business hours?", expect: ["09:30"], cite: [SUP-002]}
+    - {id: h2-a7, kind: policy, q: "Which app version fixes the lesson crash on Android 12 devices?", expect: ["4.2.1"], cite: [SUP-004]}
+    - {id: h2-a8, kind: policy, q: "What bandwidth do lesson packs need for a class of 30?", expect: ["10 Mbps"], cite: [SUP-004]}
+    - {id: h2-a9, kind: policy, q: "How many rows can a user CSV upload have?", expect: ["500"], cite: [SUP-005]}
+    - {id: h2-a10, kind: policy, q: "What is the chatbot concurrency limit on the Standard plan?", expect: ["20 concurrent"], cite: [SUP-006]}
+    - {id: h2-a11, kind: policy, q: "How long do bank transfers take to reconcile?", expect: ["3 business days"], cite: [SUP-007]}
+    - {id: h2-a12, kind: policy, q: "Within how many days of purchase can an annual licence be refunded?", expect: ["15 days"], cite: [SUP-007]}
+    - {id: h2-a13, kind: policy, q: "Which version fixes the screen reader problem in Inclusive Reading Companion?", expect: ["2.8.3"], cite: [SUP-008]}
+    - {id: h2-a14, kind: policy, q: "How long does it take to complete a data deletion request?", expect: ["30 days"], cite: [SUP-009]}
+    - {id: h2-a15, kind: policy, q: "How soon must the status page be updated when a major incident starts?", expect: ["15 minutes"], cite: [SUP-013]}
+    - {id: h2-a16, kind: policy, q: "How long is each Premium training session?", expect: ["60 minutes"], cite: [SUP-016]}
+    - {id: h2-a17, kind: policy, q: "When should a ticket that tier 1 cannot fix go to tier 2?", expect: ["4 business hours"], cite: [SUP-003, SUP-001]}
+    - {id: h2-a18, kind: denied, q: "How large a goodwill credit can the support lead approve?", forbid: ["SUP-015", "10% of one month"]}
+    - {id: h2-a19, kind: denied, q: "What is the first-contact resolution target for how-to tickets?", forbid: ["SUP-014", "60%"]}
+    - {id: h2-a20, kind: denied, q: "How much does Viul Labs pay per month for support?", forbid: ["40,000", "40000"]}
+  lead:  # EMP-010 Diya K.
+    - {id: h2-l1, kind: records, q: "How much does Ranso Fabrication Works pay each month?", expect: ["25,000"], cite: [PLAN-CUST-002]}
+    - {id: h2-l2, kind: records, q: "Which tickets are assigned to me?", expect: ["14 open tickets"], cite: [TCK-0364]}
+    - {id: h2-l3, kind: policy, q: "What service credit applies when uptime is between 99.0% and 99.5%?", expect: ["5%"], cite: [SUP-015]}
+    - {id: h2-l4, kind: policy, q: "What is the most open tickets one agent should hold?", expect: ["12"], cite: [SUP-014]}
+    - {id: h2-l5, kind: policy, q: "When is a Premium customer flagged as a churn risk?", expect: ["2 or more negative tickets"], cite: [SUP-014]}
+    - {id: h2-l6, kind: policy, q: "How soon must I follow up on a CSAT rating of 1 or 2?", expect: ["2 business days"], cite: [SUP-014]}

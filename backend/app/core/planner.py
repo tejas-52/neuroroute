@@ -28,12 +28,21 @@ ROLE_TIER = {"t1": 1, "t2": 2, "t3": 3}
 TUNED_DIR = "tuned"
 
 
-def load_routing_config(config_dir: Path, use_tuned: bool = True) -> dict[str, Any]:
-    """routing.yaml (hand-set), then config/tuned/routing_tuned.yaml (written by training) on top."""
+def tuned_dir(config_dir: Path, provider_mode: str) -> Path:
+    """Tuned artifacts are kept per provider mode (config/tuned/mock/, config/tuned/real/):
+    thresholds and a calibration map fitted on simulated models say nothing about real ones."""
+    return config_dir / TUNED_DIR / provider_mode
+
+
+def load_routing_config(config_dir: Path, use_tuned: bool = True, provider_mode: str = "mock") -> dict[str, Any]:
+    """routing.yaml (hand-set), then config/tuned/<mode>/routing_tuned.yaml (written by training) on top,
+    but only when it was trained in the same provider mode."""
     cfg = yaml.safe_load((config_dir / "routing.yaml").read_text()) or {}
-    tuned = config_dir / TUNED_DIR / "routing_tuned.yaml"
+    tuned = tuned_dir(config_dir, provider_mode) / "routing_tuned.yaml"
     if use_tuned and tuned.exists():
-        cfg |= yaml.safe_load(tuned.read_text()) or {}
+        t = yaml.safe_load(tuned.read_text()) or {}
+        if (t.get("trained") or {}).get("provider_mode", provider_mode) == provider_mode:
+            cfg |= t
     return cfg
 
 

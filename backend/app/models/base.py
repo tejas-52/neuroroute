@@ -44,6 +44,7 @@ class GenResult(BaseModel):
     latency_simulated: bool = False
     cost_usd: float
     finish_reason: str | None = None
+    truncated: bool = False  # the answer was cut off by the output-token limit
     self_confidence: float | None = Field(default=None, ge=0, le=1)
 
 
