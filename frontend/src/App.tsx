@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
+import { Icon, Logo, type IconName } from "./components/icons";
 import { Badge, useLoad } from "./components/ui";
-import Cost from "./pages/Cost";
+import Benchmark from "./pages/Benchmark";
 import Desk from "./pages/Desk";
 import Executions from "./pages/Executions";
 import HowItWorks from "./pages/HowItWorks";
 import Overview from "./pages/Overview";
-import Performance from "./pages/Performance";
 import Playground from "./pages/Playground";
 import Rag from "./pages/Rag";
 import Routing from "./pages/Routing";
@@ -14,33 +14,38 @@ import Routing from "./pages/Routing";
 const PeopleDesk = () => <Desk desk="hr" />;
 const SupportDesk = () => <Desk desk="support" />;
 
-// Page keys stay the same as before so existing links (#overview, #rag, ...) keep working.
-const PAGES = {
-  how: { label: "Start here", title: "How NeuroRoute works", sub: "NeuroRoute answers each question with the cheapest AI model that can get it right, checks the answer, and only calls a bigger model when the check fails.", el: HowItWorks },
-  hr: { label: "HR assistant", title: "People Desk (HR assistant)", sub: "Ask about leave, claims, payroll and policies. Pick who you are first: each person only sees the data they are allowed to.", el: PeopleDesk, group: "Try it" },
-  support: { label: "Support assistant", title: "Support Desk (customer support assistant)", sub: "Ask about tickets, SLA deadlines, customer plans and troubleshooting steps, as an agent or a team lead.", el: SupportDesk, group: "Try it" },
-  playground: { label: "Ask anything", title: "Ask anything", sub: "Type any question and see, step by step, how NeuroRoute chose to answer it, what it cost, and how sure it is.", el: Playground, group: "Try it" },
-  overview: { label: "Results summary", title: "Results summary", sub: "Does smart routing beat always using the biggest model? The headline numbers from the test set and from this server's traffic.", el: Overview, group: "Results" },
-  cost: { label: "Cost savings", title: "Cost savings", sub: "How much NeuroRoute spends compared with a fixed pipeline that always uses the largest model.", el: Cost, group: "Results" },
-  performance: { label: "Speed & accuracy", title: "Speed & accuracy", sub: "How fast and how often right each approach is, and whether NeuroRoute's confidence scores can be trusted.", el: Performance, group: "Results" },
-  routing: { label: "Which model answered", title: "Which model answered", sub: "How often each model size was picked first, and how often a question had to be passed up to a bigger model.", el: Routing, group: "Under the hood" },
-  rag: { label: "Document search", title: "Document search", sub: "When NeuroRoute looks things up in company documents, and which documents it cites.", el: Rag, group: "Under the hood" },
-  executions: { label: "Request history", title: "Request history", sub: "Every question sent to this server, with the full record of how it was answered. Click a row to open it.", el: Executions, group: "Under the hood" },
-} as const;
-type PageKey = keyof typeof PAGES;
-const groupOf = (k?: PageKey): string | undefined => (k && "group" in PAGES[k] ? (PAGES[k] as { group: string }).group : undefined);
+type Page = { label: string; title: string; sub: string; icon: IconName; group?: string; el: () => React.JSX.Element };
+// Page keys stay the same as before so existing links (#overview, #rag, ...) keep working; #cost and #performance open Benchmark.
+const PAGES: Record<string, Page> = {
+  how: { label: "Start here", icon: "start", title: "How NeuroRoute works", sub: "NeuroRoute answers each question with the cheapest AI model that can get it right, checks the answer, and only calls a bigger model when the check fails.", el: HowItWorks },
+  playground: { label: "Ask anything", icon: "ask", group: "Try it", title: "Ask anything", sub: "Send a question and watch, step by step, how NeuroRoute routed it, what it cost and how sure it is.", el: Playground },
+  hr: { label: "HR assistant", icon: "users", group: "Try it", title: "People Desk · HR assistant", sub: "Leave, claims, payroll and policies. Pick who you are first: each person only sees the data they are allowed to.", el: PeopleDesk },
+  support: { label: "Support assistant", icon: "headset", group: "Try it", title: "Support Desk · customer support assistant", sub: "Tickets, SLA deadlines, customer plans and troubleshooting, as an agent or a team lead.", el: SupportDesk },
+  overview: { label: "Overview", icon: "overview", group: "Operate", title: "Overview", sub: "Traffic on this server: volume, success, latency, cost, tokens, model mix and escalations.", el: Overview },
+  executions: { label: "Executions", icon: "list", group: "Operate", title: "Executions", sub: "Every question sent to this server, with the full record of how it was answered.", el: Executions },
+  routing: { label: "Models & routing", icon: "layers", group: "Operate", title: "Models & routing", sub: "Which models are available, which ones NeuroRoute picks, why, and how they perform.", el: Routing },
+  benchmark: { label: "Benchmark", icon: "chart", group: "Evaluate", title: "Benchmark · fixed vs adaptive", sub: "NeuroRoute against a fixed pipeline that always uses the largest model, on held-out test questions.", el: Benchmark },
+  rag: { label: "Documents", icon: "doc", group: "Evaluate", title: "Document search", sub: "When NeuroRoute looks things up in company documents, how well it finds them, and which ones it cites.", el: Rag },
+};
+const ALIAS: Record<string, string> = { cost: "benchmark", performance: "benchmark" };
+const NAV = ["how", "playground", "hr", "support", "overview", "executions", "routing", "benchmark", "rag"];
 
-const fromHash = (): PageKey => {
-  const h = window.location.hash.slice(1) as PageKey;
-  return h in PAGES ? h : "how";
+const fromHash = (): string => {
+  const raw = window.location.hash.slice(1).split(/[/?]/)[0];
+  const k = ALIAS[raw] ?? raw;
+  return k in PAGES ? k : "how";
 };
 
 export default function App() {
-  const [page, setPage] = useState<PageKey>(fromHash);
+  const [page, setPage] = useState<string>(fromHash);
   const [menu, setMenu] = useState(false);
-  const cfg = useLoad(api.config);
+  const cfg = useLoad(api.configCached);
   useEffect(() => {
-    const on = () => { setPage(fromHash()); setMenu(false); window.scrollTo(0, 0); };
+    const on = () => {
+      const next = fromHash();
+      setPage((cur) => { if (cur !== next) window.scrollTo(0, 0); return next; });
+      setMenu(false);
+    };
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);
@@ -52,56 +57,73 @@ export default function App() {
   return (
     <div className="min-h-screen lg:flex">
       <a href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}
-        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-ink focus:px-3 focus:py-2 focus:text-white">Skip to content</a>
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-raised focus:px-3 focus:py-2 focus:text-ink">Skip to content</a>
 
       {/* small screens: top bar with a menu button */}
-      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-panel px-4 py-3 lg:hidden">
+      <header className="sticky top-0 z-30 flex h-12 items-center gap-3 border-b border-line bg-panel/95 px-3 backdrop-blur lg:hidden">
         <button onClick={() => setMenu(!menu)} aria-expanded={menu} aria-controls="nav" aria-label={menu ? "Close menu" : "Open menu"}
-          className="rounded-lg border border-line px-2.5 py-1.5 text-sm">{menu ? "✕" : "☰"}</button>
-        <div className="min-w-0 flex-1 truncate text-sm font-semibold">NeuroRoute <span className="font-normal text-ink2">· {P.label}</span></div>
-        {c && sim && <Badge tone="sim">demo</Badge>}
+          className="flex h-8 w-8 items-center justify-center rounded-md border border-line text-ink2 hover:text-ink"><Icon name={menu ? "x" : "menu"} /></button>
+        <Logo size={20} />
+        <div className="min-w-0 flex-1 truncate text-[13px] font-medium">NeuroRoute <span className="font-normal text-ink2">/ {P.label}</span></div>
+        {c && <Badge tone={sim ? "sim" : "real"}>{sim ? "simulated" : "live"}</Badge>}
       </header>
 
       <aside id="nav" aria-label="Main"
-        className={`${menu ? "block" : "hidden"} fixed inset-x-0 top-[57px] bottom-0 z-20 overflow-y-auto border-r border-line bg-panel px-4 py-6 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col`}>
-        <a href="#how" className="mb-6 hidden px-2 lg:block">
-          <div className="text-base font-bold tracking-tight">NeuroRoute</div>
-          <div className="text-[11px] text-ink2">the right AI model for each question</div>
+        className={`${menu ? "flex" : "hidden"} fixed inset-x-0 top-12 bottom-0 z-20 flex-col overflow-y-auto border-r border-line bg-panel px-3 pb-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[228px] lg:shrink-0 lg:pt-0`}>
+        <a href="#how" className="hidden h-14 items-center gap-2.5 px-2 lg:flex">
+          <Logo size={22} />
+          <span>
+            <span className="block text-[13px] font-semibold tracking-tight text-ink">NeuroRoute</span>
+            <span className="block text-[11px] leading-tight text-ink2">Adaptive inference routing</span>
+          </span>
         </a>
-        <nav className="space-y-0.5">
-          {(Object.keys(PAGES) as PageKey[]).map((k, i, keys) => (
-            <div key={k}>
-              {groupOf(k) && groupOf(k) !== groupOf(keys[i - 1]) && <div className="mt-4 mb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-ink2">{groupOf(k)}</div>}
-              <a href={`#${k}`} aria-current={page === k ? "page" : undefined}
-                className={`block rounded-lg px-3 py-2 text-sm ${page === k ? "bg-stone-100 font-semibold text-ink" : "text-ink2 hover:bg-stone-50 hover:text-ink"}`}>
-                {PAGES[k].label}
-              </a>
-            </div>
-          ))}
+        <nav className="mt-3 space-y-px lg:mt-1">
+          {NAV.map((k, i) => {
+            const g = PAGES[k].group, pg = i ? PAGES[NAV[i - 1]].group : undefined;
+            const active = page === k;
+            return (
+              <div key={k}>
+                {g && g !== pg && <div className="mb-1 mt-4 px-2 text-[10px] font-medium uppercase tracking-[0.1em] text-ink3">{g}</div>}
+                <a href={`#${k}`} aria-current={active ? "page" : undefined}
+                  className={`group flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] transition-colors ${active ? "bg-raised text-ink shadow-[inset_2px_0_0_#4F8CFF]" : "text-ink2 hover:bg-raised/60 hover:text-ink"}`}>
+                  <Icon name={PAGES[k].icon} size={15} className={active ? "text-s1" : "text-ink3 group-hover:text-ink2"} />
+                  {PAGES[k].label}
+                </a>
+              </div>
+            );
+          })}
         </nav>
         {c && (
-          <div className="mt-8 space-y-1.5 px-2 text-[11px] text-ink2 lg:mt-auto">
-            <Badge tone={sim ? "sim" : "real"}>{sim ? "Demo mode: simulated AI models" : "Live: real AI models"}</Badge>
+          <div className="mt-8 space-y-2 rounded-md border border-line bg-sunken p-2.5 text-[11px] text-ink2 lg:mt-auto">
+            <div className="flex items-center gap-2">
+              <span className={`h-1.5 w-1.5 rounded-full ${sim ? "bg-warn" : "bg-good"}`} />
+              <span className="font-medium text-ink">{sim ? "Demo mode" : "Live"}</span>
+              <span className="ml-auto mono text-ink3">{c.provider_mode}</span>
+            </div>
             <p className="leading-snug">{sim ? "Routing and checks are real; model replies, costs and timings are simulated." : "Answers, costs and timings come from real model calls."}</p>
-            {c.fallback_reasons.length > 0 && <p className="text-amber-800" title={c.fallback_reasons.join("; ")}>Fell back to demo mode: {c.fallback_reasons[0]}</p>}
-            <details className="pt-1">
-              <summary className="cursor-pointer">Technical settings</summary>
-              <div className="mt-1 space-y-0.5">
-                <div>routing policy: {c.routing_policy}{c.calibrated ? " · calibrated" : ""}</div>
-                <div>accept confidence ≥ {c.confidence_thresholds.high}, escalate below {c.confidence_thresholds.low}</div>
-                <div className="text-[10px]">({c.confidence_thresholds.source})</div>
+            {c.fallback_reasons.length > 0 && <p className="text-[#E7B867]" title={c.fallback_reasons.join("; ")}>Fell back to demo mode: {c.fallback_reasons[0]}</p>}
+            <details>
+              <summary className="cursor-pointer hover:text-ink">Routing settings</summary>
+              <div className="mono mt-1.5 space-y-0.5 text-[10.5px]">
+                <div>policy {c.routing_policy}{c.calibrated ? " · calibrated" : ""}</div>
+                <div>accept ≥ {c.confidence_thresholds.high} · escalate &lt; {c.confidence_thresholds.low}</div>
+                <div>max escalations {c.max_escalations}</div>
+                <div className="text-ink3">{c.confidence_thresholds.source}</div>
               </div>
             </details>
           </div>
         )}
       </aside>
 
-      <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 py-5 outline-none sm:px-8 sm:py-6">
-        <div className="mb-5 max-w-4xl">
-          <h1 className="text-xl font-semibold tracking-tight">{P.title}</h1>
-          <p className="mt-1 text-sm text-ink2">{P.sub}</p>
+      <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
+        <div className="border-b border-line px-4 py-4 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="text-lg font-semibold tracking-tight text-ink">{P.title}</h1>
+            {c && <span className="hidden lg:inline"><Badge tone={sim ? "sim" : "real"} title={sim ? "Model replies, tokens, costs and timings are simulated" : undefined}>{sim ? "Simulated models" : "Real models"}</Badge></span>}
+          </div>
+          <p className="mt-1 max-w-3xl text-[13px] text-ink2">{P.sub}</p>
         </div>
-        <Page />
+        <div key={page} className="nr-page mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8"><Page /></div>
       </main>
     </div>
   );

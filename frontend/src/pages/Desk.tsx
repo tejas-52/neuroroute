@@ -2,16 +2,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { desks } from "../api";
 import PlainSteps from "../components/PlainSteps";
 import QueryDetail from "../components/QueryDetail";
-import { Badge, Card, ErrorBox, StatusPill, Term, Thinking, useLoad } from "../components/ui";
-import { ROLE_COLOR, ROLE_HINT, confWord, ms, usd } from "../theme";
+import { Icon } from "../components/icons";
+import { Badge, Button, Card, ErrorBox, SourceTag, StatusPill, Term, Thinking, useLoad } from "../components/ui";
+import { confWord, ms, usdAuto } from "../theme";
 import type { DeskDoc, DeskDocChunks, DeskId, Persona, QueryResponse } from "../types";
 
 const ACCESS_TONE: Record<string, string> = {
-  all: "border-line bg-stone-50 text-ink2",
-  agents: "border-line bg-stone-50 text-ink2",
-  managers: "border-sky-300 bg-sky-50 text-sky-900",
-  leads: "border-violet-300 bg-violet-50 text-violet-900",
-  hr: "border-violet-300 bg-violet-50 text-violet-900",
+  all: "border-line bg-raised text-ink2",
+  agents: "border-line bg-raised text-ink2",
+  managers: "border-s1/35 bg-s1/10 text-[#8DB4FF]",
+  leads: "border-[#A38BC9]/40 bg-[#A38BC9]/10 text-[#C9B6E8]",
+  hr: "border-[#A38BC9]/40 bg-[#A38BC9]/10 text-[#C9B6E8]",
 };
 /** Who can read a document, in words. */
 const ACCESS_LABEL: Record<string, string> = {
@@ -24,32 +25,7 @@ const RECORD_RE = /^(LVB|LVR|CLM|REV|HRP|PLAN|TCK|CUST|EMP|PRD)-/;
 interface Turn { q: string; persona: Persona; res?: QueryResponse; fixed?: QueryResponse; error?: string }
 
 function AccessChip({ access, label }: { access: string; label?: string }) {
-  return <span className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${ACCESS_TONE[access] ?? ACCESS_TONE.all}`}>{label ?? accessWord(access)}</span>;
-}
-
-/** The engine's route for one answer, in its own terms: data steps, model tiers, confidence decisions. */
-function RouteStrip({ r }: { r: QueryResponse }) {
-  const cls = r.routing.classification;
-  const sql = r.tool_calls.filter((t) => t.tool === "sql");
-  const ret = r.tool_calls.filter((t) => t.tool === "retrieve");
-  const steps: { label: string; color?: string; title?: string }[] = [];
-  steps.push({ label: `needs: ${cls?.data_need ?? "?"}`, title: Object.entries(cls?.evidence ?? {}).map(([k, v]) => `${k}: ${v.slice(0, 3).join(", ")}`).join("\n") });
-  sql.forEach((t) => steps.push({ label: `SQL · ${String(t.detail.template ?? (t.ok ? "query" : "no match"))}`, title: String(t.detail.sql ?? t.error ?? "") }));
-  ret.forEach((t) => steps.push({ label: `retrieve · ${String(t.detail.hits ?? 0)} chunks` }));
-  r.model_calls.forEach((m) => steps.push({ label: m.role, color: ROLE_COLOR[m.role], title: ROLE_HINT[m.role] }));
-  (r.routing.decisions ?? []).forEach((d) => steps.push({ label: `${d.action} @ ${d.confidence.toFixed(2)}`, title: d.reason }));
-  return (
-    <div className="flex flex-wrap items-center gap-1 text-[11px]">
-      {steps.map((s, i) => (
-        <span key={i} className="inline-flex items-center gap-1">
-          {i > 0 && <span className="text-ink2">→</span>}
-          <span title={s.title} className="inline-flex items-center gap-1 rounded-md border border-line bg-white px-1.5 py-0.5">
-            {s.color && <span className="h-2 w-2 rounded-full" style={{ background: s.color }} />}{s.label}
-          </span>
-        </span>
-      ))}
-    </div>
-  );
+  return <span className={`rounded border px-1.5 py-px text-[10.5px] font-medium ${ACCESS_TONE[access] ?? ACCESS_TONE.all}`}>{label ?? accessWord(access)}</span>;
 }
 
 function AnswerCard({ t, onOpenDoc }: { t: Turn; onOpenDoc: (id: string) => void }) {
@@ -61,25 +37,25 @@ function AnswerCard({ t, onOpenDoc }: { t: Turn; onOpenDoc: (id: string) => void
   const answer = (r.answer ?? "").split("\n\nNote: the sources include MOCK_SYNTHETIC")[0];
   const synthetic = (r.answer ?? "").includes("MOCK_SYNTHETIC");
   return (
-    <div className="rounded-xl border border-line bg-panel p-4">
+    <div className="rounded-md border border-line bg-panel p-4">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <StatusPill status={r.status} />
         <span className="text-xs text-ink2"><Term help="How sure NeuroRoute is that this answer is right. High: 85% or more. Low answers are double-checked or passed to a bigger model.">{confWord(r.confidence)} confidence</Term>{r.confidence != null ? ` (${Math.round(r.confidence * 100)}%)` : ""}</span>
-        <span className="text-xs text-ink2">· cost {usd(r.usage.cost_usd, 6)} · {ms(r.usage.latency_ms)}</span>
+        <span className="text-xs text-ink2">· cost {usdAuto(r.usage.cost_usd)} · {ms(r.usage.latency_ms)}</span>
         {t.fixed && (
           <span className="text-xs text-ink2" title="The same question through the fixed pipeline, which always uses the largest model plus a checker">
-            · largest model would cost {usd(t.fixed.usage.cost_usd, 6)}
+            · largest model would cost {usdAuto(t.fixed.usage.cost_usd)}
             {t.fixed.usage.cost_usd > 0 && <b className="text-ink"> ({Math.round((1 - r.usage.cost_usd / t.fixed.usage.cost_usd) * 100)}% saved)</b>}
           </span>
         )}
-        {r.simulated && <span className="ml-auto"><Badge tone="sim">demo: simulated model</Badge></span>}
+        {r.simulated && <span className="ml-auto"><SourceTag source="run" simulated /></span>}
       </div>
-      <p className="whitespace-pre-wrap text-sm leading-relaxed">{answer || <i className="text-ink2">no answer</i>}</p>
+      <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-ink">{answer || <i className="text-ink2">no answer</i>}</p>
       {access.length > 0 && (
         <div className="mt-3 space-y-1">
           {access.map((n, i) => (
-            <div key={i} className="flex items-start gap-1.5 rounded-md border border-violet-200 bg-violet-50 px-2 py-1 text-[11px] text-violet-900">
-              <span aria-hidden>🔒</span><span>{n.replace(/^Access( restricted)?: /, "")}</span>
+            <div key={i} className="flex items-start gap-1.5 rounded border border-crit/30 bg-crit/[0.07] px-2 py-1 text-[11px] text-[#F2B6BA]">
+              <Icon name="lock" size={12} className="mt-px shrink-0 text-crit" /><span>{n.replace(/^Access( restricted)?: /, "")}</span>
             </div>
           ))}
         </div>
@@ -89,12 +65,12 @@ function AnswerCard({ t, onOpenDoc }: { t: Turn; onOpenDoc: (id: string) => void
           <span className="text-[11px] text-ink2">Sources:</span>
           {docs.map((c) => (
             <button key={c.source_id} onClick={() => onOpenDoc(c.source_id)} title={c.title ?? ""}
-              className="rounded border border-line bg-stone-50 px-1.5 py-0.5 text-[11px] text-ink hover:border-s1">
-              📄 {c.source_id}{c.title ? ` · ${c.title.length > 34 ? c.title.slice(0, 34) + "…" : c.title}` : ""}
+              className="inline-flex items-center gap-1 rounded border border-line bg-raised px-1.5 py-0.5 text-[11px] text-ink hover:border-s1/60">
+              <Icon name="doc" size={11} className="text-ink2" /><span className="mono">{c.source_id}</span>{c.title ? ` · ${c.title.length > 34 ? c.title.slice(0, 34) + "…" : c.title}` : ""}
             </button>
           ))}
           {recs.slice(0, 8).map((c) => (
-            <span key={c.source_id} title="A database record used for this answer" className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-900">▦ {c.source_id}</span>
+            <span key={c.source_id} title="A database record used for this answer" className="mono inline-flex items-center gap-1 rounded border border-warn/30 bg-warn/[0.06] px-1.5 py-0.5 text-[11px] text-[#E2C08C]"><Icon name="db" size={11} />{c.source_id}</span>
           ))}
           {recs.length > 8 && <span className="text-[11px] text-ink2">+{recs.length - 8} records</span>}
         </div>
@@ -102,8 +78,8 @@ function AnswerCard({ t, onOpenDoc }: { t: Turn; onOpenDoc: (id: string) => void
       {synthetic && <div className="mt-2 text-[10px] text-ink2">These sources are made-up demo records, not real company information.</div>}
       <div className="mt-3 border-t border-line pt-2">
         <PlainSteps r={r} />
-        <button onClick={() => setOpen(!open)} aria-expanded={open} className="mt-2 text-[11px] font-medium text-s1">{open ? "Hide" : "Show"} technical details (step graph, confidence signals, budget)</button>
-        {open && <div className="mt-3 space-y-3"><RouteStrip r={r} /><QueryDetail r={r} compact /></div>}
+        <button onClick={() => setOpen(!open)} aria-expanded={open} className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-s1 hover:underline"><Icon name={open ? "down" : "chevron"} size={11} />{open ? "Hide" : "Show"} execution graph, confidence signals and budget</button>
+        {open && <div className="mt-3 space-y-3"><QueryDetail r={r} compact /></div>}
       </div>
     </div>
   );
@@ -119,11 +95,11 @@ function DocViewer({ desk, persona, id, onClose }: { desk: DeskId; persona: stri
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-black/20" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={d.data?.title ?? id} className="h-full w-full max-w-xl overflow-y-auto bg-panel p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-40 flex justify-end bg-black/50" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={d.data?.title ?? id} className="nr-fade h-full w-full max-w-xl overflow-y-auto border-l border-line bg-panel p-6 shadow-[0_0_40px_rgba(0,0,0,0.5)]" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
-            <div className="text-xs text-ink2">{id}</div>
+            <div className="mono text-xs text-ink2">{id}</div>
             <h2 className="text-base font-semibold">{d.data?.title ?? "…"}</h2>
             {d.data && <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-ink2">
               <AccessChip access={d.data.access} label={`readable by ${accessWord(d.data.access)}`} />
@@ -131,15 +107,15 @@ function DocViewer({ desk, persona, id, onClose }: { desk: DeskId; persona: stri
               <span>· {d.data.chunks.length} sections</span>{d.data.data_status === "MOCK_SYNTHETIC" ? <Badge tone="sim">made-up demo document</Badge> : <Badge>{d.data.data_status}</Badge>}
             </div>}
           </div>
-          <button ref={closeBtn} onClick={onClose} className="rounded border border-line px-2 py-1 text-xs">Close (Esc)</button>
+          <button ref={closeBtn} onClick={onClose} className="rounded-md border border-line bg-raised px-2 py-1 text-xs text-ink hover:border-[#36424F]">Close (Esc)</button>
         </div>
         <ErrorBox error={d.error} />
         <div className="space-y-3">
           {!d.data && !d.error && <Thinking label="Opening document…" detail="" />}
           {d.data?.chunks.map((c) => (
-            <div key={c.chunk_id} className="rounded-lg border border-line p-3">
-              <div className="mb-1 flex justify-between text-[10px] text-ink2"><span className="font-semibold text-ink">{c.section}</span><span>{c.chunk_id}</span></div>
-              <p className="whitespace-pre-wrap text-xs leading-relaxed">{c.text.split("\n").slice(1).join("\n")}</p>
+            <div key={c.chunk_id} className="rounded-md border border-line bg-sunken p-3">
+              <div className="mb-1 flex justify-between text-[10px] text-ink2"><span className="font-semibold text-ink">{c.section}</span><span className="mono">{c.chunk_id}</span></div>
+              <p className="whitespace-pre-wrap text-xs leading-relaxed text-ink">{c.text.split("\n").slice(1).join("\n")}</p>
             </div>
           ))}
         </div>
@@ -170,15 +146,15 @@ function Upload({ desk, persona, levels, onDone }: { desk: DeskId; persona: Pers
   return (
     <div className="space-y-2 text-xs">
       <p className="text-ink2">Add a Markdown, text, PDF or Word file (up to 5 MB). It is split into sections by its headings and becomes searchable straight away, only by the people you choose below.</p>
-      <input type="file" accept=".md,.txt,.pdf,.docx" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full text-xs" />
-      <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title (optional)" className="w-full rounded border border-line px-2 py-1" />
+      <input type="file" accept=".md,.txt,.pdf,.docx" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full text-xs text-ink2 file:mr-3 file:rounded file:border file:border-line file:bg-raised file:px-2 file:py-1 file:text-ink" />
+      <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title (optional)" className="nr-input h-8 w-full px-2" />
       <label className="flex items-center gap-2 text-ink2">Who can read it
-        <select value={access} onChange={(e) => setAccess(e.target.value)} className="rounded border border-line px-2 py-1 text-ink">
+        <select value={access} onChange={(e) => setAccess(e.target.value)} className="nr-input h-7 px-2 text-ink">
           {levels.map((l) => <option key={l} value={l}>{accessWord(l)}</option>)}
         </select>
       </label>
-      <button onClick={go} disabled={!file || busy} className="rounded-lg bg-s1 px-3 py-1.5 font-semibold text-white disabled:opacity-50">{busy ? "Indexing…" : "Add to knowledge base"}</button>
-      {msg && <div className="rounded border border-emerald-300 bg-emerald-50 px-2 py-1 text-emerald-900">{msg}</div>}
+      <Button kind="primary" icon="upload" onClick={go} disabled={!file || busy}>{busy ? "Indexing…" : "Add to knowledge base"}</Button>
+      {msg && <div className="rounded border border-good/35 bg-good/10 px-2 py-1 text-[#7AD3A8]">{msg}</div>}
       <ErrorBox error={err} />
     </div>
   );
@@ -191,8 +167,8 @@ function Library({ desk, persona, onOpen }: { desk: DeskId; persona: Persona; on
   return (
     <Card title="Company documents" subtitle={lib.data ? `${persona.name} can open ${readable} of ${lib.data.length}. Locked ones are hidden from their answers too.` : undefined}
       right={persona.can_upload ? (
-        <div className="inline-flex overflow-hidden rounded-lg border border-line text-[11px]">
-          {(["docs", "upload"] as const).map((k) => <button key={k} onClick={() => setTab(k)} className={`px-2 py-1 ${tab === k ? "bg-ink text-white" : "bg-white"}`}>{k === "docs" ? "Documents" : "Upload"}</button>)}
+        <div className="inline-flex rounded-md border border-line bg-sunken p-0.5 text-[11px]" role="tablist">
+          {(["docs", "upload"] as const).map((k) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-[4px] px-2 py-0.5 ${tab === k ? "bg-raised text-ink shadow-[0_0_0_1px_#2F3A48]" : "text-ink2 hover:text-ink"}`}>{k === "docs" ? "Documents" : "Upload"}</button>)}
         </div>) : undefined}>
       <ErrorBox error={lib.error} onRetry={lib.reload} what="Couldn't load the documents" />
       {!lib.data && !lib.error && <Thinking label="Loading documents…" detail="" />}
@@ -203,10 +179,10 @@ function Library({ desk, persona, onOpen }: { desk: DeskId; persona: Persona; on
           {lib.data?.map((d) => (
             <li key={d.document_id}>
               <button disabled={!d.readable} onClick={() => onOpen(d.document_id)} title={d.readable ? `Open ${d.title}` : `${persona.name} can't open this: it is for ${accessWord(d.access)}`}
-                className={`flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left ${d.readable ? "hover:bg-stone-50" : "cursor-not-allowed opacity-55"}`}>
-                <span className="w-14 shrink-0 text-[10px] text-ink2 num">{d.document_id}</span>
+                className={`flex w-full items-start gap-2 rounded px-2 py-1.5 text-left ${d.readable ? "hover:bg-raised" : "cursor-not-allowed opacity-50"}`}>
+                <span className="mono w-14 shrink-0 pt-px text-[10.5px] text-ink2">{d.document_id}</span>
                 <span className="min-w-0 flex-1 text-xs">
-                  <span className="block truncate">{d.readable ? "" : "🔒 "}{d.title}</span>
+                  <span className="flex items-center gap-1 truncate text-ink">{!d.readable && <Icon name="lock" size={11} className="shrink-0 text-ink3" />}{d.title}</span>
                   <span className="text-[10px] text-ink2">v{d.version}{d.source === "upload" ? " · uploaded" : ""}{d.readable ? "" : " · locked for this person"}</span>
                 </span>
                 <AccessChip access={d.access} />
@@ -256,18 +232,18 @@ export default function Desk({ desk }: { desk: DeskId }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <p className="min-w-0 flex-1 text-xs text-ink2">{info.department} · SpectoV · {info.documents} company documents</p>
-        <Badge tone="sim"><span title={`Snapshot ${info.as_of?.replace("T", " ") ?? ""}. Names, records and policies are invented for this demo.`}>Made-up demo company data</span></Badge>
+        <Badge tone="sim" title="Names, records and policies are invented for this demo."><span title={`Snapshot ${info.as_of?.replace("T", " ") ?? ""}. Names, records and policies are invented for this demo.`}>Made-up demo company data</span></Badge>
       </div>
 
       <section aria-labelledby="who-h">
-        <h2 id="who-h" className="mb-2 text-sm font-semibold"><span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-ink text-[11px] text-white">1</span>Who are you?
+        <h2 id="who-h" className="mb-2 text-[13px] font-medium text-ink"><span className="mono mr-2 inline-flex h-5 w-5 items-center justify-center rounded border border-line text-[11px] text-ink2">1</span>Who are you?
           <span className="ml-2 font-normal text-ink2">Each person sees different data. Switch to see the answers change.</span></h2>
         <div className="grid gap-3 md:grid-cols-3" role="radiogroup" aria-label="Choose a person">
           {info.personas.map((p) => (
             <button key={p.id} role="radio" aria-checked={p.id === persona.id} onClick={() => { setPersonaId(p.id); setTurns([]); }}
-              className={`rounded-xl border p-3 text-left transition ${p.id === persona.id ? "border-s1 bg-sky-50/60 ring-1 ring-s1" : "border-line bg-panel hover:border-stone-300"}`}>
-              <div className="flex items-center justify-between"><span className="text-sm font-semibold">{p.name} <span className="font-normal text-ink2">· {p.label}</span></span>
-                {p.id === persona.id && <span className="text-[11px] font-semibold text-s1">✓ selected</span>}</div>
+              className={`rounded-md border p-3 text-left transition-colors ${p.id === persona.id ? "border-s1/70 bg-s1/[0.06] shadow-[inset_0_0_0_1px_rgba(79,140,255,0.35)]" : "border-line bg-panel hover:border-[#36424F] hover:bg-raised"}`}>
+              <div className="flex items-center justify-between"><span className="text-[13px] font-medium text-ink">{p.name} <span className="font-normal text-ink2">· {p.label}</span></span>
+                {p.id === persona.id && <span className="inline-flex items-center gap-1 text-[11px] font-medium text-s1"><Icon name="check" size={11} strokeWidth={2} />selected</span>}</div>
               <div className="text-[11px] text-ink2">{p.blurb}</div>
               <div className="mt-2 flex flex-wrap items-center gap-1"><span className="text-[10px] text-ink2">Can read docs for:</span>
                 {p.can_read.map((a) => <AccessChip key={a} access={a} />)}{p.can_upload && <AccessChip access="hr" label="can add documents" />}</div>
@@ -279,8 +255,8 @@ export default function Desk({ desk }: { desk: DeskId }) {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-3">
           {scope && (
-            <details className="rounded-xl border border-line bg-panel px-4 py-3 text-[11px] text-ink2">
-              <summary className="cursor-pointer"><span className="font-semibold text-ink">🔒 What data can {persona.name} see?</span> <span className="underline decoration-dotted">Show</span></summary>
+            <details className="rounded-md border border-line bg-panel px-4 py-3 text-[11px] text-ink2">
+              <summary className="flex cursor-pointer items-center gap-1.5"><Icon name="lock" size={12} className="text-ink2" /><span className="font-medium text-ink">What data can {persona.name} see?</span> <span className="underline decoration-dotted">Show</span></summary>
               <div className="mt-2">
                 {Object.entries(scope.tables).map(([t, v]) => (
                   <span key={t} className="mr-3 inline-block" title={`Fields: ${v.columns.join(", ")}`}>{tableWord(t)}: <span className="num text-ink">{v.rows}</span> {v.rows === 1 ? "row" : "rows"}</span>
@@ -291,19 +267,19 @@ export default function Desk({ desk }: { desk: DeskId }) {
             </details>
           )}
 
-          <Card title={<><span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-ink text-[11px] text-white">2</span>Ask a question as {persona.name}</>} subtitle={`${persona.label} · ${info.name}. Click a suggestion or type your own.`}>
+          <Card title={<><span className="mono mr-2 inline-flex h-5 w-5 items-center justify-center rounded border border-line text-[11px] text-ink2">2</span>Ask a question as {persona.name}</>} subtitle={`${persona.label} · ${info.name}. Click a suggestion or type your own.`}>
             <div className="mb-3 flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] text-ink2">Try:</span>
               {me.data?.workflows.map((w) => (
                 <button key={w.label} onClick={() => ask(w.query)} disabled={busy} title={w.query}
-                  className="rounded-full border border-line bg-stone-50 px-2.5 py-1 text-[11px] text-ink hover:border-s1 hover:bg-white disabled:opacity-50">{w.label}</button>
+                  className="rounded border border-line bg-raised px-2 py-0.5 text-[11px] text-ink2 transition-colors hover:border-[#36424F] hover:text-ink disabled:opacity-50">{w.label}</button>
               ))}
             </div>
             <div className="space-y-4">
               {turns.length === 0 && !busy && <div className="py-6 text-center text-xs text-ink2">No questions yet. Click one of the suggestions above to see a full answer with its sources.</div>}
               {turns.map((t, i) => (
                 <div key={i} className="space-y-2 nr-fade">
-                  <div className="flex justify-end"><div className="max-w-[80%] rounded-2xl rounded-br-sm bg-ink px-3 py-2 text-sm text-white">{t.q}</div></div>
+                  <div className="flex justify-end"><div className="max-w-[80%] rounded-md border border-s1/30 bg-s1/[0.09] px-3 py-2 text-[13px] text-ink">{t.q}</div></div>
                   {t.error ? <ErrorBox error={t.error} what="Couldn't answer that" onRetry={() => ask(t.q)} /> : <AnswerCard t={t} onOpenDoc={setDoc} />}
                 </div>
               ))}
@@ -312,11 +288,11 @@ export default function Desk({ desk }: { desk: DeskId }) {
             </div>
             <form onSubmit={(e) => { e.preventDefault(); ask(q); }} className="mt-4 flex flex-wrap items-center gap-2">
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Ask the ${info.name}…`} aria-label={`Your question for the ${info.name}`}
-                className="min-w-0 flex-1 rounded-lg border border-line px-3 py-2 text-sm outline-none focus:border-s1" />
+                className="nr-input h-9 min-w-0 flex-1 px-3 text-[13px]" />
               <label className="order-last flex w-full items-center gap-1 text-[11px] text-ink2 sm:order-none sm:w-auto" title="Also run the same question through the fixed pipeline (largest model every time) and show how much NeuroRoute saved">
-                <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} /> compare cost with largest model
+                <input type="checkbox" className="accent-[#4F8CFF]" checked={compare} onChange={(e) => setCompare(e.target.checked)} /> compare cost with largest model
               </label>
-              <button disabled={busy || !q.trim()} className="rounded-lg bg-s1 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Ask</button>
+              <Button kind="primary" type="submit" disabled={busy || !q.trim()}>Ask</Button>
             </form>
           </Card>
         </div>

@@ -1,39 +1,78 @@
 @import "tailwindcss";
 
+/* NeuroRoute design tokens. Dark, restrained; colour only where it carries meaning. */
 @theme {
-  --color-ink: #191919;
-  --color-ink2: #666666;
-  --color-line: #e6e6e6;
-  --color-panel: #ffffff;
-  --color-page: #f6f6f4;
-  --color-s1: #257de0;
-  --color-s2: #f47230;
-  --color-s3: #00b894;
-  --color-s4: #f2a600;
-  --color-s5: #6a4ce2;
-  --color-good: #0aac23;
-  --color-warn: #fbb315;
-  --color-crit: #dc3c3d;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-page: #0B0F14;      /* app background */
+  --color-panel: #111720;     /* panels, sidebar */
+  --color-raised: #171F2B;    /* hovered rows, popovers, inspector */
+  --color-sunken: #0E131A;    /* wells: code, inputs, graph canvas */
+  --color-line: #27313D;      /* 1px borders */
+  --color-line2: #1D2530;     /* faint dividers inside panels */
+  --color-ink: #E8EDF4;       /* primary text */
+  --color-ink2: #929EAD;      /* secondary text */
+  --color-ink3: #6F7B8B;      /* tertiary: axis ticks, placeholders (decorative only) */
+  --color-s1: #4F8CFF;        /* interaction accent */
+  --color-accent: #4F8CFF;
+  --color-good: #22A06B;
+  --color-warn: #D99A36;
+  --color-crit: #E15B64;
+  --color-info: #8995A5;
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --text-2xs: 11px;
+  --text-2xs--line-height: 16px;
 }
 
-body { background: var(--color-page); color: var(--color-ink); }
-.num { font-variant-numeric: tabular-nums; }
-
-/* "How it works" view */
-@keyframes nr-morph {
-  0%, 100% { border-radius: 46% 54% 52% 48% / 50% 44% 56% 50%; transform: rotate(0deg) scale(1); }
-  33% { border-radius: 55% 45% 42% 58% / 46% 56% 44% 54%; transform: rotate(6deg) scale(1.02); }
-  66% { border-radius: 44% 56% 58% 42% / 56% 46% 54% 44%; transform: rotate(-5deg) scale(0.99); }
+html { color-scheme: dark; }
+body {
+  background: var(--color-page); color: var(--color-ink);
+  font-family: var(--font-sans); font-size: 13px; line-height: 1.45;
+  font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
 }
-.nr-blob { border-radius: 50%; animation: nr-morph 9s ease-in-out infinite; }
-.nr-blob-slow { animation-duration: 14s; animation-direction: reverse; }
-@keyframes nr-fade-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
-.nr-fade { animation: nr-fade-in 500ms ease both; }
-@media (prefers-reduced-motion: reduce) { .nr-blob, .nr-fade { animation: none; } }
+.num, td, .tabular { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--font-mono); font-size: 0.92em; letter-spacing: -0.01em; }
+::selection { background: rgba(79, 140, 255, 0.35); }
+
+/* scrollbars that belong to a dark UI */
+* { scrollbar-width: thin; scrollbar-color: #2C3746 transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb { background: #2C3746; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+
+/* ----- motion: short, purposeful, and off for reduced-motion users ----- */
+@keyframes nr-fade-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+.nr-fade { animation: nr-fade-in 160ms ease-out both; }
+@keyframes nr-page-in { from { opacity: 0; } to { opacity: 1; } }
+.nr-page { animation: nr-page-in 120ms ease-out both; }
+@keyframes nr-shimmer { from { background-position: -200px 0; } to { background-position: 200px 0; } }
+.nr-skel { background: linear-gradient(90deg, #151C26 0, #1B2430 40px, #151C26 80px) #151C26; background-size: 400px 100%; animation: nr-shimmer 1.4s linear infinite; border-radius: 4px; }
+@keyframes nr-run { 0%, 100% { box-shadow: 0 0 0 0 rgba(79,140,255,0.0); border-color: #4F8CFF; } 50% { box-shadow: 0 0 0 3px rgba(79,140,255,0.18); border-color: #7AA8FF; } }
+.nr-running { animation: nr-run 1.1s ease-in-out infinite; }
+@keyframes nr-flow { to { stroke-dashoffset: -16; } }
+.nr-flow { stroke-dasharray: 4 4; animation: nr-flow 0.6s linear infinite; }
+@keyframes nr-toast { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.nr-toast { animation: nr-toast 150ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .nr-fade, .nr-page, .nr-skel, .nr-running, .nr-flow, .nr-toast { animation: none !important; }
+  * { transition-duration: 0ms !important; scroll-behavior: auto !important; }
+}
 
 /* visible keyboard focus everywhere, without changing mouse clicks */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--color-s1); outline-offset: 2px; border-radius: 6px; }
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--color-s1); outline-offset: 2px; border-radius: 4px; }
 details > summary::-webkit-details-marker { display: none; }
+details > summary { list-style: none; }
 /* grid items may shrink below their content width (charts, long chips), so narrow screens don't scroll sideways */
 .grid > * { min-width: 0; }
+
+/* form controls */
+.nr-input { background: var(--color-sunken); border: 1px solid var(--color-line); border-radius: 6px; color: var(--color-ink); outline: none; transition: border-color 120ms; }
+.nr-input:hover { border-color: #33404F; }
+.nr-input:focus { border-color: var(--color-s1); }
+.nr-input::placeholder { color: var(--color-ink3); }
+select.nr-input option { background: var(--color-panel); }
+
+/* recharts on a dark surface */
+.recharts-tooltip-wrapper { outline: none; }
+.recharts-default-tooltip { background: #171F2B !important; border: 1px solid #27313D !important; border-radius: 6px; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+.recharts-tooltip-label { color: #E8EDF4 !important; margin-bottom: 2px !important; }
+.recharts-tooltip-item { color: #C9D2DD !important; }
+.recharts-cartesian-axis-tick-value { font-variant-numeric: tabular-nums; }

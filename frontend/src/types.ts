@@ -35,7 +35,7 @@ export interface QueryResponse {
   confidence: number | null;
   complexity: number | null;
   citations: Citation[];
-  graph: { nodes: Record<string, GraphNode> };
+  graph: { nodes: Record<string, GraphNode>; skipped?: Record<string, string> };
   usage: { input_tokens: number; output_tokens: number; cost_usd: number; latency_ms: number; model_calls: number; tool_calls: number; escalations: number };
   notes: string[];
   simulated: boolean;

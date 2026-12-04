@@ -1,10 +1,14 @@
-// Reference categorical palette (validated, fixed order, never cycled). Colour follows the entity.
+// Colour follows meaning. Model size is ordinal (small -> large), so the three sizes share one
+// slate-blue ramp that gets brighter with size; code and checker models get their own muted hues.
+// The saturated accent blue is reserved for interaction and for "NeuroRoute" in comparisons.
 export const ROLE_COLOR: Record<string, string> = {
-  t1: "#257de0", t2: "#f47230", t3: "#00b894", code: "#f2a600", verifier: "#6a4ce2", None: "#9c9c9c", null: "#9c9c9c",
+  t1: "#5A7BA3", t2: "#8CA6C9", t3: "#C6D5EA", code: "#5FA89E", verifier: "#A38BC9", None: "#4B5563", null: "#4B5563",
 };
 export const ROLE_LABEL: Record<string, string> = {
   t1: "Small model", t2: "Medium model", t3: "Large model", code: "Code model", verifier: "Checker model", None: "none", null: "none",
 };
+/** Short name for tight spaces (graph nodes, chips). */
+export const ROLE_SHORT: Record<string, string> = { t1: "Small", t2: "Medium", t3: "Large", code: "Code", verifier: "Checker" };
 /** One-line plain-language description of each model role, for tooltips and legends. */
 export const ROLE_HINT: Record<string, string> = {
   t1: "fastest and cheapest; handles simple questions",
@@ -15,17 +19,24 @@ export const ROLE_HINT: Record<string, string> = {
 };
 export const ROLE_ORDER = ["t1", "code", "t2", "t3", "verifier", "None"];
 export const VARIANT_COLOR: Record<string, string> = {
-  fixed: "#257de0", adaptive: "#f47230", adaptive_untuned: "#00b894", adaptive_learned: "#6a4ce2",
+  fixed: "#6B7685", adaptive: "#4F8CFF", adaptive_untuned: "#5FA89E", adaptive_learned: "#A38BC9",
 };
 export const VARIANT_LABEL: Record<string, string> = {
   fixed: "Fixed pipeline (always largest)", adaptive: "NeuroRoute", adaptive_untuned: "NeuroRoute, untuned rules", adaptive_learned: "NeuroRoute, learned router",
 };
-export const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
-export const INK = "#191919";
-export const INK2 = "#666666";
-export const GRID = "#e6e6e6";
+export const VARIANT_SHORT: Record<string, string> = { fixed: "Fixed", adaptive: "NeuroRoute", adaptive_untuned: "Untuned", adaptive_learned: "Learned" };
+export const SERIES = ["#4F8CFF", "#8CA6C9", "#5FA89E", "#A38BC9", "#D99A36", "#6B7685"];
+export const ACCENT = "#4F8CFF";
+export const INK = "#E8EDF4";
+export const INK2 = "#929EAD";
+export const INK3 = "#6F7B8B";
+export const GRID = "#1F2833";
+export const LINE = "#27313D";
+export const GOOD = "#22A06B";
+export const WARN = "#D99A36";
+export const CRIT = "#E15B64";
 export const STATUS_COLOR: Record<string, string> = {
-  ok: "#0aac23", low_confidence: "#fbb315", budget_exhausted: "#f18a59", error: "#dc3c3d", not_implemented: "#9c9c9c",
+  ok: GOOD, low_confidence: WARN, budget_exhausted: WARN, error: CRIT, not_implemented: "#6B7685",
 };
 
 /** Plain-language names for answer statuses. */
@@ -51,3 +62,16 @@ export const ACTION_LABEL: Record<string, string> = {
 };
 /** Labelled difficulty tiers of the test set, in words. */
 export const TIER_LABEL: Record<string, string> = { "1": "easy", "2": "medium", "3": "hard", "4": "multi-step" };
+
+/** Compact counts: 950, 12.4k, 3.1M. */
+export const compact = (x: number | null | undefined) =>
+  x == null ? "–" : Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : Math.abs(x) >= 1e4 ? `${(x / 1e3).toFixed(1)}k` : Math.round(x).toLocaleString("en-US");
+/** USD with enough significant digits for sub-cent values. */
+export const usdAuto = (x: number | null | undefined) => {
+  if (x == null) return "–";
+  const a = Math.abs(x);
+  return a === 0 ? "$0" : a >= 1 ? `$${x.toFixed(2)}` : a >= 0.01 ? `$${x.toFixed(4)}` : a >= 0.0001 ? `$${x.toFixed(5)}` : `$${x.toFixed(6)}`;
+};
+/** Signed percentage change, e.g. "−78%" / "+12%". */
+export const signedPct = (x: number | null | undefined, digits = 0) =>
+  x == null ? "–" : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(digits)}%`;
