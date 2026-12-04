@@ -1,7 +1,7 @@
 """HTTP API of the SpectoV HR system, mounted under /api/v1."""
 from app.hrms.api import (ai, attendance, auth, comms, dashboard, documents, employees, leave, onboarding, payroll,
-                          recruitment, reports, settings, talent)
+                          privacy, recruitment, reports, settings, talent)
 
 ROUTERS = [auth.router, dashboard.router, employees.router, leave.router, attendance.router, payroll.router,
            comms.router, documents.router, recruitment.router, onboarding.router, talent.router, reports.router,
-           settings.router, ai.router]
+           settings.router, ai.router, privacy.router]

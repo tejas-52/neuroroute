@@ -36,7 +36,7 @@ export default function Login({ onSignedIn }: { onSignedIn: (m: Me) => void }) {
             {error && <div role="alert" className="flex items-start gap-2 rounded-md border border-crit/35 bg-crit/[0.06] px-3 py-2 text-[13px] text-crit-ink2"><Icon name="alert" size={14} className="mt-0.5 shrink-0 text-crit" />{error}</div>}
             <Button type="submit" kind="primary" disabled={busy} className="h-10 w-full text-[13px]">{busy ? "Signing in…" : "Sign in"}</Button>
           </div>
-          <p className="mt-6 text-[11px] leading-relaxed text-ink3">Sessions end after 30 minutes without activity. Five wrong passwords lock the account for 15 minutes.</p>
+          <p className="mt-6 text-[11px] leading-relaxed text-ink3">You are signed out after a period without activity. Five wrong passwords lock the account for 15 minutes.</p>
         </form>
       </div>
       {d?.enabled && (

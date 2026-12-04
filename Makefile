@@ -1,4 +1,4 @@
-.PHONY: install test run check-nebius frontend train train-real bench bench-real real desks build-data
+.PHONY: install test test-hr seed reset-hr migrate run check-nebius frontend train train-real bench bench-real real desks build-data
 
 VENV ?= .venv
 PY = $(VENV)/bin/python
@@ -8,6 +8,20 @@ install:
 
 test:
 	cd backend && ../$(PY) -m pytest
+
+test-hr:
+	cd backend && ../$(PY) -m pytest tests/test_hr_system.py
+
+# HR database: create/upgrade the schema with Alembic and seed sample data if it is empty
+seed:
+	cd backend && ../$(PY) -m app.hrms.seed
+
+migrate:
+	cd backend && ../$(VENV)/bin/alembic upgrade head
+
+# drop every HR table and reseed (sample data only; never run against real records)
+reset-hr:
+	cd backend && ../$(PY) -m app.hrms.seed --reset
 
 run:
 	cd backend && ../$(VENV)/bin/uvicorn app.main:app --port 8000

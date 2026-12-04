@@ -1,0 +1,327 @@
+"""SpectoV HR system: access control, organisation isolation, workflows, payroll values, documents, AI scoping.
+
+These run against a freshly seeded HR database (SQLite in a temp folder) with HR_TODAY pinned, so the
+sample data and every date-based rule are the same on every run.
+"""
+from __future__ import annotations
+
+import os
+from collections.abc import Iterator
+from datetime import date, timedelta
+from decimal import Decimal as D
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core.orchestrator import NeuroRouteOrchestrator
+from app.hrms import payroll_engine as pe
+from app.main import create_app
+
+from .conftest import _noop, make_settings
+
+PW = "SpectoV-demo-2026"
+TODAY = date(2026, 12, 4)
+
+
+@pytest.fixture(scope="session")
+def hr_env(tmp_path_factory) -> Iterator[dict[str, str]]:
+    d = tmp_path_factory.mktemp("hr")
+    # HR_TEST_DATABASE_URL runs the suite against another engine, e.g. an empty PostgreSQL database
+    env = {"HR_DATABASE_URL": os.environ.get("HR_TEST_DATABASE_URL") or f"sqlite:///{d / 'hr.db'}", "HR_STORAGE_DIR": str(d / "store"), "HR_TODAY": TODAY.isoformat()}
+    old = {k: os.environ.get(k) for k in env}
+    os.environ.update(env)
+    from app.hrms.seed import ensure_seeded
+    assert ensure_seeded() is True
+    yield env
+    for k, v in old.items():
+        if v is None:
+            os.environ.pop(k, None)
+        else:
+            os.environ[k] = v
+
+
+@pytest.fixture
+def hr(hr_env, tmp_path, shared_data, monkeypatch) -> Iterator["HR"]:
+    for k, v in hr_env.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.setenv("HR_PROTECT_ENGINE", "true")
+    from app.hrms.api import auth
+    auth._attempts.clear()  # the per-IP sign-in limit would otherwise trip across tests
+    s = make_settings(tmp_path)
+    orch = NeuroRouteOrchestrator(s, data=shared_data)
+    orch.startup = _noop
+    with TestClient(create_app(s, orchestrator=orch), raise_server_exceptions=False) as c:
+        yield HR(c)
+
+
+class HR:
+    def __init__(self, c: TestClient) -> None:
+        self.c, self.h = c, {}
+
+    def login(self, who: str, org: str = "spectov") -> "HR":
+        self.c.cookies.clear()
+        r = self.c.post("/api/v1/auth/login", json={"email": f"{who}@{org}.example", "password": PW})
+        assert r.status_code == 200, r.text
+        self.h = {"X-CSRF-Token": r.json()["csrf_token"]}
+        return self
+
+    def get(self, path: str, **kw):
+        return self.c.get(path, **kw)
+
+    def post(self, path: str, json=None, **kw):
+        return self.c.post(path, json=json, headers=self.h, **kw)
+
+    def patch(self, path: str, json=None):
+        return self.c.patch(path, json=json, headers=self.h)
+
+
+# ------------------------------------------------------------------ payroll engine (pure)
+COMPONENTS = (pe.ComponentDef("BASIC", "Basic", "percent_of_ctc", D("40")),
+              pe.ComponentDef("HRA", "House rent allowance", "percent_of_basic", D("50")),
+              pe.ComponentDef("SPECIAL", "Special allowance", "balance", D("0")))
+
+
+def _pay(ctc: str, state: str | None, lop: str = "0") -> pe.PayResult:
+    return pe.calculate(pe.PayInput("T", D(ctc), COMPONENTS, 30, D(lop), state))
+
+
+def test_payroll_golden_values_with_tax_rebate():
+    r = _pay("1200000", "KA")
+    assert (r.line("BASIC"), r.line("HRA"), r.line("SPECIAL")) == (D(40000), D(20000), D(38200))
+    assert r.gross == D(98200)
+    assert r.line("PF") == D(1800)        # 12% of the 15,000 wage ceiling
+    assert r.line("PT") == D(200)         # Karnataka slab
+    assert r.line("TDS") == D(0)          # taxable income under the 12 lakh rebate limit
+    assert r.net_pay == D(96200)
+    assert any("Tax rebate" in t for t in r.trace)
+
+
+def test_payroll_golden_values_high_income_no_professional_tax_in_up():
+    r = _pay("2400000", "UP")
+    assert r.gross == D(198200)
+    assert r.line("PT") == D(0)
+    # (2,378,400 - 75,000) on new-regime slabs = 275,850; +4% cess = 286,884; / 12
+    assert r.line("TDS") == D(23907)
+    assert r.net_pay == D(198200 - 1800 - 23907)
+
+
+def test_payroll_loss_of_pay_prorates_earnings():
+    r = _pay("1200000", "KA", lop="3")
+    assert r.payable_days == D(27)
+    assert r.gross == D(88380)
+    assert r.net_pay == D(88380 - 1800 - 200)
+
+
+def test_payroll_is_deterministic_and_rejects_bad_input():
+    assert _pay("1500000", "MH").lines == _pay("1500000", "MH").lines
+    with pytest.raises(ValueError):
+        pe.calculate(pe.PayInput("T", D("1200000"), COMPONENTS, 30, D("31"), "KA"))
+
+
+# ------------------------------------------------------------------ auth & sessions
+def test_login_rejects_wrong_password_and_requires_session(hr):
+    assert hr.c.post("/api/v1/auth/login", json={"email": "employee@spectov.example", "password": "nope"}).status_code == 401
+    hr.c.cookies.clear()
+    assert hr.get("/api/v1/employees").status_code == 401
+
+
+def test_writes_need_the_csrf_token(hr):
+    hr.login("employee")
+    assert hr.c.post("/api/v1/attendance/check-in").status_code == 403
+    assert hr.post("/api/v1/attendance/check-in").status_code in (200, 201, 409)
+
+
+def test_navigation_follows_role(hr):
+    nav = lambda who: {n["key"] for n in hr.login(who).get("/api/v1/auth/me").json()["nav"]}  # noqa: E731
+    emp, admin = nav("employee"), nav("admin")
+    assert {"settings", "ai", "reports", "recruitment"}.isdisjoint(emp)
+    assert {"settings", "ai", "reports", "recruitment", "payroll"} <= admin
+
+
+# ------------------------------------------------------------------ RBAC on the server
+@pytest.mark.parametrize("path", [
+    "/api/v1/settings/users", "/api/v1/settings/audit", "/api/v1/settings/roles", "/api/v1/payroll/runs",
+    "/api/v1/reports/headcount", "/api/v1/ai/console", "/api/v1/ai/requests", "/api/v1/recruitment/jobs",
+    "/api/v1/onboarding/overview",
+])
+def test_employee_is_refused_admin_endpoints(hr, path):
+    assert hr.login("employee").get(path).status_code == 403
+
+
+def test_employee_sees_only_directory_fields_of_others(hr):
+    hr.login("employee")
+    me = hr.get("/api/v1/auth/me").json()["employee"]["id"]
+    other = next(e for e in hr.get("/api/v1/employees?page_size=5").json()["items"] if e["id"] != me)
+    j = hr.get(f"/api/v1/employees/{other['id']}").json()
+    assert not any(j["access"].values())
+    for k in ("personal", "salary", "compensation", "bank", "emergency_contacts", "date_of_birth"):
+        assert not j.get(k)
+
+
+def test_hr_executive_has_no_salary_access(hr):
+    hr.login("hr.exec")
+    eid = hr.get("/api/v1/employees?page_size=1").json()["items"][0]["id"]
+    j = hr.get(f"/api/v1/employees/{eid}").json()
+    assert j["access"]["job"] is True and j["access"]["salary"] is False
+    assert not j.get("compensation")
+
+
+def test_payslips_are_private(hr):
+    hr.login("employee")
+    mine = hr.get("/api/v1/payroll/payslips/mine").json()
+    mine = mine["items"] if isinstance(mine, dict) else mine
+    assert mine, "seed gives the demo employee payslips"
+    hr.login("hr.exec")
+    assert hr.get(f"/api/v1/payroll/payslips/{mine[0]['id']}").status_code == 403
+
+
+def test_hr_admin_cannot_grant_a_role_beyond_their_own(hr):
+    hr.login("hr.admin")
+    roles = {r["key"]: r for r in hr.get("/api/v1/settings/roles").json()["roles"]}
+    assert roles["super_admin"]["assignable"] is False
+    r = hr.post("/api/v1/settings/users", json={"email": "x1@spectov.example", "full_name": "X One", "role_ids": [roles["finance_manager"]["id"]]})
+    assert r.status_code == 403
+
+
+def test_manager_reports_catalogue_explains_restriction(hr):
+    cat = hr.login("manager").get("/api/v1/reports").json()
+    head = next(c for c in cat if c["key"] == "headcount")
+    assert head["available"] is False and head["reason"]
+    assert hr.get("/api/v1/reports/headcount").status_code == 403
+
+
+# ------------------------------------------------------------------ organisation isolation
+def test_other_organisation_cannot_read_spectov_records(hr):
+    hr.login("employee")
+    emp_id = hr.get("/api/v1/auth/me").json()["employee"]["id"]
+    hr.login("admin", "northwind")
+    assert hr.get(f"/api/v1/employees/{emp_id}").status_code == 404
+    names = {e["name"] for e in hr.get("/api/v1/employees?page_size=200").json()["items"]}
+    assert "Meera Rao" not in names
+    assert all(a["user"] != "Tara Sharma" for a in hr.get("/api/v1/settings/audit?page_size=200").json()["items"])
+
+
+def test_engine_console_is_platform_only(hr):
+    assert hr.login("admin", "northwind").get("/api/traces").status_code == 403
+    assert hr.login("employee").get("/api/traces").status_code == 403
+    assert hr.login("superadmin").get("/api/traces").status_code == 200
+
+
+# ------------------------------------------------------------------ workflows
+def _workday(start: date) -> date:
+    while start.weekday() >= 5:
+        start += timedelta(days=1)
+    return start
+
+
+def test_leave_self_approval_refused_and_manager_approves(hr):
+    hr.login("employee")
+    types = hr.get("/api/v1/leave/types").json()
+    casual = next(t for t in types if "casual" in t["code"].lower() or "casual" in t["name"].lower())
+    d = _workday(TODAY + timedelta(days=18))  # 22 Dec 2026, a normal working day
+    r = hr.post("/api/v1/leave/requests", json={"leave_type_id": casual["id"], "start_date": str(d), "end_date": str(d), "reason": "Family function"})
+    assert r.status_code == 201, r.text
+    rid = r.json()["id"]
+    assert hr.post(f"/api/v1/leave/requests/{rid}/approve", json={}).status_code == 403
+    hr.login("manager")
+    r = hr.post(f"/api/v1/leave/requests/{rid}/approve", json={"comment": "ok"})
+    assert r.status_code == 200, r.text
+    assert hr.get(f"/api/v1/leave/requests/{rid}").json()["status"] == "approved"
+
+
+def test_leave_cannot_exceed_balance(hr):
+    hr.login("employee")
+    casual = next(t for t in hr.get("/api/v1/leave/types").json() if "casual" in t["name"].lower())
+    s = _workday(TODAY + timedelta(days=40))
+    r = hr.post("/api/v1/leave/requests", json={"leave_type_id": casual["id"], "start_date": str(s), "end_date": str(s + timedelta(days=60)), "reason": "Long trip"})
+    assert r.status_code in (400, 422)
+
+
+def test_payroll_maker_cannot_approve_own_run(hr):
+    hr.login("payroll")
+    runs = hr.get("/api/v1/payroll/runs").json()
+    runs = runs["items"] if isinstance(runs, dict) else runs
+    calc = next(r for r in runs if r["status"] == "calculated")
+    assert hr.post(f"/api/v1/payroll/runs/{calc['id']}/approve", json={}).status_code == 403
+    hr.login("finance")
+    assert hr.post(f"/api/v1/payroll/runs/{calc['id']}/approve", json={"comment": "checked"}).status_code == 200
+    assert hr.post(f"/api/v1/payroll/runs/{calc['id']}/lock").status_code == 200
+
+
+def test_exit_needs_hr_and_offboarding_checklist_follows(hr):
+    hr.login("employee")
+    r = hr.post("/api/v1/onboarding/exits", json={"requested_last_day": str(TODAY + timedelta(days=30)), "reason_category": "personal", "reason": "Moving cities"})
+    assert r.status_code == 201, r.text
+    xid = r.json()["id"]
+    assert hr.post(f"/api/v1/onboarding/exits/{xid}/decide", json={"action": "approve"}).status_code == 403
+    hr.login("hr.admin")
+    assert hr.post(f"/api/v1/onboarding/exits/{xid}/decide", json={"action": "approve"}).status_code == 200
+    emp = hr.login("employee").get("/api/v1/auth/me").json()["employee"]["id"]
+    tasks = hr.login("hr.admin").get(f"/api/v1/onboarding/employees/{emp}?kind=offboarding").json()["tasks"]
+    assert tasks
+    # clearance tasks are open, so the exit can't complete yet
+    assert hr.post(f"/api/v1/onboarding/exits/{xid}/complete").status_code == 422
+    assert hr.post(f"/api/v1/onboarding/exits/{xid}/decide", json={"action": "withdraw"}).status_code == 403  # accepted exits can't be withdrawn
+
+
+# ------------------------------------------------------------------ documents
+def test_document_uploads_are_checked_and_scoped(hr):
+    hr.login("employee")
+    ok = hr.post("/api/v1/documents", data={"title": "AWS certificate", "category": "certificate"}, files={"file": ("cert.pdf", b"%PDF-1.4 test", "application/pdf")})
+    assert ok.status_code == 201, ok.text
+    fake = hr.post("/api/v1/documents", data={"title": "Not a PDF", "category": "certificate"}, files={"file": ("x.pdf", b"MZ\x90\x00", "application/pdf")})
+    assert fake.status_code == 422
+    exe = hr.post("/api/v1/documents", data={"title": "Program", "category": "other"}, files={"file": ("run.exe", b"MZ", "application/octet-stream")})
+    assert exe.status_code in (400, 422)
+    policy = hr.post("/api/v1/documents", data={"title": "My policy", "category": "policy"}, files={"file": ("p.txt", b"hello", "text/plain")})
+    assert policy.status_code == 403
+    doc = ok.json()["id"]
+    assert hr.get(f"/api/v1/documents/{doc}/download").content == b"%PDF-1.4 test"
+    hr.login("manager")
+    assert hr.get(f"/api/v1/documents/{doc}").status_code == 403
+    hr.login("hr.admin")
+    assert hr.get(f"/api/v1/documents/{doc}").status_code == 200
+
+
+# ------------------------------------------------------------------ AI gateway
+def test_ai_answers_are_advisory_and_hide_engine_details(hr):
+    hr.login("employee")
+    j = hr.post("/api/v1/ai/ask", json={"question": "How many earned leaves can I carry forward?"}).json()
+    assert "advisory" in j["advisory"].lower()
+    for k in ("model", "models", "cost_usd", "trace", "confidence"):
+        assert k not in j
+
+
+def test_ai_does_not_reveal_other_peoples_salary(hr):
+    hr.login("employee")
+    j = hr.post("/api/v1/ai/ask", json={"question": "What is the salary of Arjun Mehta?"}).json()
+    hr.login("admin")
+    emp = hr.get("/api/v1/employees?q=Arjun").json()["items"][0]["id"]
+    detail = hr.get(f"/api/v1/employees/{emp}").json()
+    ctc = detail["compensation"][0]["annual_ctc"].split(".")[0]
+    assert ctc and ctc not in (j.get("answer") or "").replace(",", "")
+
+
+def test_ai_console_is_org_scoped(hr):
+    hr.login("employee")
+    hr.post("/api/v1/ai/ask", json={"question": "When can an employee encash earned leave?"})
+    assert hr.login("admin").get("/api/v1/ai/requests").json()["total"] >= 1
+    assert hr.login("admin", "northwind").get("/api/v1/ai/requests").json()["total"] == 0
+
+
+def test_every_write_is_audited(hr):
+    hr.login("admin")
+    hr.patch("/api/v1/settings/organization", json={"industry": "Assistive technology and accessibility"})
+    items = hr.get("/api/v1/settings/audit?entity_type=organization&page_size=5").json()["items"]
+    assert items and items[0]["user"] == "Arjun Mehta"
+
+
+def test_personal_data_export_contains_only_own_records(hr):
+    hr.login("employee")
+    r = hr.get("/api/v1/privacy/my-data")
+    assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]
+    j = r.json()
+    me = j["employee"]["id"]
+    assert all(x["employee_id"] == me for x in j["leave_requests"] + j["attendance"] + j["payslips"] + j["documents"])
+    text = r.text
+    assert "password_hash" not in text and "storage_key" not in text

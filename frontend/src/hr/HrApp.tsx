@@ -4,7 +4,7 @@ import { Badge } from "../components/ui";
 import { useThemeMode } from "../components/themeMode";
 import { ApiError, http, onSignedOut, V1, type Me } from "./api";
 import { Button } from "../components/ui";
-import { Field, Input, Loading, MeCtx, Modal, Toaster, fmtDateTime, toast, useApi } from "./kit";
+import { Field, Input, Loading, MeCtx, Modal, Toaster, downloadUrl, fmtDateTime, toast, useApi } from "./kit";
 import { go, useRoute } from "./router";
 import Login from "./Login";
 
@@ -212,6 +212,7 @@ function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
             </div>
             {me.employee && <MenuItem icon="users" onClick={() => { close(); go("/profile"); }}>My profile</MenuItem>}
             <MenuItem icon="lock" onClick={() => { close(); setPw(true); }}>Change password</MenuItem>
+            <MenuItem icon="download" onClick={() => { close(); downloadUrl(`${V1}/privacy/my-data`); }}>Download my data</MenuItem>
             <MenuItem icon="logout" onClick={() => { close(); onSignOut(); }}>Sign out</MenuItem>
           </div>
         )}

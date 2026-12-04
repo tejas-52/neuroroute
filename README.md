@@ -1,12 +1,63 @@
-# NeuroRoute — Self-Optimizing AI Inference Architecture
+# SpectoV HR system, powered by NeuroRoute
 
-Hackathon entry for challenge 02SNH-AI-02 (SNH'26). NeuroRoute plans a different execution
-graph for every query (model tier, retrieval, SQL, tools, verification), checks the answer with a
-calibrated confidence score, and escalates to a stronger model only when needed, within a budget.
+**SpectoV HR system** is an enterprise HR platform: employees, recruitment, onboarding and exits,
+attendance, leave, deterministic payroll, performance, learning, documents, announcements, reports and
+settings, with seven roles enforced on the server and full organisation isolation.
 
-Docs: [architecture as built](docs/02_architecture_as_built.md) · [results and limitations](docs/03_results.md) ·
-[department desks](docs/04_department_desks.md) ·
-[Phase 1 design and decisions](docs/01_phase1_architecture.md) · [dataset card](docs/spectov_dataset.md).
+**NeuroRoute** is the self-optimising AI inference engine underneath it (hackathon challenge 02SNH-AI-02,
+SNH'26). It plans a different execution graph for every request (model size, retrieval, SQL, tools,
+verification), checks the answer with a calibrated confidence score, and escalates to a stronger model only
+when needed, within a budget. In the HR system it answers policy questions, summarises interview feedback,
+searches candidates by skill and summarises workforce signals. AI output is always advisory; it never
+calculates or approves payroll and never sees data the asking person may not see.
+
+All people, salaries and documents in the HR system are fictional sample data, labelled as such.
+
+Docs: [HR system architecture, security and status](docs/05_hrms_architecture.md) ·
+[engine architecture as built](docs/02_architecture_as_built.md) · [engine results and limitations](docs/03_results.md) ·
+[department desks](docs/04_department_desks.md) · [Phase 1 design](docs/01_phase1_architecture.md) ·
+[dataset card](docs/spectov_dataset.md).
+
+![HR admin dashboard](docs/img/hr/hr_admin_dashboard.png)
+
+## Quick start (HR system)
+
+```bash
+cp .env.example .env          # optional: NEBIUS_API_KEY for real models, HR_* settings
+make install                  # .venv with backend deps
+make frontend                 # builds the web app into frontend/dist
+make run                      # http://localhost:8000 ; first start creates the HR database and sample data
+```
+
+Or with Docker (PostgreSQL for HR records): set `HR_DB_PASSWORD` in `.env`, then `docker compose up --build`.
+
+Sign in with a demo account (password `SpectoV-demo-2026` unless `HR_DEMO_PASSWORD` is set; the sign-in
+page lists them and signs in with one click):
+
+| Account | Role |
+|---|---|
+| `superadmin@spectov.example` | Super Admin (platform) |
+| `admin@spectov.example` | Company Admin |
+| `hr.admin@spectov.example` | HR Admin (salary and personal data) |
+| `hr.exec@spectov.example` | HR Executive (no salary access) |
+| `manager@spectov.example` | Department Manager |
+| `payroll@spectov.example` / `finance@spectov.example` | Payroll Manager (prepares) / Finance Manager (approves) |
+| `employee@spectov.example` | Employee |
+| `admin@northwind.example` | Company Admin of a second organisation, for isolation checks |
+
+Before showing it to anyone outside your team, set `HR_DEMO_PASSWORD` (or `HR_SHOW_DEMO_ACCOUNTS=false`).
+HR commands: `make seed`, `make migrate`, `make reset-hr` (sample data only), `make test-hr`.
+The engine console (routing, execution graphs, benchmarks) is at `/#how` for admins, and linked from
+**AI Intelligence**.
+
+| HR module | Status |
+|---|---|
+| Sign-in, roles and permissions, org isolation, audit log, settings | Complete (no SSO/MFA yet) |
+| Employees, leave, attendance, payroll, recruitment, onboarding/exits, documents, announcements | Complete |
+| Reports, performance, learning, personal-data tools | Partial, see the [status table](docs/05_hrms_architecture.md#6-status) |
+| AI features and AI Intelligence | Complete in demo mode (simulated models without `NEBIUS_API_KEY`) |
+
+# NeuroRoute engine
 
 ## Result so far (SIMULATED)
 
@@ -43,9 +94,10 @@ own knowledge base, records, roles and workflows, and access control enforced in
 | 12 Benchmark | done (mock): fixed vs adaptive + ablations on the test split, report and charts |
 | 13 Packaging | done: Dockerfile, docker-compose, docs |
 | 14 Department desks | done: HR and Support knowledge bases, ingestion and upload, scoped data per persona, desk workflows, dashboard pages, desk benchmark |
+| 15 SpectoV HR system | done: 14 modules, 7 roles, PostgreSQL + Alembic, NeuroRoute as background AI service; see [HR docs](docs/05_hrms_architecture.md) |
 | Open | real-model benchmark run (needs a machine that can reach Nebius) |
 
-Tests: `cd backend && python -m pytest` (147 tests).
+Tests: `cd backend && python -m pytest` (201 tests: 168 engine, 33 HR system).
 
 ## Install and run
 

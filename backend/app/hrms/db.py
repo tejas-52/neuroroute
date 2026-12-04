@@ -61,9 +61,13 @@ def database_url() -> str:
     return os.environ.get("HR_DATABASE_URL") or DEFAULT_URL
 
 
-@lru_cache(maxsize=4)
 def get_engine(url: str | None = None) -> Engine:
-    url = url or database_url()
+    # resolve the URL first so a changed HR_DATABASE_URL gets its own engine (cache is keyed on the real URL)
+    return _engine(url or database_url())
+
+
+@lru_cache(maxsize=8)
+def _engine(url: str) -> Engine:
     kwargs: dict = {"future": True, "pool_pre_ping": True}
     if url.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False}
@@ -80,9 +84,13 @@ def get_engine(url: str | None = None) -> Engine:
     return engine
 
 
-@lru_cache(maxsize=4)
 def get_sessionmaker(url: str | None = None) -> sessionmaker[Session]:
-    return sessionmaker(bind=get_engine(url), expire_on_commit=False, future=True)
+    return _sessionmaker(url or database_url())
+
+
+@lru_cache(maxsize=8)
+def _sessionmaker(url: str) -> sessionmaker[Session]:
+    return sessionmaker(bind=_engine(url), expire_on_commit=False, future=True)
 
 
 def get_db() -> Iterator[Session]:

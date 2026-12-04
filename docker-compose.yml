@@ -1,7 +1,22 @@
-# docker compose up --build  ->  http://localhost:8000 (dashboard + API)
-# Keys come from .env (copy .env.example); without NEBIUS_API_KEY the app runs on mock models.
+# docker compose up --build  ->  http://localhost:8000 (SpectoV HR system; NeuroRoute engine console at /#how)
+# Secrets come from .env (copy .env.example). Without NEBIUS_API_KEY the AI runs on simulated models.
 services:
-  neuroroute:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: spectov_hr
+      POSTGRES_USER: spectov
+      POSTGRES_PASSWORD: ${HR_DB_PASSWORD:-change-me-in-env}
+    volumes:
+      - hr-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spectov -d spectov_hr"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  app:
     build: .
     ports:
       - "8000:8000"
@@ -9,10 +24,18 @@ services:
       - path: .env
         required: false
     environment:
+      # HR records live in PostgreSQL; the schema is created by Alembic and sample data is seeded on first start
+      HR_DATABASE_URL: postgresql+psycopg://spectov:${HR_DB_PASSWORD:-change-me-in-env}@db:5432/spectov_hr
+      HR_STORAGE_DIR: /app/var/hr_storage
+      # NeuroRoute's own trace store
       DATABASE_URL: sqlite:////app/var/neuroroute.db
+    depends_on:
+      db:
+        condition: service_healthy
     volumes:
-      - neuroroute-var:/app/var
+      - app-var:/app/var
     restart: unless-stopped
 
 volumes:
-  neuroroute-var:
+  hr-db:
+  app-var:
