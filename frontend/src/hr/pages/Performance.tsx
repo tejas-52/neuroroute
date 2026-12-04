@@ -6,6 +6,7 @@ import {
   fmtDate, label, useAction, useApi, useFormState, useMe,
 } from "../kit";
 import { setQuery, useRoute } from "../router";
+import { PerfPrep } from "./PerformanceAi";
 
 type Cycle = { id: number; name: string; start_date: string; end_date: string; status: string; self_review_due: string | null; manager_review_due: string | null; reviews: number; completed: number };
 type Goal = { id: number; employee: Brief | null; employee_id: number; cycle_id: number | null; title: string; description: string | null; category: string; metric: string | null;
@@ -43,9 +44,15 @@ function useCycles() { return useApi<Cycle[]>(`${V1}/performance/cycles`); }
 
 function Mine() {
   const { me } = useMe();
+  const [prep, setPrep] = useState(false);
   if (!me.employee) return <Panel><p className="text-[13px] text-ink2">This account has no employee record.</p></Panel>;
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-s1/25 bg-s1/[0.03] px-4 py-3">
+        <p className="mr-auto text-[13px] text-ink">Getting ready for your appraisal? See your goal progress, strengths, skill gaps and suggested courses in one place.</p>
+        <Button icon="sparkle" onClick={() => setPrep(true)}>Prepare my summary</Button>
+      </div>
+      {prep && <PerfPrep employeeId={me.employee.id} onClose={() => setPrep(false)} />}
       <Goals scope="mine" employeeId={me.employee.id} />
       <Reviews scope="mine" />
     </div>
@@ -167,16 +174,20 @@ function ReviewModal({ r, onClose, onDone }: { r: Review; onClose: () => void; o
   const s = useFormState({ self_rating: String(r.self_rating ?? 3), self_comments: r.self_comments ?? "" });
   const m = useFormState({ manager_rating: String(r.manager_rating ?? 3), manager_comments: r.manager_comments ?? "", recommendation: r.recommendation ?? "retain" });
   const { busy, run } = useAction();
+  const [prep, setPrep] = useState(false);
   const ratings = [1, 2, 3, 4, 5].map((n) => ({ value: n, label: `${n} – ${["Needs improvement", "Partly meets", "Meets", "Exceeds", "Outstanding"][n - 1]}` }));
   return (
     <Modal open wide onClose={onClose} title={`${r.cycle ?? "Review"}${r.employee ? `: ${r.employee.name}` : ""}`} sub={<Pill status={r.status} />}
       footer={<>
+        <Button icon="sparkle" className="mr-auto" onClick={() => setPrep(true)}>{r.can_self || r.can_manage ? "Prepare with AI" : "Performance summary"}</Button>
         <Button kind="ghost" onClick={onClose}>Close</Button>
         {r.can_self && <Button kind="primary" disabled={busy || s.v.self_comments.length < 10}
           onClick={async () => { if (await run(() => http.post(`${V1}/performance/reviews/${r.id}/self`, { self_rating: Number(s.v.self_rating), self_comments: s.v.self_comments }), "Self-assessment submitted")) onDone(); }}>Submit self-assessment</Button>}
         {r.can_manage && <Button kind="primary" disabled={busy || m.v.manager_comments.length < 10}
           onClick={async () => { if (await run(() => http.post(`${V1}/performance/reviews/${r.id}/manager`, { ...m.v, manager_rating: Number(m.v.manager_rating) }), "Review completed")) onDone(); }}>Complete review</Button>}
       </>}>
+      {prep && <PerfPrep employeeId={r.employee_id} cycleId={r.cycle_id} onClose={() => setPrep(false)}
+        onUse={r.can_manage || r.can_self ? (t) => { if (r.can_manage) m.set("manager_comments", t); else s.set("self_comments", t); } : undefined} />}
       <KVList rows={[["Reviewer", r.reviewer?.name ?? "–"], ["Completed", fmtDate(r.completed_at)]]} />
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div className="rounded-md border border-line2 p-3">

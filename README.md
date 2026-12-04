@@ -7,8 +7,10 @@ settings, with seven roles enforced on the server and full organisation isolatio
 **NeuroRoute** is the self-optimising AI inference engine underneath it (hackathon challenge 02SNH-AI-02,
 SNH'26). It plans a different execution graph for every request (model size, retrieval, SQL, tools,
 verification), checks the answer with a calibrated confidence score, and escalates to a stronger model only
-when needed, within a budget. In the HR system it answers policy questions, summarises interview feedback,
-searches candidates by skill and summarises workforce signals. AI output is always advisory; it never
+when needed, within a budget. In the HR system it powers an HR Assistant that answers from each employee's own
+records and the policies, CV extraction and transparent skills matching with interview questions, appraisal
+preparation, predictive workforce analytics, letter drafting and certificate extraction, and a "find
+expertise" search (details in [docs/05](docs/05_hrms_architecture.md#51-ai-features-apphrmsapiai_featurespy-plus-aiask)). AI output is always advisory; it never
 calculates or approves payroll and never sees data the asking person may not see.
 
 All people, salaries and documents in the HR system are fictional sample data, labelled as such.

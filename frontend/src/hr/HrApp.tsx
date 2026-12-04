@@ -10,7 +10,9 @@ import Login from "./Login";
 
 const PAGES: Record<string, React.LazyExoticComponent<() => React.JSX.Element | null>> = {
   dashboard: lazy(() => import("./pages/Dashboard")),
+  assistant: lazy(() => import("./pages/Assistant")),
   employees: lazy(() => import("./pages/Employees")),
+  expertise: lazy(() => import("./pages/Expertise")),
   recruitment: lazy(() => import("./pages/Recruitment")),
   onboarding: lazy(() => import("./pages/Onboarding")),
   attendance: lazy(() => import("./pages/Attendance")),
@@ -21,16 +23,17 @@ const PAGES: Record<string, React.LazyExoticComponent<() => React.JSX.Element | 
   documents: lazy(() => import("./pages/Documents")),
   announcements: lazy(() => import("./pages/Announcements")),
   reports: lazy(() => import("./pages/Reports")),
+  forecast: lazy(() => import("./pages/Forecast")),
   ai: lazy(() => import("./pages/AiIntelligence")),
   settings: lazy(() => import("./pages/Settings")),
   profile: lazy(() => import("./pages/Profile")),
 };
 const ICONS: Record<string, IconName> = {
-  dashboard: "home", employees: "users", recruitment: "briefcase", onboarding: "userplus", attendance: "clock", leave: "calendar",
+  dashboard: "home", assistant: "ask", employees: "users", expertise: "search", forecast: "up", recruitment: "briefcase", onboarding: "userplus", attendance: "clock", leave: "calendar",
   payroll: "wallet", performance: "target", learning: "book", documents: "doc", announcements: "megaphone", reports: "chart",
   ai: "sparkle", settings: "settings",
 };
-const GROUPS: Record<string, string> = { dashboard: "", employees: "People", recruitment: "People", onboarding: "People", attendance: "Time", leave: "Time",
+const GROUPS: Record<string, string> = { dashboard: "", assistant: "", employees: "People", expertise: "People", forecast: "Insights", recruitment: "People", onboarding: "People", attendance: "Time", leave: "Time",
   payroll: "Pay", performance: "Growth", learning: "Growth", documents: "Company", announcements: "Company", reports: "Insights", ai: "Insights", settings: "Admin" };
 
 export default function HrApp() {

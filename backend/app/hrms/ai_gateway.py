@@ -33,7 +33,12 @@ ADVISORY = ("AI-generated and advisory. Check the cited policy or record before 
 HR_CUES: dict[str, list[str]] = {
     "enterprise": [r"leaves?\b", r"holiday", r"payslip", r"reimburs", r"apprais", r"probation", r"notice period",
                    r"onboard", r"benefit", r"insurance", r"hybrid", r"work from home", r"\bwfh\b", r"posh", r"harass",
-                   r"grievance", r"maternity", r"paternity", r"resign", r"referral", r"\bhr\b", r"allowance", r"policy"],
+                   r"grievance", r"maternity", r"paternity", r"resign", r"referral", r"\bhr\b", r"allowance", r"policy",
+                   r"salary", r"\bpay\b", r"goals?\b", r"attendance", r"training", r"course", r"manager", r"review cycle"],
+    # questions about the asker's own records: answered from their records (leave, payslip, appraisal, goals...)
+    "sql": [r"\bmy (salary|payslip|pay|net pay|leaves?|leave balance|goals?|attendance|manager|appraisal|review|courses?|training)\b",
+            r"\bdo i have\b", r"\bhave i (got|taken)\b", r"\bwhen is my\b", r"\bnext apprais", r"\bam i (late|on probation)",
+            r"\bleave days\b", r"\bdays (left|remaining)\b", r"\bthis month\b", r"\bupcoming holidays?\b", r"\bnext holiday\b"],
     "rag": [r"how (do|can|should|to) (i|we)", r"can i\b", r"am i (allowed|eligible|entitled)", r"eligib", r"entitle",
             r"process", r"rules?\b", r"allowed", r"what happens", r"carry forward", r"policy", r"limit"],
 }
@@ -116,6 +121,7 @@ class HRDataServices:
                  own_records: bool = True) -> None:
         self.db, self.p, self.policies, self.extra, self.own_records = db, p, policies, extra or [], own_records
         self.withheld = 0
+        self.record_lines: list[str] = []  # own-record facts handed to the engine, shown to the asker as-is
         self.hits: list[RetrievedChunk] = []  # what retrieval returned, for citation excerpts
 
     def _readable(self, d: RagDoc) -> bool:
@@ -138,18 +144,8 @@ class HRDataServices:
         emp = self.db.get(Employee, self.p.employee_id)
         if emp is None:
             return SqlResult(ok=False, error="no employee record")
-        q = question.lower()
-        lines: list[str] = []
-        personal = re.search(r"\b(my|i have|do i have|have i|i've|left|remaining|balance)\b", q)
-        if personal and re.search(r"leave|balance|day off|days off|vacation|sick|casual|earned", q):
-            org = self.db.get(Organization, self.p.org_id)
-            fy = domain.fiscal_year(today(), org.fiscal_year_start_month)
-            for b in domain.balances_for(self.db, emp, fy):
-                lines.append(f"{b['name']}: {b['available']} days available ({b['pending']} pending approval)")
-        if re.search(r"holiday|long weekend", q) and re.search(r"\b(next|upcoming|when|list|this year|coming)\b", q):
-            hs = self.db.scalars(select(Holiday).where(Holiday.organization_id == self.p.org_id, Holiday.date >= today())
-                                 .order_by(Holiday.date).limit(5)).all()
-            lines += [f"Holiday: {h.name} on {h.date:%a %d %b %Y}{' (optional)' if h.is_optional else ''}" for h in hs]
+        lines = own_record_lines(self.db, self.p, emp, question)
+        self.record_lines = lines
         if not lines:
             return SqlResult(ok=False, error="no matching record lookup")
         return SqlResult(ok=True, answer_text="Your records: " + "; ".join(lines), context_only=True,
@@ -161,6 +157,84 @@ class HRDataServices:
 
     def notes(self) -> list[str]:
         return [f"{self.withheld} matching policy section(s) are restricted for your role and were not used"] if self.withheld else []
+
+
+# ------------------------------------------------------------------ the asker's own records
+_PERSONAL = r"\b(my|me|mine|i|i'm|i've|am i|do i|have i)\b"
+
+
+def own_record_lines(db: Session, p: Principal, emp: Employee, question: str) -> list[str]:
+    """Short factual lines from the asker's *own* records that a question is about. Values are quoted from the
+    records (payroll from released payslips), never calculated by a model."""
+    from app.hrms.models import (Attendance, Course, Enrollment, LeaveType, PayrollRun, Payslip, PerformanceCycle,
+                                 PerformanceGoal, PerformanceReview)
+    q = question.lower()
+    personal = re.search(_PERSONAL, q) or re.search(r"\b(left|remaining|balance)\b", q)
+    lines: list[str] = []
+    t = today()
+    if personal and re.search(r"leave|balance|day off|days off|vacation|sick|casual|earned|time off|holidays? left", q):
+        org = db.get(Organization, p.org_id)
+        fy = domain.fiscal_year(t, org.fiscal_year_start_month)
+        for b in domain.balances_for(db, emp, fy):
+            if float(b["available"]) or float(b["pending"]) or re.search(re.escape(b["name"].split()[0].lower()), q):
+                lines.append(f"{b['name']}: {b['available']} days available ({b['pending']} pending approval)")
+    if re.search(r"holiday|long weekend", q) and re.search(r"\b(next|upcoming|when|list|this year|coming)\b", q):
+        hs = db.scalars(select(Holiday).where(Holiday.organization_id == p.org_id, Holiday.date >= t)
+                        .order_by(Holiday.date).limit(5)).all()
+        lines += [f"Holiday: {h.name} on {h.date:%a %d %b %Y}{' (optional)' if h.is_optional else ''}" for h in hs]
+    if personal and re.search(r"salary|payslip|pay slip|net pay|take.?home|in.?hand|gross|deduction|\bpaid\b|\bpay\b|\btds\b|\bpf\b", q) \
+            and p.can("payslip.self"):
+        rows = db.execute(select(Payslip, PayrollRun).join(PayrollRun, PayrollRun.id == Payslip.run_id).where(
+            Payslip.employee_id == emp.id, PayrollRun.status == "locked")
+            .order_by(PayrollRun.year.desc(), PayrollRun.month.desc()).limit(2)).all()
+        if rows:
+            s_, r_ = rows[0]
+            month = f"{['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][r_.month]} {r_.year}"
+            if (r_.year, r_.month) != (t.year, t.month):
+                lines.append(f"Payslip: {month} is your latest released payslip; this month's payroll isn't released yet")
+            ded = ", ".join(f"{l['name']} {float(l['amount']):,.0f}" for l in (s_.lines or []) if l.get("kind") == "deduction")
+            lines.append(f"Payslip {month}: gross pay INR {float(s_.gross):,.0f}, deductions INR {float(s_.total_deductions):,.0f}"
+                         f"{f' ({ded})' if ded else ''}, net pay INR {float(s_.net_pay):,.0f}, {s_.payable_days} payable days")
+        else:
+            lines.append("Payslip: no payslip has been released for you yet")
+    if re.search(r"apprais|performance review|review cycle|self.?review|self.?assessment|\bappraisal\b|increment|rating", q):
+        cycles = db.scalars(select(PerformanceCycle).where(PerformanceCycle.organization_id == p.org_id,
+                                                           PerformanceCycle.status != "closed").order_by(PerformanceCycle.start_date)).all()
+        for c in cycles:
+            r = db.scalar(select(PerformanceReview).where(PerformanceReview.cycle_id == c.id, PerformanceReview.employee_id == emp.id))
+            due = []
+            if c.self_review_due:
+                due.append(f"self-review due {c.self_review_due:%d %b %Y}")
+            if c.manager_review_due:
+                due.append(f"manager review due {c.manager_review_due:%d %b %Y}")
+            lines.append(f"Appraisal cycle {c.name} ({c.start_date:%d %b %Y} to {c.end_date:%d %b %Y}): stage {c.status.replace('_', ' ')}"
+                         f"{'; ' + ', '.join(due) if due else ''}{f'; your review is {r.status.replace(chr(95), chr(32))}' if r else ''}")
+        if not cycles:
+            nxt = db.scalars(select(PerformanceCycle).where(PerformanceCycle.organization_id == p.org_id)
+                             .order_by(PerformanceCycle.end_date.desc()).limit(1)).first()
+            lines.append("Appraisal: no review cycle is open right now" + (f"; the last one was {nxt.name}" if nxt else ""))
+        if emp.status == "probation" and emp.probation_end_date:
+            lines.append(f"Probation: ends {emp.probation_end_date:%d %b %Y}; your confirmation review happens then")
+    if personal and re.search(r"\bgoals?\b|objective|\bkpi", q):
+        gs = db.scalars(select(PerformanceGoal).where(PerformanceGoal.employee_id == emp.id).order_by(PerformanceGoal.id.desc()).limit(6)).all()
+        lines += [f"Goal: {g.title} ({g.status.replace('_', ' ')}, weight {g.weight}%"
+                  f"{f', {g.current_value}/{g.target_value} {g.unit or chr(32)}'.rstrip() if g.target_value else ''})" for g in gs] or ["Goals: none recorded"]
+    if personal and re.search(r"attendance|late|present|absent|check.?in|overtime", q):
+        start = t.replace(day=1)
+        recs = db.scalars(select(Attendance).where(Attendance.employee_id == emp.id, Attendance.date >= start)).all()
+        if recs:
+            lines.append(f"Attendance this month: {sum(r.status in ('present', 'late', 'half_day') for r in recs)} days present, "
+                         f"{sum(r.status == 'absent' for r in recs)} absent, {sum(1 for r in recs if r.late_minutes)} late arrivals, "
+                         f"{sum(r.overtime_minutes for r in recs) // 60} h overtime")
+    if personal and re.search(r"manager|report(ing)? to|my boss|supervisor", q) and emp.manager_id:
+        m = db.get(Employee, emp.manager_id)
+        lines.append(f"Reporting manager: {m.first_name} {m.last_name}")
+    if personal and re.search(r"training|course|mandatory|learning", q):
+        rows = db.execute(select(Enrollment, Course).join(Course, Course.id == Enrollment.course_id)
+                          .where(Enrollment.employee_id == emp.id, Enrollment.status != "completed")).all()
+        lines += [f"Course: {c.title} ({e.progress_pct}% done{f', due {e.due_date:%d %b %Y}' if e.due_date else ''}"
+                  f"{', mandatory' if c.is_mandatory else ''})" for e, c in rows] or ["Courses: nothing in progress"]
+    return lines
 
 
 # ------------------------------------------------------------------ running a request
@@ -200,7 +274,11 @@ def _redacted(resp: QueryResponse, feature: str) -> QueryResponse:
 async def run(app_state: Any, db: Session, p: Principal, feature: str, question: str, data: HRDataServices,
               context: dict[str, Any] | None = None) -> AIResult:
     orchestrator = app_state.orchestrator
-    resp: QueryResponse = await orchestrator.run(QueryRequest(query=question), data=data, cues=HR_CUES,
+    cues = HR_CUES
+    if data.extra:  # the feature supplies the facts: always route through retrieval so the model works from them
+        cues = {**HR_CUES, "default_enterprise": ["(HR feature facts)"],
+                "rag": HR_CUES["rag"] + [r"summar", r"briefing", r"suggest", r"candidate", r"performance", r"document"]}
+    resp: QueryResponse = await orchestrator.run(QueryRequest(query=question), data=data, cues=cues,
                                                  context={"system": "spectov_hr", "feature": feature, **(context or {})})
     readable = {d.source_ref or f"DOC-{d.id}": d for d in (data.policies.docs.values() if data.policies else [])}
     best: dict[str, RetrievedChunk] = {}
@@ -216,7 +294,7 @@ async def run(app_state: Any, db: Session, p: Principal, feature: str, question:
         hit = best.get(c.source_id)
         if hit is not None and top > 0 and hit.score < 0.6 * top and c.source_id not in {x.document_id for x in data.extra}:
             continue  # weakly related section: retrieved, but not what the answer rests on
-        excerpt = re.sub(r"\s+", " ", re.sub(r"^#+ .*$", "", hit.text, flags=re.M)).strip()[:320] if hit else None
+        excerpt = re.sub(r"\s+", " ", re.sub(r"^(#+ |> ).*$", "", hit.text, flags=re.M)).strip()[:320] if hit else None
         d = readable.get(c.source_id)
         if d is not None:
             from app.hrms.api.documents import can_read_doc

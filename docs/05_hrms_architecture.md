@@ -91,8 +91,8 @@ values; the AI gateway has no payroll data source at all.
 All HR → AI calls go through `app/hrms/ai_gateway.py`:
 
 * The engine receives only data the asker may see. Policy documents are filtered by
-  `can_read_doc` before ranking; the only structured data source is the asker's own leave balances and
-  holidays.
+  `can_read_doc` before ranking; the only structured data source is the asker's *own* records: leave balances,
+  holidays, released payslips, appraisal dates, goals, attendance, manager and courses (`own_record_lines`).
 * The answer shown to the user has no model names, costs or raw scores: a confidence level, the cited
   policy passages, and the advisory note. In demo mode it also says that models are simulated.
 * The full trace (execution graph, model calls, escalations, cost) is stored in `ai_request_logs` for
@@ -104,6 +104,27 @@ All HR → AI calls go through `app/hrms/ai_gateway.py`:
   `/#benchmark`), which holds the routing evidence and the benchmark against a fixed pipeline.
 * The engine console and its APIs require an admin sign-in (`/api/traces` and metrics: platform
   admins only).
+
+### 5.1 AI features (`app/hrms/api/ai_features.py`, plus `/ai/ask`)
+
+One rule throughout: numbers, scores, forecasts and letters are produced by plain code from records the
+signed-in person may see, and each response says how. NeuroRoute only writes narrative text from those
+facts (passed in as the only evidence). Nothing here hires, rejects, rates, approves or changes pay.
+
+| Feature | Where | How it works | Who |
+|---|---|---|---|
+| HR Assistant | HR Assistant page, dashboard | Personal questions ("How many leave days do I have?", "What is my salary this month?", "When is my next appraisal?") are answered from the asker's own records, shown verbatim under "From your records" (payslips: locked runs only). Policy questions cite the policy section. | Everyone (`ai.use`) |
+| CV extraction | Recruitment → Add candidate → Fill from CV; candidate → Check CV for details | `textextract.py`: PDF (pypdf), Word and text; regex + the organisation's skill vocabulary; each value comes with the text it came from. Nothing saved until the recruiter accepts (`PATCH /recruitment/candidates/{id}`). | `recruitment.manage` |
+| Skills match, missing qualifications | Candidate → Match against job; Job → Rank applicants | Score = 60% job skills found + 20% experience vs minimum + 20% requirement lines evidenced. Name, gender, age, photo, location and employers are not used. | `recruitment.read` |
+| Interview questions, profile summary | Candidate drawer | Question list built from matched and missing skills and unmet requirements; AI adds ideas and a profile summary from the CV. Never recommends hire or reject. | `recruitment.read` |
+| Performance summary, appraisal draft | Performance → Prepare my summary / review → Prepare with AI | Weighted goal completion (lower-is-better goals are not guessed), strengths, skill gaps, matching courses, an editable draft with the rating and recommendation left blank. Visibility follows the review rules. | Self, manager of the person, `performance.manage` |
+| Predictive analytics | Predictive analytics page | Headcount history + 6-month linear trend; 12-month attrition overall and by department; weekly unplanned absence with trend; next-quarter hires = open roles + notice exits + expected exits; training needs from skill gaps, mandatory courses, expiring certifications; retention signals as transparent points. Names only for `employee.personal.read`; others see department totals. AI briefing uses aggregates only. | `reports.read` (managers: their team) |
+| Letters | Documents → Generate letter | Offer letter, employment contract, experience letter from fixed templates and records. Pay is filled in only with salary access. Saved only on request, as an HR-only document titled DRAFT. No model writes legal or pay terms. | Offer: `recruitment.manage`; others: `documents.manage` |
+| Certificate extraction, document summary | Document → Extract certificate details / Summarise | Name, issuer, dates and credential id by pattern; "Add to certifications" for HR or the owner. Summaries for anyone who can read the document. | `documents.self` + document access |
+| Find expertise | Find expertise page | Topics in the question matched against recorded skills (with level, verified flag), certifications, completed courses and job titles; people covering every topic first, with the evidence. No reviews, pay or personal data. | `directory.read` |
+
+Every feature is logged in `ai_request_logs` (features with no model call as `provider_mode=local`), so
+AI Intelligence shows all AI use.
 
 ## 6. Status
 
@@ -129,6 +150,11 @@ is covered by tests or a manual click-through; it does not mean production-ready
 | Learning (catalogue, enrolment, progress, skills matrix, certifications, plans) | Partial | No hosted course content or quizzes |
 | Personal data (download my data, retention setting) | Partial | No automated anonymisation after the retention period |
 | AI: policy assistant, feedback summary, candidate search, workforce insights, AI Intelligence | Complete in demo mode | Runs on simulated models in this environment; real models need `NEBIUS_API_KEY` |
+| AI: HR Assistant on own records, CV extraction, skills match, interview questions, candidate summary | Complete (narrative parts in demo mode) | CV extraction is rule-based: scanned (image) CVs are not read; layouts with unusual headings may miss fields |
+| AI: performance summaries and appraisal drafts | Complete (narrative in demo mode) | Goals measured "lower is better" (e.g. latency) are shown but not scored without a baseline |
+| AI: predictive analytics | Complete | Simple linear and rate-based estimates, no machine-learned model; sample data has only 2 leavers, so attrition figures are thin |
+| AI: letters, certificate extraction, document summaries | Complete | Templates are samples for Legal to replace; no e-signature or sending |
+| AI: knowledge finder | Complete | Only as good as recorded skills, which are mostly self-reported |
 
 Tests: `make test` runs 201 backend tests (168 engine + 33 HR). `make test-hr` runs the HR tests; set
 `HR_TEST_DATABASE_URL` to an empty PostgreSQL database to run them on PostgreSQL (passes on 16).
@@ -144,3 +170,6 @@ validation is the authority either way.
 | ![HR admin dashboard](img/hr/hr_admin_dashboard.png) | ![Employee dashboard with the policy assistant](img/hr/employee_dashboard.png) |
 | ![Payroll runs, maker-checker](img/hr/finance_payroll_runs.png) | ![Recruitment](img/hr/recruitment.png) |
 | ![AI Intelligence](img/hr/ai_intelligence.png) | ![Roles and permission matrix](img/hr/roles_matrix.png) |
+| ![HR Assistant](img/hr/ai_assistant.png) | ![Predictive analytics](img/hr/ai_forecast.png) |
+| ![Candidate match and interview questions](img/hr/ai_candidate.png) | ![Find expertise](img/hr/ai_expertise.png) |
+| ![Letter generation](img/hr/ai_letter.png) | ![Fill from CV](img/hr/ai_cv_fill.png) |

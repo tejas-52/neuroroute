@@ -325,3 +325,112 @@ def test_personal_data_export_contains_only_own_records(hr):
     assert all(x["employee_id"] == me for x in j["leave_requests"] + j["attendance"] + j["payslips"] + j["documents"])
     text = r.text
     assert "password_hash" not in text and "storage_key" not in text
+
+
+# ------------------------------------------------------------------ AI features (recruitment, performance, analytics, documents, finder)
+def test_hr_assistant_answers_from_own_records(hr):
+    hr.login("employee")
+    j = hr.post("/api/v1/ai/ask", json={"question": "How many leave days do I have?"}).json()
+    assert any("days available" in x for x in j["records"])
+    j = hr.post("/api/v1/ai/ask", json={"question": "What is my salary this month?"}).json()
+    assert any(x.startswith("Payslip") for x in j["records"])
+    # the records card is the asker's own: nobody else's payslip shows up
+    hr.login("admin")
+    me = hr.get("/api/v1/employees?q=Meera").json()["items"][0]["id"]
+    assert all("Arjun" not in x for x in j["records"])
+    assert me
+
+
+def test_resume_match_is_transparent_and_never_decides(hr):
+    hr.login("hr.exec")
+    job = hr.get("/api/v1/recruitment/jobs").json()["items"][0]["id"]
+    rank = hr.get(f"/api/v1/ai/jobs/{job}/ranking").json()
+    assert rank["items"] and "never" in rank["advisory"].lower()
+    aid = rank["items"][0]["application_id"]
+    m = hr.get(f"/api/v1/ai/applications/{aid}/match").json()
+    b = m["breakdown"]
+    assert m["score"] == round(0.6 * b["skills"] + 0.2 * b["experience"] + 0.2 * b["requirements"]) or abs(
+        m["score"] - (0.6 * b["skills"] + 0.2 * b["experience"] + 0.2 * b["requirements"])) <= 1
+    assert "gender" in m["not_used"] and set(m["missing_skills"]) <= {s["skill"] for s in m["skills"]}
+    stage_before = hr.get(f"/api/v1/recruitment/candidates/{m['candidate']['id']}").json()["applications"]
+    q = hr.post(f"/api/v1/ai/applications/{aid}/interview-questions").json()
+    assert len(q["questions"]) >= 4
+    s = hr.post(f"/api/v1/ai/candidates/{m['candidate']['id']}/summary").json()
+    assert s["profile"]["skills"] and "decision" in s["advisory"].lower()
+    assert hr.get(f"/api/v1/recruitment/candidates/{m['candidate']['id']}").json()["applications"] == stage_before
+    assert hr.login("employee").get(f"/api/v1/ai/applications/{aid}/match").status_code == 403
+
+
+def test_cv_extraction_proposes_and_recruiter_confirms(hr):
+    hr.login("hr.exec")
+    cv = b"Riya Kapoor\nriya.k@example.com | +91 98765 43210\nExperience: Backend Engineer at Razorpay.\n6 years with Python and FastAPI.\n"
+    j = hr.post("/api/v1/ai/cv/parse", files={"file": ("cv.txt", cv, "text/plain")}).json()
+    f = j["fields"]
+    assert f["email"]["value"] == "riya.k@example.com" and f["experience_years"]["value"] == 6.0
+    assert "Python" in f["skills"]["value"] and f["current_company"]["value"] == "Razorpay"
+    cid = hr.get("/api/v1/recruitment/candidates").json()["items"][0]["id"]
+    r = hr.patch(f"/api/v1/recruitment/candidates/{cid}", json={"current_title": "Backend Engineer"})
+    assert r.status_code == 200 and hr.get(f"/api/v1/recruitment/candidates/{cid}").json()["current_title"] == "Backend Engineer"
+    assert hr.login("manager").patch(f"/api/v1/recruitment/candidates/{cid}", json={"current_title": "x"}).status_code == 403
+
+
+def test_performance_summary_respects_reporting_lines_and_leaves_rating_to_people(hr):
+    hr.login("manager")
+    team = hr.get("/api/v1/employees?scope=team").json()["items"]
+    mine = hr.get("/api/v1/auth/me").json()["employee"]["id"]
+    member = next(e["id"] for e in team if e["id"] != mine)
+    j = hr.post("/api/v1/ai/performance/summary", json={"employee_id": member}).json()
+    assert "Overall rating: (your judgement)" in j["appraisal_draft"]
+    assert "rating" in j["advisory"].lower()
+    hr.login("employee")
+    me = hr.get("/api/v1/auth/me").json()["employee"]["id"]
+    assert hr.post("/api/v1/ai/performance/summary", json={"employee_id": me}).status_code == 200
+    assert hr.post("/api/v1/ai/performance/summary", json={"employee_id": member}).status_code == 403
+
+
+def test_predictive_analytics_scope_and_people_visibility(hr):
+    assert hr.login("employee").get("/api/v1/ai/analytics").status_code == 403
+    j = hr.login("hr.admin").get("/api/v1/ai/analytics").json()
+    assert j["scope"] == "organisation" and j["per_person_visible"] is True
+    assert len(j["workforce"]["history"]) == 12 and len(j["workforce"]["forecast"]) == 6
+    assert "adverse" in j["retention"]["caveat"]
+    for person in j["retention"]["people"]:
+        assert set(person) >= {"drivers", "points"} and "salary" not in str(person).lower()
+    j = hr.login("hr.exec").get("/api/v1/ai/analytics").json()
+    assert j["retention"]["people"] is None and j["retention"]["by_department"]
+    j = hr.login("manager").get("/api/v1/ai/analytics").json()
+    assert j["scope"] == "your team" and j["retention"]["people"] is None
+    n = hr.login("hr.admin").post("/api/v1/ai/analytics/narrative").json()
+    assert n["ai"]["status"] in ("ok", "low_confidence")
+
+
+def test_letters_are_drafts_and_hide_pay_without_salary_access(hr):
+    hr.login("hr.admin")
+    r = hr.post("/api/v1/ai/documents/draft", json={"kind": "contract", "employee_id": 12}).json()
+    assert "INR" in r["markdown"] and "DRAFT" in r["markdown"]
+    r = hr.login("hr.exec").post("/api/v1/ai/documents/draft", json={"kind": "contract", "employee_id": 12}).json()
+    assert r["salary_included"] is False and "INR" not in r["markdown"]
+    saved = hr.post("/api/v1/ai/documents/save-draft", json={"kind": "experience_letter", "employee_id": 12,
+                                                              "title": "Experience letter", "markdown": r["markdown"]})
+    assert saved.status_code == 201 and saved.json()["title"].startswith("DRAFT")
+    assert hr.login("employee").post("/api/v1/ai/documents/draft", json={"kind": "contract", "employee_id": 12}).status_code == 403
+
+
+def test_certificate_extraction_and_document_summary(hr):
+    hr.login("employee")
+    doc = next(d["id"] for d in hr.get("/api/v1/documents?category=certificate").json()["items"] if "Cloud Practitioner" in d["title"])
+    f = hr.post(f"/api/v1/ai/documents/{doc}/extract").json()["fields"]
+    assert (f["issued_on"]["value"], f["expires_on"]["value"]) == ("2025-08-14", "2028-08-14")
+    assert hr.post(f"/api/v1/ai/documents/{doc}/summary").status_code == 200
+    assert hr.login("manager").post(f"/api/v1/ai/documents/{doc}/extract").status_code == 403
+
+
+def test_knowledge_finder_uses_work_profile_only(hr):
+    hr.login("employee")
+    j = hr.get("/api/v1/ai/people/search", params={"q": "Who in our organization has experience with AWS and Django?"}).json()
+    assert set(j["terms"]) == {"AWS", "Django"} and j["full_matches"] >= 1
+    top = j["items"][0]
+    assert not top["missing"] and {e["kind"] for e in top["evidence"]} <= {"skill", "certification", "course", "role"}
+    for k in ("salary", "rating", "date_of_birth", "personal_email", "phone"):
+        assert k not in str(top).lower()
+    assert hr.login("admin", "northwind").get("/api/v1/ai/people/search", params={"q": "AWS"}).json()["total"] == 0
