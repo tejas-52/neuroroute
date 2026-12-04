@@ -1,0 +1,25 @@
+record_id,data_status,verification_status,source_url,document_id,created_at,last_updated,company_id,field_key,field,value,checked_on
+CO-001-F01,INTERNAL_KEY,NOT_APPLICABLE,,DOC-011,2026-12-03,2026-12-03,CO-001,company_id,Company ID,CO-001,
+CO-001-F02,PUBLICLY_REPORTED,WEB_CONFIRMED,https://snh.hiringspectov.com,DOC-009,2026-12-03,2026-12-03,CO-001,brand_name,Brand name,SpectoV,2026-12-03
+CO-001-F03,PUBLICLY_REPORTED,WEB_CONFIRMED,https://snh.hiringspectov.com,DOC-009,2026-12-03,2026-12-03,CO-001,legal_name,Legal name,SpectoVX Assistive Technology Private Limited,2026-12-03
+CO-001-F04,PUBLICLY_REPORTED,NEEDS_SOURCE_CHECK,https://www.mca.gov.in,DOC-006,2026-12-03,2026-12-03,CO-001,cin,CIN,U62011UP2024PTC205467,
+CO-001-F05,PUBLICLY_REPORTED,NEEDS_SOURCE_CHECK,https://www.mca.gov.in,DOC-006,2026-12-03,2026-12-03,CO-001,incorporation_date,Incorporation date,2024-06-27,
+CO-001-F06,PUBLICLY_REPORTED,NEEDS_SOURCE_CHECK,https://www.mca.gov.in,DOC-006,2026-12-03,2026-12-03,CO-001,company_type,Company type,Private Limited Company (limited by shares),
+CO-001-F07,PUBLICLY_REPORTED,NEEDS_SOURCE_CHECK,https://www.mca.gov.in,DOC-006,2026-12-03,2026-12-03,CO-001,company_status,Company status,Active,
+CO-001-F08,PUBLICLY_REPORTED,NEEDS_SOURCE_CHECK,https://www.mca.gov.in,DOC-006,2026-12-03,2026-12-03,CO-001,registered_office,Registered office,"Ankur Vihar, Loni, Ghaziabad, Uttar Pradesh, India",
+CO-001-F09,PUBLICLY_REPORTED,NEEDS_SOURCE_CHECK,https://in.linkedin.com/company/spectovx,DOC-003,2026-12-03,2026-12-03,CO-001,industry,Industry,Technology / Software,
+CO-001-F10,PUBLICLY_REPORTED,NEEDS_SOURCE_CHECK,https://in.linkedin.com/company/spectovx,DOC-003,2026-12-03,2026-12-03,CO-001,specialization,Specialization,"AR, VR, Assistive Technology",
+CO-001-F11,PUBLICLY_REPORTED,WEB_CONFIRMED,https://www.spectov.com,DOC-001,2026-12-03,2026-12-03,CO-001,website,Website,https://www.spectov.com,2026-12-03
+CO-001-F12,PUBLIC_ESTIMATE,NEEDS_SOURCE_CHECK,https://in.linkedin.com/company/spectovx,DOC-003,2026-12-03,2026-12-03,CO-001,employee_range,Employee range,11-50,
+CO-001-F13,PUBLICLY_REPORTED,NEEDS_SOURCE_CHECK,https://www.mca.gov.in,DOC-006,2026-12-03,2026-12-03,CO-001,authorised_capital_inr,Authorised capital (INR),20000,
+CO-001-F14,PUBLICLY_REPORTED,NEEDS_SOURCE_CHECK,https://www.mca.gov.in,DOC-006,2026-12-03,2026-12-03,CO-001,paid_up_capital_inr,Paid-up capital (INR),5000,
+CO-001-F15,PUBLICLY_REPORTED,NEEDS_SOURCE_CHECK,https://www.mca.gov.in,DOC-006,2026-12-03,2026-12-03,CO-001,director_1,Director 1,Shivang Kumar Singh,
+CO-001-F16,PUBLICLY_REPORTED,NEEDS_SOURCE_CHECK,https://www.mca.gov.in,DOC-006,2026-12-03,2026-12-03,CO-001,director_2,Director 2,Vanshmani,
+CO-001-F17,PUBLICLY_REPORTED,NEEDS_SOURCE_CHECK,https://www.mca.gov.in,DOC-006,2026-12-03,2026-12-03,CO-001,country,Country,India,
+CO-001-F18,DERIVED_FROM_PUBLIC,NEEDS_SOURCE_CHECK,https://www.mca.gov.in,DOC-006,2026-12-03,2026-12-03,CO-001,cin_listing_status,Listing status (from CIN),Unlisted,
+CO-001-F19,DERIVED_FROM_PUBLIC,NEEDS_SOURCE_CHECK,https://www.mca.gov.in,DOC-006,2026-12-03,2026-12-03,CO-001,cin_nic_code,NIC 2008 activity code (from CIN),62011,
+CO-001-F20,DERIVED_FROM_PUBLIC,NEEDS_SOURCE_CHECK,https://www.mca.gov.in,DOC-006,2026-12-03,2026-12-03,CO-001,cin_nic_activity,NIC activity (from CIN),"Writing, modifying and testing computer programs to meet the needs of a particular client",
+CO-001-F21,DERIVED_FROM_PUBLIC,NEEDS_SOURCE_CHECK,https://www.mca.gov.in,DOC-006,2026-12-03,2026-12-03,CO-001,cin_state,State of registration (from CIN),Uttar Pradesh (UP),
+CO-001-F22,DERIVED_FROM_PUBLIC,NEEDS_SOURCE_CHECK,https://www.mca.gov.in,DOC-006,2026-12-03,2026-12-03,CO-001,financial_year_end,Financial year end,31 March,
+CO-001-F23,PUBLICLY_REPORTED,WEB_CONFIRMED,https://snh.hiringspectov.com,DOC-009,2026-12-03,2026-12-03,CO-001,public_event,Public event organised,SNH'26 (SpectoV National Hackathon),2026-12-03
+CO-001-F24,INTERNAL_KEY,NOT_APPLICABLE,,,2026-12-03,2026-12-03,CO-001,source_reference,Sources,"MCA master data, company website, LinkedIn profile, SNH'26 website",

@@ -1,0 +1,12 @@
+[project]
+name = "neuroroute"
+version = "0.1.0"
+description = "NeuroRoute: self-optimizing AI inference architecture"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q"

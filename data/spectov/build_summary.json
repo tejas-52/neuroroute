@@ -1,0 +1,61 @@
+{
+ "tables": {
+  "01_company": 24,
+  "02_financials": 90,
+  "03_employees": 65,
+  "04_products": 30,
+  "05_projects": 20,
+  "05b_project_revenue_allocation": 16,
+  "06_esg": 70,
+  "07_governance": 50,
+  "08_documents": 35,
+  "09_benchmark_seed_questions": 40
+ },
+ "benchmark_total": 1140,
+ "benchmark_by_type": {
+  "seed": 40,
+  "simple_factual_retrieval": 200,
+  "numerical_reasoning": 150,
+  "multi_table_reasoning": 200,
+  "document_retrieval": 150,
+  "temporal_reasoning": 100,
+  "unanswerable": 100,
+  "source_verification": 100,
+  "complex_multi_step": 100
+ },
+ "benchmark_by_difficulty": {
+  "Easy": 442,
+  "Medium": 423,
+  "Hard": 151,
+  "Expert": 124
+ },
+ "benchmark_by_tier": {
+  "1": 442,
+  "2": 423,
+  "3": 151,
+  "4": 124
+ },
+ "benchmark_by_trust": {
+  "PUBLICLY_REPORTED": 171,
+  "MOCK_SYNTHETIC": 772,
+  "NOT_APPLICABLE": 79,
+  "MIXED": 113,
+  "PENDING_RETRIEVAL": 5
+ },
+ "benchmark_unanswerable": 105,
+ "kb_documents": 35,
+ "kb_chunks": 73,
+ "checks": [
+  "P&L subtotals match the source tables",
+  "Balance sheet balances; equity = paid-up capital + retained profit",
+  "Departments sum to headcount; hires minus exits roll forward; ESG female % matches",
+  "ESG accessibility-project count equals accessibility projects active that year",
+  "Mock project revenue fits inside mock revenue each year",
+  "No project starts before incorporation; end dates follow start dates",
+  "Scope 2 emissions imply a grid factor in India's typical range (about 0.7 tCO2/MWh)",
+  "Board meetings: first within 30 days of incorporation, gaps of 120 days or less",
+  "Unique IDs; 30 products, 20 projects, 35 documents; project-product links resolve",
+  "All benchmark evidence IDs resolve to dataset records (1140 questions)",
+  "Every synthetic KB document carries the SYNTHETIC banner (73 chunks)"
+ ]
+}

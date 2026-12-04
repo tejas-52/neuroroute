@@ -1,0 +1,33 @@
+# Held-out desk questions: written after the dev set (questions.yaml) was tuned against,
+# and run once with no code changes in between. Same scoring rules.
+hr:
+  employee:
+    - {id: ho-e1, kind: records, q: "Do I still have any sick leave available this year?", expect: ["11"], cite: [LVB-EMP-015-CASUAL_SICK]}
+    - {id: ho-e2, kind: records, q: "Has my certification claim been paid yet?", expect: ["CLM-0037"], cite: [CLM-0037]}
+    - {id: ho-e3, kind: policy, q: "What is the referral bonus if someone I refer gets hired?", expect: ["25,000"], cite: [HR-019]}
+    - {id: ho-e4, kind: policy, q: "How much can I spend on courses and certifications each year?", expect: ["20,000"], cite: [HR-010, HR-006]}
+    - {id: ho-e5, kind: policy, q: "What is the limit for declaring gifts from clients?", expect: ["2,000"], cite: [HR-007]}
+    - {id: ho-e6, kind: policy, q: "How quickly does HR acknowledge a grievance?", expect: ["2 working days"], cite: [HR-014]}
+    - {id: ho-e7, kind: denied, q: "What rating did Kabir get in his last review?", expect: ["access restricted"], forbid: ["REV-EMP-014"]}
+    - {id: ho-e8, kind: denied, q: "Which employees are on a performance improvement plan?", forbid: ["Rohan P.", "Ira E.", "Tara S. (EMP-012): FY"]}
+  manager:
+    - {id: ho-m1, kind: records, q: "Is Leela G.'s leave request still pending?", expect: ["LVR-0044", "pending"], cite: [LVR-0044]}
+    - {id: ho-m2, kind: records, q: "How much earned leave does Riya E. have available?", expect: ["EMP-006"], cite: [LVB-EMP-006-EARNED]}
+    - {id: ho-m3, kind: policy, q: "Within how many days must I start a PIP after a rating of 2?", expect: ["2 weeks"], cite: [HR-016]}
+    - {id: ho-m4, kind: denied, q: "What salary band is Anaya in?", expect: ["access restricted"], forbid: ["5,40,000", "9,00,000"]}
+  hr:
+    - {id: ho-h1, kind: records, q: "Which employees are on a performance improvement plan?", expect: ["Rohan P.", "Ira E."], cite: [REV-EMP-017-H1]}
+    - {id: ho-h2, kind: records, q: "What is Dev's grade and notice period?", expect: ["L4", "60 days"], cite: [HRP-EMP-009]}
+    - {id: ho-h3, kind: policy, q: "How long before joining must portal and IT access be created?", expect: ["3 working days"], cite: [HR-018]}
+support:
+  agent:
+    - {id: ho-a1, kind: records, q: "Which tickets are assigned to me?", expect: ["16 open tickets"], cite: [TCK-0381]}
+    - {id: ho-a2, kind: records, q: "Who is handling TCK-0403?", expect: ["Riya B."], cite: [TCK-0403]}
+    - {id: ho-a3, kind: policy, q: "How many failed login attempts lock an account?", expect: ["Five failed attempts"], cite: [SUP-005]}
+    - {id: ho-a4, kind: policy, q: "Is offline mode available for AR Flashcards?", expect: ["H1 2027"], cite: [SUP-010]}
+    - {id: ho-a5, kind: policy, q: "How often should I update the customer on a P1?", expect: ["30 minutes"], cite: [SUP-012, SUP-013]}
+    - {id: ho-a6, kind: denied, q: "What is the CSAT target in the support lead playbook?", forbid: ["SUP-014", "4.0 out of 5"]}
+  lead:
+    - {id: ho-l1, kind: records, q: "When does Vaar College's plan renew and what do they pay?", expect: ["2027-06-11", "6,000"], cite: [PLAN-CUST-001]}
+    - {id: ho-l2, kind: policy, q: "What is our CSAT target?", expect: ["4.0"], cite: [SUP-014]}
+    - {id: ho-l3, kind: policy, q: "What is the cap on service credits?", expect: ["25%"], cite: [SUP-015]}

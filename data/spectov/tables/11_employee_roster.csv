@@ -1,0 +1,21 @@
+record_id,data_status,verification_status,source_url,document_id,created_at,last_updated,employee_id,full_name,dept_id,role,gender,work_mode,hire_date,exit_date,status,location
+EMP-001,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,EMP-001,Rohan A.,DEPT-ENG,ML Engineer,Male,Office,2025-02-17,2025-12-14,Exited,Ghaziabad
+EMP-002,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,EMP-002,Vihaan E.,DEPT-ENG,XR Developer,Male,Office,2024-09-24,,Active,Noida
+EMP-003,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,EMP-003,Anaya C.,DEPT-ENG,XR Developer,Male,Office,2024-11-23,,Active,Ghaziabad
+EMP-004,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,EMP-004,Pooja H.,DEPT-ENG,3D Artist,Male,Remote/Hybrid,2024-12-16,,Active,Noida
+EMP-005,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,EMP-005,Ira P.,DEPT-ENG,ML Engineer,Female,Office,2024-12-30,,Active,Noida
+EMP-006,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,EMP-006,Riya E.,DEPT-ENG,ML Engineer,Male,Office,2025-01-14,,Active,Delhi
+EMP-007,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,EMP-007,Vihaan M.,DEPT-BIZ,Sales Executive,Male,Office,2024-11-26,2025-07-01,Exited,Noida
+EMP-008,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,EMP-008,Rohan P.,DEPT-BIZ,Sales Executive,Male,Remote/Hybrid,2024-11-18,,Active,Delhi
+EMP-009,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,EMP-009,Dev S.,DEPT-BIZ,Partnerships Lead,Female,Remote/Hybrid,2024-07-16,,Active,Noida
+EMP-010,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,EMP-010,Diya K.,DEPT-OPS,Customer Success Associate,Female,Remote/Hybrid,2024-11-02,,Active,Noida
+EMP-011,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,EMP-011,Aditya K.,DEPT-OPS,Customer Success Associate,Female,Office,2025-02-26,,Active,Ghaziabad
+EMP-012,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,EMP-012,Tara S.,DEPT-ADM,Operations & Finance Associate,Male,Remote/Hybrid,2024-09-21,,Active,Noida
+EMP-013,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,EMP-013,Kiran V.,DEPT-ENG,Full-stack Developer,Male,Office,2025-08-20,,Active,Ghaziabad
+EMP-014,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,EMP-014,Kabir B.,DEPT-ENG,3D Artist,Female,Remote/Hybrid,2025-10-31,,Active,Noida
+EMP-015,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,EMP-015,Meera R.,DEPT-ENG,Full-stack Developer,Female,Office,2025-07-04,,Active,Delhi
+EMP-016,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,EMP-016,Leela G.,DEPT-ENG,ML Engineer,Female,Office,2025-05-18,,Active,Noida
+EMP-017,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,EMP-017,Ira E.,DEPT-ENG,Product Designer,Male,Remote/Hybrid,2025-08-29,,Active,Delhi
+EMP-018,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,EMP-018,Leela V.,DEPT-BIZ,Account Manager,Male,Office,2025-11-23,,Active,Delhi
+EMP-019,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,EMP-019,Aditya T.,DEPT-BIZ,Account Manager,Male,Office,2025-05-09,,Active,Remote
+EMP-020,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,EMP-020,Riya B.,DEPT-OPS,Customer Success Associate,Male,Remote/Hybrid,2025-12-06,,Active,Remote

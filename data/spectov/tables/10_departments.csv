@@ -1,0 +1,5 @@
+record_id,data_status,verification_status,source_url,document_id,created_at,last_updated,dept_id,dept_key,name,head_employee_id,headcount_fy25_end,headcount_fy26_end
+DEPT-ENG,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,DEPT-ENG,eng_product,Engineering & Product,EMP-001,6,10
+DEPT-BIZ,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,DEPT-BIZ,business_sales,Business & Sales,EMP-007,3,4
+DEPT-OPS,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,DEPT-OPS,ops_cs,Operations & Customer Success,EMP-010,2,3
+DEPT-ADM,MOCK_SYNTHETIC,SYNTHETIC,,,2026-12-03,2026-12-03,DEPT-ADM,admin_hr_fin,"Administration, HR & Finance",EMP-012,1,1

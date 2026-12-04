@@ -1,0 +1,23 @@
+{
+ "version": "1.0.0",
+ "seed": 20261203,
+ "created_at": "2026-12-03",
+ "data_status": "MOCK_SYNTHETIC",
+ "tables": {
+  "10_departments": 4,
+  "11_employee_roster": 20,
+  "12_customers": 60,
+  "13_sales_transactions": 390,
+  "14_support_tickets": 360,
+  "15_expenses": 318,
+  "16_operations_monthly": 270
+ },
+ "checks": [
+  "Roster head-counts, hires, exits, female and remote counts match 03_employees (FY25, FY26)",
+  "Sales per fiscal year sum exactly to mock revenue in 02_financials",
+  "Project milestone invoices sum exactly to 05b_project_revenue_allocation",
+  "Expense ledger sums exactly to employee costs and operating expenses per fiscal year",
+  "Operations cloud spend equals the Cloud & infrastructure expense category",
+  "No sale before a product's launch year or the customer's start date; no real person names"
+ ]
+}

@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #191919;
+  --color-ink2: #666666;
+  --color-line: #e6e6e6;
+  --color-panel: #ffffff;
+  --color-page: #f6f6f4;
+  --color-s1: #257de0;
+  --color-s2: #f47230;
+  --color-s3: #00b894;
+  --color-s4: #f2a600;
+  --color-s5: #6a4ce2;
+  --color-good: #0aac23;
+  --color-warn: #fbb315;
+  --color-crit: #dc3c3d;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+body { background: var(--color-page); color: var(--color-ink); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* "How it works" view */
+@keyframes nr-morph {
+  0%, 100% { border-radius: 46% 54% 52% 48% / 50% 44% 56% 50%; transform: rotate(0deg) scale(1); }
+  33% { border-radius: 55% 45% 42% 58% / 46% 56% 44% 54%; transform: rotate(6deg) scale(1.02); }
+  66% { border-radius: 44% 56% 58% 42% / 56% 46% 54% 44%; transform: rotate(-5deg) scale(0.99); }
+}
+.nr-blob { border-radius: 50%; animation: nr-morph 9s ease-in-out infinite; }
+.nr-blob-slow { animation-duration: 14s; animation-direction: reverse; }
+@keyframes nr-fade-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.nr-fade { animation: nr-fade-in 500ms ease both; }
+@media (prefers-reduced-motion: reduce) { .nr-blob, .nr-fade { animation: none; } }

@@ -1,0 +1,56 @@
+# Model roles. Model ids come from env vars (model_id_env) so models can be swapped
+# without touching code. Prices are USD per 1M tokens, taken from nebius.com/prices-ai-studio
+# and a 30 Nov 2026 benchlm.ai snapshot. They are inputs to cost estimates, not claims:
+# verify against the Token Factory console before reporting costs.
+provider: nebius
+price_source: "nebius.com/prices-ai-studio + benchlm.ai/hosts/nebius (2026-11-30); verify in console"
+models:
+  t1:
+    tier: 1
+    family: llama
+    display_name: Meta-Llama-3.1-8B-Instruct
+    model_id_env: NR_MODEL_T1
+    price_in_per_m: 0.03
+    price_out_per_m: 0.09
+    timeout_s: 30
+    max_output_tokens: 512
+  t2:
+    tier: 2
+    family: gpt-oss
+    display_name: gpt-oss-120b
+    model_id_env: NR_MODEL_T2
+    price_in_per_m: 0.15
+    price_out_per_m: 0.60
+    timeout_s: 60
+    max_output_tokens: 1024
+  t3:
+    tier: 3
+    family: deepseek
+    display_name: DeepSeek-V4-Pro
+    model_id_env: NR_MODEL_T3
+    price_in_per_m: 1.32
+    price_out_per_m: 3.96
+    timeout_s: 120
+    max_output_tokens: 2048
+  verifier:
+    tier: 3
+    family: glm
+    display_name: GLM-5.3
+    model_id_env: NR_MODEL_VERIFIER
+    price_in_per_m: 1.40
+    price_out_per_m: 4.40
+    timeout_s: 120
+    max_output_tokens: 512
+  code:
+    tier: 2
+    family: qwen
+    display_name: Qwen3-Coder-30B-A3B-Instruct
+    model_id_env: NR_MODEL_CODE
+    price_in_per_m: 0.10
+    price_out_per_m: 0.30
+    timeout_s: 60
+    max_output_tokens: 2048
+    optional: true
+embedding:
+  display_name: bge-multilingual-gemma2
+  model_id_env: NR_EMBED_MODEL

@@ -1,0 +1,121 @@
+# NeuroRoute — Self-Optimizing AI Inference Architecture
+
+Hackathon entry for challenge 02SNH-AI-02 (SNH'26). NeuroRoute plans a different execution
+graph for every query (model tier, retrieval, SQL, tools, verification), checks the answer with a
+calibrated confidence score, and escalates to a stronger model only when needed, within a budget.
+
+Docs: [architecture as built](docs/02_architecture_as_built.md) · [results and limitations](docs/03_results.md) ·
+[department desks](docs/04_department_desks.md) ·
+[Phase 1 design and decisions](docs/01_phase1_architecture.md) · [dataset card](docs/spectov_dataset.md).
+
+## Result so far (SIMULATED)
+
+On 241 held-out test questions, NeuroRoute beat the fixed pipeline on task success (75.1% vs 71.8%,
+95% CI +0.8 to +6.2 points) at **89% lower cost**, 86% lower p50 latency and 53% fewer tokens, with
+calibrated confidence (ECE 0.02). These numbers come from the mock model simulator; see
+[results](docs/03_results.md) for the caveats, the bug fix behind the change from the earlier parity
+result, and how to measure real models.
+
+**Department desks.** The same engine runs an HR People Desk and a Customer Support Desk, each with its
+own knowledge base, records, roles and workflows, and access control enforced in the data layer. See
+[department desks](docs/04_department_desks.md).
+
+![People Desk as an employee: leave balance from records, a refused salary question, a policy answer](docs/img/desk_hr_employee.png)
+
+![How it works: example questions flow through NeuroRoute into route, cost and confidence panels](docs/img/how_it_works.gif)
+
+![Playground: one request's execution graph, route reasons and confidence signals](docs/img/playground.png)
+
+## Status
+
+| Phase | State |
+|---|---|
+| 1–2 Research, architecture, tech selection | done |
+| 3 Backend foundation | done: config, schemas, execution-graph model, trace store, API |
+| 4 Model adapters | done: Nebius (OpenAI-compatible) adapter, mock capability simulator, registry |
+| 5 Classification & complexity | done: rule classifier with entity gazetteer, explainable complexity score |
+| 6 Routing planner | done: adaptive policy + fixed baseline, budget-aware, reasons for every node and skip |
+| 7 Graph executor | done: async DAG, parallel nodes, runtime escalation / verification / SQL→RAG fallback |
+| 8 Enterprise data & RAG | done: synthetic tables, SQLite, SQL templates + entity lookup + guarded SQL, hybrid RAG, code tool |
+| 9 Learning & calibration | done: learned router, isotonic calibration, thresholds tuned on validation (`config/tuned/`) |
+| 10 Monitoring | done: per-request traces, cost/latency/routing/RAG analytics |
+| 11 Dashboard | done: React dashboard served by the API at `/`, with an animated "How it works" view |
+| 12 Benchmark | done (mock): fixed vs adaptive + ablations on the test split, report and charts |
+| 13 Packaging | done: Dockerfile, docker-compose, docs |
+| 14 Department desks | done: HR and Support knowledge bases, ingestion and upload, scoped data per persona, desk workflows, dashboard pages, desk benchmark |
+| Open | real-model benchmark run (needs a machine that can reach Nebius) |
+
+Tests: `cd backend && python -m pytest` (147 tests).
+
+## Install and run
+
+Requires Python 3.11+ (developed on 3.13) and Node 20+ for the dashboard.
+
+```bash
+cd neuroroute
+cp .env.example .env         # fill in NEBIUS_API_KEY and model ids; leave empty for mock mode
+make install                 # .venv with backend deps
+make frontend                # builds the dashboard into frontend/dist
+make check-nebius            # lists your models, checks the ids, sends one tiny request
+make test                    # backend test suite
+make run                     # dashboard + API on http://localhost:8000  (API docs at /docs)
+```
+
+With Docker:
+
+```bash
+cp .env.example .env         # optional; without a key it runs on mock models
+docker compose up --build    # http://localhost:8000
+```
+
+Dashboard development with hot reload: `make run` in one terminal, `cd frontend && npm run dev` in another
+(http://localhost:5173, proxies `/api` to :8000).
+
+## Train and benchmark
+
+```bash
+make train                   # router + calibration + thresholds from train/val splits -> config/tuned/
+make bench                   # test split, fixed vs adaptive + ablations -> benchmark/results/<run>/
+make bench-real              # real models, 120-question sample, capped by NR_BENCH_MAX_USD
+(cd backend && python ../scripts/run_desk_benchmark.py [--set heldout])   # department desks
+```
+
+Delete `config/tuned/` to go back to the hand-set rules in `config/routing.yaml`.
+
+## Modes
+
+- `NEUROROUTE_MODE=real` uses Nebius Token Factory (OpenAI-compatible). If the key or a required
+  model id is missing, NeuroRoute runs on mock models and says why in `/api/health` and the dashboard.
+- `NEUROROUTE_MODE=mock` runs fully offline. Results from mock runs are labelled SIMULATED everywhere.
+
+## API
+
+| Method | Path | What |
+|---|---|---|
+| GET | `/api/health` | status, requested vs actual provider mode, fallback reasons |
+| GET | `/api/config` | model roles, prices, budgets, thresholds in force and their source (never the key) |
+| POST | `/api/query` | `{"query": "...", "mode": "adaptive"\|"fixed", "budget": {...}}` |
+| GET | `/api/traces`, `/api/traces/{id}` | stored requests with graph, model calls and tool calls |
+| GET | `/api/metrics`, `/api/metrics/summary` | live analytics |
+| GET | `/api/demo/walkthrough` | six example questions run once per process for the "How it works" view (not stored) |
+| GET/POST | `/api/desks`, `/api/desks/{hr\|support}/me`, `/ask`, `/documents` | department desks (persona in `X-NR-Persona`), see [desks](docs/04_department_desks.md) |
+| GET | `/api/benchmark/latest`, `/api/benchmark/{run}/report`, `/api/benchmark/{run}/charts/{name}.png` | benchmark results |
+
+## Layout
+
+```
+backend/app/{api,core,models,rag,tools,database,monitoring,schemas,evaluation,departments}   FastAPI backend
+backend/tests/                                         pytest suite
+frontend/                                              React dashboard (built to frontend/dist)
+config/models.yaml, routing.yaml, mock_profiles.yaml   model roles, prices, routing rules, simulator
+config/tuned/                                          learned router, calibration, tuned thresholds
+data/spectov/                                          enterprise dataset (tables, knowledge base, hr/ and support/ desk packs)
+benchmark/                                             questions, results/<run>/ reports and charts
+scripts/                                               check_nebius, train_and_calibrate, run_benchmark
+docs/                                                  architecture, results, dataset card
+```
+
+## Data honesty
+
+SpectoV is a real company. Every record carries `data_status`; anything `MOCK_SYNTHETIC` is fictional
+test data and NeuroRoute must say so when it uses it.

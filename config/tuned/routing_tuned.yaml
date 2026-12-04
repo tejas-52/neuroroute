@@ -1,0 +1,11 @@
+# Written by scripts/train_and_calibrate.py. Overrides config/routing.yaml; delete to go back to hand-set rules.
+policy: rules
+confidence_thresholds:
+  high: 0.8
+  low: 0.55
+  source: tuned on the validation split
+trained:
+  provider_mode: mock
+  train_n: 797
+  val_n: 262
+  note: SIMULATED (mock models)

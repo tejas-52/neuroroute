@@ -1,0 +1,28 @@
+{
+ "as_of": "2026-12-03T15:00",
+ "personas": [
+  {
+   "employee_id": "EMP-011",
+   "role": "agent",
+   "label": "Support agent",
+   "blurb": "Customer Success Associate, works the ticket queue"
+  },
+  {
+   "employee_id": "EMP-010",
+   "role": "lead",
+   "label": "Support lead",
+   "blurb": "Heads Operations & Customer Success"
+  }
+ ],
+ "counts": {
+  "documents": 16,
+  "open_tickets": 44,
+  "support_plans": 60,
+  "breached": 30
+ },
+ "access_levels": {
+  "agents": "support agents and leads",
+  "leads": "support leads only"
+ },
+ "data_status": "MOCK_SYNTHETIC"
+}

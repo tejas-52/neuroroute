@@ -1,0 +1,36 @@
+record_id,data_status,verification_status,source_url,document_id,created_at,last_updated,name,document_type,related_tables,fiscal_year,content_status,kb_file
+DOC-001,PUBLICLY_REPORTED,WEB_CONFIRMED,https://www.spectov.com,DOC-001,2026-12-03,2026-12-03,Official Website Homepage,Web page,company,,Summary of confirmed facts only; full page content not captured,kb/DOC-001.md
+DOC-002,PUBLICLY_REPORTED,NEEDS_SOURCE_CHECK,https://www.spectov.com,DOC-002,2026-12-03,2026-12-03,Official Product / Service Pages,Web pages,products,,Summary of confirmed facts only; full page content not captured,kb/DOC-002.md
+DOC-003,PUBLICLY_REPORTED,NEEDS_SOURCE_CHECK,https://in.linkedin.com/company/spectovx,DOC-003,2026-12-03,2026-12-03,LinkedIn Company Profile,Company profile,company,,Summary of confirmed facts only; full page content not captured,kb/DOC-003.md
+DOC-004,PUBLICLY_REPORTED,NEEDS_SOURCE_CHECK,https://in.linkedin.com/company/spectovx,DOC-004,2026-12-03,2026-12-03,LinkedIn Company Announcements,Social posts,projects,,Summary of confirmed facts only; full page content not captured,kb/DOC-004.md
+DOC-005,PUBLICLY_REPORTED,NEEDS_SOURCE_CHECK,https://in.linkedin.com/company/spectovx,DOC-005,2026-12-03,2026-12-03,VentureXR Announcement,Announcement,products;projects,,Summary of confirmed facts only; full page content not captured,kb/DOC-005.md
+DOC-006,PUBLICLY_REPORTED,NEEDS_SOURCE_CHECK,https://www.mca.gov.in,DOC-006,2026-12-03,2026-12-03,MCA Company Master Data,Government record,company,,Summary of confirmed facts only; full page content not captured,kb/DOC-006.md
+DOC-007,PENDING_RETRIEVAL,PENDING,https://www.mca.gov.in,DOC-007,2026-12-03,2026-12-03,Annual Filing FY 2024-25,Corporate filing,governance,FY 2024-25,Not retrieved; filing must be downloaded from MCA,kb/DOC-007.md
+DOC-008,PENDING_RETRIEVAL,PENDING,https://www.mca.gov.in,DOC-008,2026-12-03,2026-12-03,Financial Filing FY 2024-25,Corporate filing,financials,FY 2024-25,Not retrieved; filing must be downloaded from MCA,kb/DOC-008.md
+DOC-009,PUBLICLY_REPORTED,WEB_CONFIRMED,https://snh.hiringspectov.com,DOC-009,2026-12-03,2026-12-03,SNH'26 Event Information,Event document,projects;company,FY 2026-27,Summary of confirmed facts only; full page content not captured,kb/DOC-009.md
+DOC-010,PUBLICLY_REPORTED,NEEDS_SOURCE_CHECK,,DOC-010,2026-12-03,2026-12-03,Third-party Company Profile,Company profile,company,,Summary of confirmed facts only; full page content not captured,kb/DOC-010.md
+DOC-011,MOCK_SYNTHETIC,SYNTHETIC,,DOC-011,2026-12-03,2026-12-03,Illustrative Company Overview,Company profile,company,,Full synthetic text in knowledge base,kb/DOC-011.md
+DOC-012,MOCK_SYNTHETIC,SYNTHETIC,,DOC-012,2026-12-03,2026-12-03,Illustrative Product Catalogue,Product catalogue,products,,Full synthetic text in knowledge base,kb/DOC-012.md
+DOC-013,MOCK_SYNTHETIC,SYNTHETIC,,DOC-013,2026-12-03,2026-12-03,Illustrative Service Level Agreement,Contract,products,,Full synthetic text in knowledge base,kb/DOC-013.md
+DOC-014,MOCK_SYNTHETIC,SYNTHETIC,,DOC-014,2026-12-03,2026-12-03,Illustrative Data Processing Policy,Policy,governance,,Full synthetic text in knowledge base,kb/DOC-014.md
+DOC-015,MOCK_SYNTHETIC,SYNTHETIC,,DOC-015,2026-12-03,2026-12-03,Illustrative Privacy Policy,Policy,governance,,Full synthetic text in knowledge base,kb/DOC-015.md
+DOC-016,MOCK_SYNTHETIC,SYNTHETIC,,DOC-016,2026-12-03,2026-12-03,Illustrative Information Security Policy,Policy,governance,,Full synthetic text in knowledge base,kb/DOC-016.md
+DOC-017,MOCK_SYNTHETIC,SYNTHETIC,,DOC-017,2026-12-03,2026-12-03,Illustrative Employee Handbook,HR document,employees,,Full synthetic text in knowledge base,kb/DOC-017.md
+DOC-018,MOCK_SYNTHETIC,SYNTHETIC,,DOC-018,2026-12-03,2026-12-03,Illustrative Recruitment Plan FY25,HR plan,employees,FY 2024-25,Full synthetic text in knowledge base,kb/DOC-018.md
+DOC-019,MOCK_SYNTHETIC,SYNTHETIC,,DOC-019,2026-12-03,2026-12-03,Illustrative Workforce Summary FY25,HR report,employees,FY 2024-25,Full synthetic text in knowledge base,kb/DOC-019.md
+DOC-020,MOCK_SYNTHETIC,SYNTHETIC,,DOC-020,2026-12-03,2026-12-03,Illustrative Workforce Summary FY26,HR report,employees,FY 2025-26,Full synthetic text in knowledge base,kb/DOC-020.md
+DOC-021,MOCK_SYNTHETIC,SYNTHETIC,,DOC-021,2026-12-03,2026-12-03,Illustrative Financial Summary FY25,Financial report,financials,FY 2024-25,Full synthetic text in knowledge base,kb/DOC-021.md
+DOC-022,MOCK_SYNTHETIC,SYNTHETIC,,DOC-022,2026-12-03,2026-12-03,Illustrative Financial Summary FY26,Financial report,financials,FY 2025-26,Full synthetic text in knowledge base,kb/DOC-022.md
+DOC-023,MOCK_SYNTHETIC,SYNTHETIC,,DOC-023,2026-12-03,2026-12-03,Illustrative ESG Summary FY25,ESG report,esg,FY 2024-25,Full synthetic text in knowledge base,kb/DOC-023.md
+DOC-024,MOCK_SYNTHETIC,SYNTHETIC,,DOC-024,2026-12-03,2026-12-03,Illustrative ESG Summary FY26,ESG report,esg,FY 2025-26,Full synthetic text in knowledge base,kb/DOC-024.md
+DOC-025,MOCK_SYNTHETIC,SYNTHETIC,,DOC-025,2026-12-03,2026-12-03,Illustrative Annual Report FY25,Annual report,governance;financials,FY 2024-25,Full synthetic text in knowledge base,kb/DOC-025.md
+DOC-026,MOCK_SYNTHETIC,SYNTHETIC,,DOC-026,2026-12-03,2026-12-03,Illustrative Annual Report FY26,Annual report,governance;financials,FY 2025-26,Full synthetic text in knowledge base,kb/DOC-026.md
+DOC-027,MOCK_SYNTHETIC,SYNTHETIC,,DOC-027,2026-12-03,2026-12-03,Illustrative Board Meeting Minutes 01,Board minutes,governance,FY 2024-25,Full synthetic text in knowledge base,kb/DOC-027.md
+DOC-028,MOCK_SYNTHETIC,SYNTHETIC,,DOC-028,2026-12-03,2026-12-03,Illustrative Board Meeting Minutes 02,Board minutes,governance,FY 2025-26,Full synthetic text in knowledge base,kb/DOC-028.md
+DOC-029,MOCK_SYNTHETIC,SYNTHETIC,,DOC-029,2026-12-03,2026-12-03,Illustrative VentureXR Case Study,Case study,projects,,Full synthetic text in knowledge base,kb/DOC-029.md
+DOC-030,MOCK_SYNTHETIC,SYNTHETIC,,DOC-030,2026-12-03,2026-12-03,Illustrative AR Learning Case Study,Case study,projects,FY 2025-26,Full synthetic text in knowledge base,kb/DOC-030.md
+DOC-031,MOCK_SYNTHETIC,SYNTHETIC,,DOC-031,2026-12-03,2026-12-03,Illustrative VR Training Case Study,Case study,projects,FY 2025-26,Full synthetic text in knowledge base,kb/DOC-031.md
+DOC-032,MOCK_SYNTHETIC,SYNTHETIC,,DOC-032,2026-12-03,2026-12-03,Illustrative RAG Assistant Architecture,Technical design,products,,Full synthetic text in knowledge base,kb/DOC-032.md
+DOC-033,MOCK_SYNTHETIC,SYNTHETIC,,DOC-033,2026-12-03,2026-12-03,Illustrative AI Model Evaluation Report,Evaluation report,products,FY 2025-26,Full synthetic text in knowledge base,kb/DOC-033.md
+DOC-034,MOCK_SYNTHETIC,SYNTHETIC,,DOC-034,2026-12-03,2026-12-03,Illustrative Customer Support Workflow,Process document,products,,Full synthetic text in knowledge base,kb/DOC-034.md
+DOC-035,MOCK_SYNTHETIC,SYNTHETIC,,DOC-035,2026-12-03,2026-12-03,Illustrative Risk Register,Risk register,governance,FY 2025-26,Full synthetic text in knowledge base,kb/DOC-035.md

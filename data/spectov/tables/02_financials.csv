@@ -1,0 +1,91 @@
+record_id,data_status,verification_status,source_url,document_id,created_at,last_updated,fiscal_year,period_start,period_end,metric_key,metric,value_inr,formula,notes
+FIN-FY22-REVENUE,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2021-22,2021-04-01,2022-03-31,revenue,Revenue from operations,,input,Pre-incorporation year
+FIN-FY23-REVENUE,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2022-23,2022-04-01,2023-03-31,revenue,Revenue from operations,,input,Pre-incorporation year
+FIN-FY24-REVENUE,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2023-24,2023-04-01,2024-03-31,revenue,Revenue from operations,,input,Pre-incorporation year
+FIN-FY25-REVENUE,MOCK_SYNTHETIC,SYNTHETIC,,DOC-021,2026-12-03,2026-12-03,FY 2024-25,2024-06-27,2025-03-31,revenue,Revenue from operations,1850000,input,Partial first financial year: 27 Jun 2024 to 31 Mar 2025 (278 days)
+FIN-FY26-REVENUE,MOCK_SYNTHETIC,SYNTHETIC,,DOC-022,2026-12-03,2026-12-03,FY 2025-26,2025-04-01,2026-03-31,revenue,Revenue from operations,4280000,input,
+FIN-FY22-OTHER_INCOME,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2021-22,2021-04-01,2022-03-31,other_income,Other income,,input,Pre-incorporation year
+FIN-FY23-OTHER_INCOME,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2022-23,2022-04-01,2023-03-31,other_income,Other income,,input,Pre-incorporation year
+FIN-FY24-OTHER_INCOME,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2023-24,2023-04-01,2024-03-31,other_income,Other income,,input,Pre-incorporation year
+FIN-FY25-OTHER_INCOME,MOCK_SYNTHETIC,SYNTHETIC,,DOC-021,2026-12-03,2026-12-03,FY 2024-25,2024-06-27,2025-03-31,other_income,Other income,45000,input,Partial first financial year: 27 Jun 2024 to 31 Mar 2025 (278 days)
+FIN-FY26-OTHER_INCOME,MOCK_SYNTHETIC,SYNTHETIC,,DOC-022,2026-12-03,2026-12-03,FY 2025-26,2025-04-01,2026-03-31,other_income,Other income,85000,input,
+FIN-FY22-TOTAL_INCOME,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2021-22,2021-04-01,2022-03-31,total_income,Total income,,revenue + other_income,Pre-incorporation year
+FIN-FY23-TOTAL_INCOME,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2022-23,2022-04-01,2023-03-31,total_income,Total income,,revenue + other_income,Pre-incorporation year
+FIN-FY24-TOTAL_INCOME,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2023-24,2023-04-01,2024-03-31,total_income,Total income,,revenue + other_income,Pre-incorporation year
+FIN-FY25-TOTAL_INCOME,MOCK_SYNTHETIC,SYNTHETIC,,DOC-021,2026-12-03,2026-12-03,FY 2024-25,2024-06-27,2025-03-31,total_income,Total income,1895000,revenue + other_income,Partial first financial year: 27 Jun 2024 to 31 Mar 2025 (278 days)
+FIN-FY26-TOTAL_INCOME,MOCK_SYNTHETIC,SYNTHETIC,,DOC-022,2026-12-03,2026-12-03,FY 2025-26,2025-04-01,2026-03-31,total_income,Total income,4365000,revenue + other_income,
+FIN-FY22-OPERATING_EXPENSES,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2021-22,2021-04-01,2022-03-31,operating_expenses,Operating expenses (incl. employee costs),,input,Pre-incorporation year
+FIN-FY23-OPERATING_EXPENSES,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2022-23,2022-04-01,2023-03-31,operating_expenses,Operating expenses (incl. employee costs),,input,Pre-incorporation year
+FIN-FY24-OPERATING_EXPENSES,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2023-24,2023-04-01,2024-03-31,operating_expenses,Operating expenses (incl. employee costs),,input,Pre-incorporation year
+FIN-FY25-OPERATING_EXPENSES,MOCK_SYNTHETIC,SYNTHETIC,,DOC-021,2026-12-03,2026-12-03,FY 2024-25,2024-06-27,2025-03-31,operating_expenses,Operating expenses (incl. employee costs),1510000,input,Partial first financial year: 27 Jun 2024 to 31 Mar 2025 (278 days)
+FIN-FY26-OPERATING_EXPENSES,MOCK_SYNTHETIC,SYNTHETIC,,DOC-022,2026-12-03,2026-12-03,FY 2025-26,2025-04-01,2026-03-31,operating_expenses,Operating expenses (incl. employee costs),3410000,input,
+FIN-FY22-EMPLOYEE_COSTS,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2021-22,2021-04-01,2022-03-31,employee_costs,Employee costs,,input,Pre-incorporation year
+FIN-FY23-EMPLOYEE_COSTS,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2022-23,2022-04-01,2023-03-31,employee_costs,Employee costs,,input,Pre-incorporation year
+FIN-FY24-EMPLOYEE_COSTS,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2023-24,2023-04-01,2024-03-31,employee_costs,Employee costs,,input,Pre-incorporation year
+FIN-FY25-EMPLOYEE_COSTS,MOCK_SYNTHETIC,SYNTHETIC,,DOC-021,2026-12-03,2026-12-03,FY 2024-25,2024-06-27,2025-03-31,employee_costs,Employee costs,620000,input,Partial first financial year: 27 Jun 2024 to 31 Mar 2025 (278 days)
+FIN-FY26-EMPLOYEE_COSTS,MOCK_SYNTHETIC,SYNTHETIC,,DOC-022,2026-12-03,2026-12-03,FY 2025-26,2025-04-01,2026-03-31,employee_costs,Employee costs,1480000,input,
+FIN-FY22-OTHER_OPERATING_EXPENSES,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2021-22,2021-04-01,2022-03-31,other_operating_expenses,Other operating expenses (excl. employee costs),,operating_expenses - employee_costs,Pre-incorporation year
+FIN-FY23-OTHER_OPERATING_EXPENSES,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2022-23,2022-04-01,2023-03-31,other_operating_expenses,Other operating expenses (excl. employee costs),,operating_expenses - employee_costs,Pre-incorporation year
+FIN-FY24-OTHER_OPERATING_EXPENSES,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2023-24,2023-04-01,2024-03-31,other_operating_expenses,Other operating expenses (excl. employee costs),,operating_expenses - employee_costs,Pre-incorporation year
+FIN-FY25-OTHER_OPERATING_EXPENSES,MOCK_SYNTHETIC,SYNTHETIC,,DOC-021,2026-12-03,2026-12-03,FY 2024-25,2024-06-27,2025-03-31,other_operating_expenses,Other operating expenses (excl. employee costs),890000,operating_expenses - employee_costs,Partial first financial year: 27 Jun 2024 to 31 Mar 2025 (278 days)
+FIN-FY26-OTHER_OPERATING_EXPENSES,MOCK_SYNTHETIC,SYNTHETIC,,DOC-022,2026-12-03,2026-12-03,FY 2025-26,2025-04-01,2026-03-31,other_operating_expenses,Other operating expenses (excl. employee costs),1930000,operating_expenses - employee_costs,
+FIN-FY22-EBITDA,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2021-22,2021-04-01,2022-03-31,ebitda,EBITDA,,total_income - operating_expenses,Pre-incorporation year
+FIN-FY23-EBITDA,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2022-23,2022-04-01,2023-03-31,ebitda,EBITDA,,total_income - operating_expenses,Pre-incorporation year
+FIN-FY24-EBITDA,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2023-24,2023-04-01,2024-03-31,ebitda,EBITDA,,total_income - operating_expenses,Pre-incorporation year
+FIN-FY25-EBITDA,MOCK_SYNTHETIC,SYNTHETIC,,DOC-021,2026-12-03,2026-12-03,FY 2024-25,2024-06-27,2025-03-31,ebitda,EBITDA,385000,total_income - operating_expenses,Partial first financial year: 27 Jun 2024 to 31 Mar 2025 (278 days)
+FIN-FY26-EBITDA,MOCK_SYNTHETIC,SYNTHETIC,,DOC-022,2026-12-03,2026-12-03,FY 2025-26,2025-04-01,2026-03-31,ebitda,EBITDA,955000,total_income - operating_expenses,
+FIN-FY22-DEPRECIATION,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2021-22,2021-04-01,2022-03-31,depreciation,Depreciation,,input,Pre-incorporation year
+FIN-FY23-DEPRECIATION,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2022-23,2022-04-01,2023-03-31,depreciation,Depreciation,,input,Pre-incorporation year
+FIN-FY24-DEPRECIATION,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2023-24,2023-04-01,2024-03-31,depreciation,Depreciation,,input,Pre-incorporation year
+FIN-FY25-DEPRECIATION,MOCK_SYNTHETIC,SYNTHETIC,,DOC-021,2026-12-03,2026-12-03,FY 2024-25,2024-06-27,2025-03-31,depreciation,Depreciation,72000,input,Partial first financial year: 27 Jun 2024 to 31 Mar 2025 (278 days)
+FIN-FY26-DEPRECIATION,MOCK_SYNTHETIC,SYNTHETIC,,DOC-022,2026-12-03,2026-12-03,FY 2025-26,2025-04-01,2026-03-31,depreciation,Depreciation,118000,input,
+FIN-FY22-INTEREST,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2021-22,2021-04-01,2022-03-31,interest,Interest,,input,Pre-incorporation year
+FIN-FY23-INTEREST,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2022-23,2022-04-01,2023-03-31,interest,Interest,,input,Pre-incorporation year
+FIN-FY24-INTEREST,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2023-24,2023-04-01,2024-03-31,interest,Interest,,input,Pre-incorporation year
+FIN-FY25-INTEREST,MOCK_SYNTHETIC,SYNTHETIC,,DOC-021,2026-12-03,2026-12-03,FY 2024-25,2024-06-27,2025-03-31,interest,Interest,18000,input,Partial first financial year: 27 Jun 2024 to 31 Mar 2025 (278 days)
+FIN-FY26-INTEREST,MOCK_SYNTHETIC,SYNTHETIC,,DOC-022,2026-12-03,2026-12-03,FY 2025-26,2025-04-01,2026-03-31,interest,Interest,32000,input,
+FIN-FY22-PBT,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2021-22,2021-04-01,2022-03-31,pbt,Profit before tax,,ebitda - depreciation - interest,Pre-incorporation year
+FIN-FY23-PBT,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2022-23,2022-04-01,2023-03-31,pbt,Profit before tax,,ebitda - depreciation - interest,Pre-incorporation year
+FIN-FY24-PBT,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2023-24,2023-04-01,2024-03-31,pbt,Profit before tax,,ebitda - depreciation - interest,Pre-incorporation year
+FIN-FY25-PBT,MOCK_SYNTHETIC,SYNTHETIC,,DOC-021,2026-12-03,2026-12-03,FY 2024-25,2024-06-27,2025-03-31,pbt,Profit before tax,295000,ebitda - depreciation - interest,Partial first financial year: 27 Jun 2024 to 31 Mar 2025 (278 days)
+FIN-FY26-PBT,MOCK_SYNTHETIC,SYNTHETIC,,DOC-022,2026-12-03,2026-12-03,FY 2025-26,2025-04-01,2026-03-31,pbt,Profit before tax,805000,ebitda - depreciation - interest,
+FIN-FY22-TAX_EXPENSE,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2021-22,2021-04-01,2022-03-31,tax_expense,Tax expense,,input,Pre-incorporation year
+FIN-FY23-TAX_EXPENSE,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2022-23,2022-04-01,2023-03-31,tax_expense,Tax expense,,input,Pre-incorporation year
+FIN-FY24-TAX_EXPENSE,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2023-24,2023-04-01,2024-03-31,tax_expense,Tax expense,,input,Pre-incorporation year
+FIN-FY25-TAX_EXPENSE,MOCK_SYNTHETIC,SYNTHETIC,,DOC-021,2026-12-03,2026-12-03,FY 2024-25,2024-06-27,2025-03-31,tax_expense,Tax expense,74000,input,Partial first financial year: 27 Jun 2024 to 31 Mar 2025 (278 days)
+FIN-FY26-TAX_EXPENSE,MOCK_SYNTHETIC,SYNTHETIC,,DOC-022,2026-12-03,2026-12-03,FY 2025-26,2025-04-01,2026-03-31,tax_expense,Tax expense,201000,input,
+FIN-FY22-PAT,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2021-22,2021-04-01,2022-03-31,pat,Profit after tax,,pbt - tax_expense,Pre-incorporation year
+FIN-FY23-PAT,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2022-23,2022-04-01,2023-03-31,pat,Profit after tax,,pbt - tax_expense,Pre-incorporation year
+FIN-FY24-PAT,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2023-24,2023-04-01,2024-03-31,pat,Profit after tax,,pbt - tax_expense,Pre-incorporation year
+FIN-FY25-PAT,MOCK_SYNTHETIC,SYNTHETIC,,DOC-021,2026-12-03,2026-12-03,FY 2024-25,2024-06-27,2025-03-31,pat,Profit after tax,221000,pbt - tax_expense,Partial first financial year: 27 Jun 2024 to 31 Mar 2025 (278 days)
+FIN-FY26-PAT,MOCK_SYNTHETIC,SYNTHETIC,,DOC-022,2026-12-03,2026-12-03,FY 2025-26,2025-04-01,2026-03-31,pat,Profit after tax,604000,pbt - tax_expense,
+FIN-FY22-TOTAL_ASSETS,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2021-22,2021-04-01,2022-03-31,total_assets,Total assets,,input,Pre-incorporation year
+FIN-FY23-TOTAL_ASSETS,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2022-23,2022-04-01,2023-03-31,total_assets,Total assets,,input,Pre-incorporation year
+FIN-FY24-TOTAL_ASSETS,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2023-24,2023-04-01,2024-03-31,total_assets,Total assets,,input,Pre-incorporation year
+FIN-FY25-TOTAL_ASSETS,MOCK_SYNTHETIC,SYNTHETIC,,DOC-021,2026-12-03,2026-12-03,FY 2024-25,2024-06-27,2025-03-31,total_assets,Total assets,940000,input,Partial first financial year: 27 Jun 2024 to 31 Mar 2025 (278 days)
+FIN-FY26-TOTAL_ASSETS,MOCK_SYNTHETIC,SYNTHETIC,,DOC-022,2026-12-03,2026-12-03,FY 2025-26,2025-04-01,2026-03-31,total_assets,Total assets,1870000,input,
+FIN-FY22-SHARE_CAPITAL,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2021-22,2021-04-01,2022-03-31,share_capital,Share capital (paid-up),,input,Pre-incorporation year
+FIN-FY23-SHARE_CAPITAL,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2022-23,2022-04-01,2023-03-31,share_capital,Share capital (paid-up),,input,Pre-incorporation year
+FIN-FY24-SHARE_CAPITAL,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2023-24,2023-04-01,2024-03-31,share_capital,Share capital (paid-up),,input,Pre-incorporation year
+FIN-FY25-SHARE_CAPITAL,PUBLICLY_REPORTED,NEEDS_SOURCE_CHECK,https://www.mca.gov.in,DOC-006,2026-12-03,2026-12-03,FY 2024-25,2024-06-27,2025-03-31,share_capital,Share capital (paid-up),5000,input,Partial first financial year: 27 Jun 2024 to 31 Mar 2025 (278 days)
+FIN-FY26-SHARE_CAPITAL,PUBLICLY_REPORTED,NEEDS_SOURCE_CHECK,https://www.mca.gov.in,DOC-006,2026-12-03,2026-12-03,FY 2025-26,2025-04-01,2026-03-31,share_capital,Share capital (paid-up),5000,input,
+FIN-FY22-RESERVES_AND_SURPLUS,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2021-22,2021-04-01,2022-03-31,reserves_and_surplus,Reserves and surplus,,cumulative pat (no dividends),Pre-incorporation year
+FIN-FY23-RESERVES_AND_SURPLUS,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2022-23,2022-04-01,2023-03-31,reserves_and_surplus,Reserves and surplus,,cumulative pat (no dividends),Pre-incorporation year
+FIN-FY24-RESERVES_AND_SURPLUS,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2023-24,2023-04-01,2024-03-31,reserves_and_surplus,Reserves and surplus,,cumulative pat (no dividends),Pre-incorporation year
+FIN-FY25-RESERVES_AND_SURPLUS,MOCK_SYNTHETIC,SYNTHETIC,,DOC-021,2026-12-03,2026-12-03,FY 2024-25,2024-06-27,2025-03-31,reserves_and_surplus,Reserves and surplus,221000,cumulative pat (no dividends),Partial first financial year: 27 Jun 2024 to 31 Mar 2025 (278 days)
+FIN-FY26-RESERVES_AND_SURPLUS,MOCK_SYNTHETIC,SYNTHETIC,,DOC-022,2026-12-03,2026-12-03,FY 2025-26,2025-04-01,2026-03-31,reserves_and_surplus,Reserves and surplus,825000,cumulative pat (no dividends),
+FIN-FY22-TOTAL_EQUITY,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2021-22,2021-04-01,2022-03-31,total_equity,Total equity,,share_capital + reserves_and_surplus,Pre-incorporation year
+FIN-FY23-TOTAL_EQUITY,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2022-23,2022-04-01,2023-03-31,total_equity,Total equity,,share_capital + reserves_and_surplus,Pre-incorporation year
+FIN-FY24-TOTAL_EQUITY,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2023-24,2023-04-01,2024-03-31,total_equity,Total equity,,share_capital + reserves_and_surplus,Pre-incorporation year
+FIN-FY25-TOTAL_EQUITY,MOCK_SYNTHETIC,SYNTHETIC,,DOC-021,2026-12-03,2026-12-03,FY 2024-25,2024-06-27,2025-03-31,total_equity,Total equity,226000,share_capital + reserves_and_surplus,Partial first financial year: 27 Jun 2024 to 31 Mar 2025 (278 days)
+FIN-FY26-TOTAL_EQUITY,MOCK_SYNTHETIC,SYNTHETIC,,DOC-022,2026-12-03,2026-12-03,FY 2025-26,2025-04-01,2026-03-31,total_equity,Total equity,830000,share_capital + reserves_and_surplus,
+FIN-FY22-TOTAL_LIABILITIES,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2021-22,2021-04-01,2022-03-31,total_liabilities,Total liabilities,,total_assets - total_equity,Pre-incorporation year
+FIN-FY23-TOTAL_LIABILITIES,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2022-23,2022-04-01,2023-03-31,total_liabilities,Total liabilities,,total_assets - total_equity,Pre-incorporation year
+FIN-FY24-TOTAL_LIABILITIES,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2023-24,2023-04-01,2024-03-31,total_liabilities,Total liabilities,,total_assets - total_equity,Pre-incorporation year
+FIN-FY25-TOTAL_LIABILITIES,MOCK_SYNTHETIC,SYNTHETIC,,DOC-021,2026-12-03,2026-12-03,FY 2024-25,2024-06-27,2025-03-31,total_liabilities,Total liabilities,714000,total_assets - total_equity,Partial first financial year: 27 Jun 2024 to 31 Mar 2025 (278 days)
+FIN-FY26-TOTAL_LIABILITIES,MOCK_SYNTHETIC,SYNTHETIC,,DOC-022,2026-12-03,2026-12-03,FY 2025-26,2025-04-01,2026-03-31,total_liabilities,Total liabilities,1040000,total_assets - total_equity,
+FIN-FY22-CASH_AND_BANK,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2021-22,2021-04-01,2022-03-31,cash_and_bank,Cash and bank,,input,Pre-incorporation year
+FIN-FY23-CASH_AND_BANK,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2022-23,2022-04-01,2023-03-31,cash_and_bank,Cash and bank,,input,Pre-incorporation year
+FIN-FY24-CASH_AND_BANK,NOT_APPLICABLE,NOT_APPLICABLE,,,2026-12-03,2026-12-03,FY 2023-24,2023-04-01,2024-03-31,cash_and_bank,Cash and bank,,input,Pre-incorporation year
+FIN-FY25-CASH_AND_BANK,MOCK_SYNTHETIC,SYNTHETIC,,DOC-021,2026-12-03,2026-12-03,FY 2024-25,2024-06-27,2025-03-31,cash_and_bank,Cash and bank,285000,input,Partial first financial year: 27 Jun 2024 to 31 Mar 2025 (278 days)
+FIN-FY26-CASH_AND_BANK,MOCK_SYNTHETIC,SYNTHETIC,,DOC-022,2026-12-03,2026-12-03,FY 2025-26,2025-04-01,2026-03-31,cash_and_bank,Cash and bank,615000,input,

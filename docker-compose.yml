@@ -1,0 +1,18 @@
+# docker compose up --build  ->  http://localhost:8000 (dashboard + API)
+# Keys come from .env (copy .env.example); without NEBIUS_API_KEY the app runs on mock models.
+services:
+  neuroroute:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: sqlite:////app/var/neuroroute.db
+    volumes:
+      - neuroroute-var:/app/var
+    restart: unless-stopped
+
+volumes:
+  neuroroute-var:

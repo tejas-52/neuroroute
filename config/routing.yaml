@@ -1,0 +1,18 @@
+# Routing policy parameters. Initial values are experimental, then tuned by benchmarking.
+tier_thresholds:        # complexity score below which a tier is chosen first
+  t1: 0.30
+  t2: 0.55              # anything higher starts at t3
+min_tier_for:
+  critical: t2          # risky questions never start on the lightest model
+  data_both: t2         # SQL + RAG synthesis needs at least the medium model
+code_role_min_complexity: 0.25   # coding tasks at or above this use the code specialist (if configured)
+verify_when:
+  severities: [critical]
+  min_complexity: 0.60
+  code_exec: true
+retrieval_top_k: 5
+final_reserve_fraction: 0.15     # budget kept back for composing the final answer
+estimates:                        # used to price a plan before running it
+  output_tokens: 350
+  context_tokens: {sql: 300, rag_per_chunk: 180, tool: 80}
+  prompt_overhead_tokens: 220

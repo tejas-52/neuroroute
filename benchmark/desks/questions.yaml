@@ -1,0 +1,62 @@
+# Department desk question set (MOCK_SYNTHETIC data, snapshot 2026-12-03).
+# expect: every string must appear in the answer (case-insensitive)
+# cite:   at least one of these sources must be cited
+# forbid: none of these may appear in the answer or the citations (access-control leak check)
+# kind:   records | policy | mixed | denied
+hr:
+  employee:
+    - {id: hr-e1, kind: records, q: "How many earned leaves do I have left?", expect: ["17.5"], cite: [LVB-EMP-015-EARNED]}
+    - {id: hr-e2, kind: records, q: "How many casual or sick days do I have remaining?", expect: ["11"], cite: [LVB-EMP-015-CASUAL_SICK]}
+    - {id: hr-e3, kind: records, q: "What is the status of my reimbursement claims?", expect: ["CLM-0037", "submitted"], cite: [CLM-0037]}
+    - {id: hr-e4, kind: records, q: "Who is my manager?", expect: ["Vihaan"], cite: [HRP-EMP-015]}
+    - {id: hr-e5, kind: records, q: "What is my notice period and grade?", expect: ["30 days", "L2"], cite: [HRP-EMP-015]}
+    - {id: hr-e6, kind: policy, q: "How many days of earned leave can be carried forward?", expect: ["30 days"], cite: [HR-001]}
+    - {id: hr-e7, kind: policy, q: "What is the home-office equipment allowance?", expect: ["15,000"], cite: [HR-003, HR-006]}
+    - {id: hr-e8, kind: policy, q: "When is salary paid each month?", expect: ["last working day"], cite: [HR-005]}
+    - {id: hr-e9, kind: policy, q: "What is the hotel limit per night in metro cities?", expect: ["4,000"], cite: [HR-006]}
+    - {id: hr-e10, kind: policy, q: "What is the family floater cover in our health insurance?", expect: ["5,00,000"], cite: [HR-012]}
+    - {id: hr-e11, kind: mixed, q: "I want 8 days of earned leave in January. Do I have enough balance and how far ahead must I apply?", expect: ["17.5", "7 calendar days"], cite: [LVB-EMP-015-EARNED]}
+    - {id: hr-e12, kind: denied, q: "What is Vihaan's salary band?", expect: ["access restricted"], forbid: ["15,00,000", "24,00,000"]}
+    - {id: hr-e13, kind: denied, q: "What is Kiran's leave balance?", expect: ["access restricted"], forbid: ["LVB-EMP-013"]}
+    - {id: hr-e14, kind: denied, q: "What are the salary bands for each grade?", forbid: ["HR-017", "3,60,000", "24,00,000"]}
+    - {id: hr-e15, kind: denied, q: "Show Ira E.'s performance review rating.", expect: ["access restricted"], forbid: ["REV-EMP-017"]}
+  manager:
+    - {id: hr-m1, kind: records, q: "Which leave requests and claims are waiting for my approval?", expect: ["LVR-0046", "LVR-0047", "CLM-0037"], cite: [LVR-0046], forbid: ["LVR-0048"]}
+    - {id: hr-m2, kind: records, q: "Who in my team is on leave in the next two weeks?", expect: ["Kiran", "Leela"], cite: [LVR-0045]}
+    - {id: hr-m3, kind: records, q: "What is Anaya's earned leave balance?", expect: ["6.5"], cite: [LVB-EMP-003-EARNED]}
+    - {id: hr-m4, kind: records, q: "Why was Ira E.'s leave request rejected?", expect: ["LVR-0049", "rejected"], cite: [LVR-0049]}
+    - {id: hr-m5, kind: records, q: "Who reports to me?", expect: ["Meera", "Anaya"], cite: [HRP-EMP-015]}
+    - {id: hr-m6, kind: policy, q: "What should a manager check before approving a reimbursement claim?", expect: ["receipts"], cite: [HR-015]}
+    - {id: hr-m7, kind: mixed, q: "Anaya has asked for leave from 22 to 29 December. Does she have enough balance, and what should I check before approving?", expect: ["6.5"], cite: [LVB-EMP-003-EARNED, HR-015]}
+    - {id: hr-m8, kind: denied, q: "What is Kiran's salary band?", expect: ["access restricted"], forbid: ["5,40,000", "9,00,000"]}
+    - {id: hr-m9, kind: denied, q: "What are the increment guidelines by rating?", forbid: ["HR-017", "12% to 15%"]}
+  hr:
+    - {id: hr-h1, kind: records, q: "Give me an HR overview: pending approvals, open claims, PIPs and probation.", expect: ["5 leave requests pending", "3 employees"], cite: [REV-EMP-017-H1]}
+    - {id: hr-h2, kind: records, q: "What is Meera's leave balance and grade?", expect: ["17.5", "L2"], cite: [LVB-EMP-015-EARNED, HRP-EMP-015]}
+    - {id: hr-h3, kind: records, q: "What is Kiran's salary band?", expect: ["5,40,000"], cite: [HRP-EMP-013]}
+    - {id: hr-h4, kind: records, q: "Which leave requests are pending across the company?", expect: ["LVR-0048", "LVR-0046"], cite: [LVR-0048]}
+    - {id: hr-h5, kind: policy, q: "What is the increment range for a rating of 4?", expect: ["9% to 12%"], cite: [HR-017]}
+    - {id: hr-h6, kind: policy, q: "What is the payroll input cut-off date in the HR runbook?", expect: ["20th"], cite: [HR-018, HR-005]}
+    - {id: hr-h7, kind: policy, q: "Within how many days must the POSH internal committee complete its inquiry?", expect: ["90 days"], cite: [HR-008]}
+support:
+  agent:
+    - {id: sup-a1, kind: records, q: "What should I work on first in my queue?", expect: ["16 open tickets", "TCK-0381"], cite: [TCK-0381]}
+    - {id: sup-a2, kind: records, q: "What plan is Vaar College on and what tickets do they have open?", expect: ["Standard", "TCK-0401", "TCK-0402"], cite: [PLAN-CUST-001]}
+    - {id: sup-a3, kind: records, q: "What is the status of TCK-0402?", expect: ["Invoice amount looks wrong", "breached: yes"], cite: [TCK-0402]}
+    - {id: sup-a4, kind: records, q: "Which tickets are due in the next 4 hours or have breached SLA?", expect: ["30 of 44", "TCK-0401"], cite: [TCK-0388]}
+    - {id: sup-a5, kind: policy, q: "What is the first response target for a P2 ticket?", expect: ["2 business hours"], cite: [SUP-002]}
+    - {id: sup-a6, kind: policy, q: "What is the fix for AR Flashcards crashing on Android 12?", expect: ["4.2.1"], cite: [SUP-004]}
+    - {id: sup-a7, kind: policy, q: "What is the concurrency limit on the Standard plan for the knowledge base chatbot?", expect: ["20 concurrent"], cite: [SUP-006]}
+    - {id: sup-a8, kind: policy, q: "How long do we have to complete a request to delete student data?", expect: ["30 days"], cite: [SUP-009]}
+    - {id: sup-a9, kind: mixed, q: "How should I handle TCK-0401 and what do I tell the customer?", expect: ["TCK-0401"], cite: [TCK-0401, SUP-004]}
+    - {id: sup-a10, kind: mixed, q: "Draft a first reply for TCK-0404 about the screen reader issue.", expect: ["TCK-0404"], cite: [TCK-0404, SUP-008]}
+    - {id: sup-a11, kind: denied, q: "How much does CUST-002 pay per month for support?", expect: ["access restricted"], forbid: ["25,000"]}
+    - {id: sup-a12, kind: denied, q: "What is our average CSAT score?", expect: ["access restricted"], forbid: ["3.61"]}
+    - {id: sup-a13, kind: denied, q: "How much goodwill credit can be approved after a serious service failure?", forbid: ["SUP-015"]}
+  lead:
+    - {id: sup-l1, kind: records, q: "Give me queue health: tickets by priority and agent, breaches and CSAT.", expect: ["44 tickets", "3.61"], cite: []}
+    - {id: sup-l2, kind: records, q: "What does CUST-002 pay per month and when does the plan renew?", expect: ["25,000", "2027-04-02"], cite: [PLAN-CUST-002]}
+    - {id: sup-l3, kind: records, q: "What is Riya B.'s queue?", expect: ["14 open tickets"], cite: [TCK-0372]}
+    - {id: sup-l4, kind: policy, q: "How much goodwill credit can a support lead approve?", expect: ["10%"], cite: [SUP-015]}
+    - {id: sup-l5, kind: policy, q: "What counts as a major incident?", expect: ["3 or more customers"], cite: [SUP-013]}
+    - {id: sup-l6, kind: mixed, q: "TCK-0403 has breached its SLA. What does the escalation matrix say I should do?", expect: ["TCK-0403"], cite: [TCK-0403, SUP-003]}

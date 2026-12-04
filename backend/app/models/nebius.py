@@ -1,0 +1,120 @@
+"""OpenAI-compatible chat adapter (Nebius Token Factory by default).
+
+Works with any endpoint that speaks `/v1/chat/completions`: change NEBIUS_BASE_URL.
+"""
+from __future__ import annotations
+
+import asyncio
+import time
+from typing import Any
+
+import httpx
+
+from app.config import ModelSpec
+from app.models.base import (
+    GenRequest,
+    GenResult,
+    ModelError,
+    ModelProvider,
+    ModelRateLimited,
+    ModelResponseError,
+    ModelTimeout,
+    clean_model_text,
+    estimate_tokens,
+)
+
+
+class OpenAICompatibleProvider(ModelProvider):
+    provider_name = "nebius"
+
+    def __init__(
+        self,
+        spec: ModelSpec,
+        *,
+        base_url: str,
+        api_key: str,
+        client: httpx.AsyncClient | None = None,
+        max_retries: int = 2,
+        backoff_s: float = 0.5,
+    ) -> None:
+        super().__init__(spec)
+        if not spec.model_id:
+            raise ValueError(f"model id for role {spec.role!r} is not configured")
+        self.base_url = base_url.rstrip("/")
+        self._headers = {"Authorization": f"Bearer {api_key}"}
+        self._client = client or httpx.AsyncClient()
+        self._owns_client = client is None
+        self.max_retries = max_retries
+        self.backoff_s = backoff_s
+
+    async def aclose(self) -> None:
+        if self._owns_client:
+            await self._client.aclose()
+
+    async def _post(self, body: dict[str, Any]) -> dict[str, Any]:
+        attempt = 0
+        while True:
+            try:
+                r = await self._client.post(
+                    f"{self.base_url}/chat/completions",
+                    json=body,
+                    headers=self._headers,
+                    timeout=self.spec.timeout_s,
+                )
+                if r.status_code == 429:
+                    raise ModelRateLimited("rate limited (429)")
+                if r.status_code >= 500:
+                    raise ModelTimeout(f"server error {r.status_code}")
+                if r.status_code >= 400:
+                    raise ModelResponseError(f"HTTP {r.status_code}: {r.text[:300]}")
+                return r.json()
+            except httpx.TimeoutException as e:
+                err: ModelError = ModelTimeout(f"timed out after {self.spec.timeout_s}s")
+                err.__cause__ = e
+            except httpx.TransportError as e:
+                err = ModelTimeout(f"connection error: {e.__class__.__name__}")
+            except ValueError as e:  # invalid JSON body
+                raise ModelResponseError("response was not valid JSON") from e
+            except ModelError as e:
+                err = e
+            if not err.retryable or attempt >= self.max_retries:
+                raise err
+            attempt += 1
+            await asyncio.sleep(self.backoff_s * 2 ** (attempt - 1))
+
+    async def generate(self, request: GenRequest) -> GenResult:
+        body = {
+            "model": self.spec.model_id,
+            "messages": [m.model_dump() for m in request.messages],
+            "max_tokens": request.max_tokens or self.spec.max_output_tokens,
+            "temperature": request.temperature,
+        }
+        t0 = time.perf_counter()
+        data = await self._post(body)
+        latency_ms = (time.perf_counter() - t0) * 1000
+        try:
+            choice = data["choices"][0]
+            raw = choice["message"].get("content") or ""
+        except (KeyError, IndexError, TypeError, AttributeError) as e:
+            raise ModelResponseError("response has no choices[0].message") from e
+        text, conf = clean_model_text(raw)
+        if not text:
+            raise ModelResponseError("model returned an empty answer")
+        usage = data.get("usage") or {}
+        estimated = not usage
+        in_tok = int(usage.get("prompt_tokens") or estimate_tokens(request.prompt_text()))
+        out_tok = int(usage.get("completion_tokens") or estimate_tokens(raw))
+        return GenResult(
+            text=text,
+            role=self.role,
+            tier=self.tier,
+            provider="nebius",
+            model_id=self.spec.model_id or "",
+            input_tokens=in_tok,
+            output_tokens=out_tok,
+            usage_estimated=estimated,
+            latency_ms=latency_ms,
+            cost_usd=self.spec.cost_usd(in_tok, out_tok),
+            finish_reason=choice.get("finish_reason"),
+            self_confidence=conf,
+        )

@@ -1,0 +1,44 @@
+{
+ "as_of": "2026-12-03",
+ "fiscal_year": "FY 2026-27",
+ "personas": [
+  {
+   "employee_id": "EMP-015",
+   "role": "employee",
+   "label": "Employee",
+   "blurb": "Full-stack developer in Engineering",
+   "name": "Meera R.",
+   "dept_id": "DEPT-ENG"
+  },
+  {
+   "employee_id": "EMP-002",
+   "role": "manager",
+   "label": "Manager",
+   "blurb": "Acting head of Engineering & Product",
+   "name": "Vihaan E.",
+   "dept_id": "DEPT-ENG"
+  },
+  {
+   "employee_id": "EMP-012",
+   "role": "hr",
+   "label": "HR admin",
+   "blurb": "Runs HR in Administration, HR & Finance",
+   "name": "Tara S.",
+   "dept_id": "DEPT-ADM"
+  }
+ ],
+ "counts": {
+  "documents": 20,
+  "profiles": 20,
+  "leave_balances": 54,
+  "leave_requests": 50,
+  "claims": 39,
+  "reviews": 18
+ },
+ "access_levels": {
+  "all": "every employee",
+  "managers": "managers and HR",
+  "hr": "HR only"
+ },
+ "data_status": "MOCK_SYNTHETIC"
+}

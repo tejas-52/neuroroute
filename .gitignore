@@ -1,0 +1,9 @@
+.env
+var/
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+frontend/dist/
+benchmark/results/*/rows.jsonl
+.pytest_cache/
