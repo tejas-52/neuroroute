@@ -195,3 +195,9 @@ select.nr-input option { background: var(--color-panel); }
 .recharts-tooltip-label { color: var(--color-ink) !important; margin-bottom: 2px !important; }
 .recharts-tooltip-item { color: var(--color-ink2) !important; }
 .recharts-cartesian-axis-tick-value { font-variant-numeric: tabular-nums; }
+
+/* SpectoV Workplace: "typing" dots while the assistant works (static dots for reduced motion) */
+.wp-dots > span { width: 5px; height: 5px; border-radius: 9999px; background: var(--color-ink3); animation: wp-dot 1s ease-in-out infinite; }
+.wp-dots > span:nth-child(2) { animation-delay: 0.15s; } .wp-dots > span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes wp-dot { 0%, 60%, 100% { opacity: 0.35; transform: none; } 30% { opacity: 1; transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .wp-dots > span { animation: none; } }

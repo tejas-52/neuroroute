@@ -104,9 +104,9 @@ function Summary({ item }: { item: Item }) {
 // ---------------------------------------------------------------- what this is, and where to start
 function Welcome() {
   const cards: { href: string; icon: IconName; title: string; text: string }[] = [
-    { href: "#hr", icon: "users", title: "HR assistant", text: "“How many leave days do I have left?” Answers from your own records and the company policies." },
-    { href: "#support", icon: "headset", title: "Support assistant", text: "“Which tickets are about to miss their deadline?” For a support agent or team lead." },
+    { href: "#home", icon: "external", title: "SpectoV Workplace", text: "The HR and support assistant NeuroRoute runs. Ask there, then find the question in Executions." },
     { href: "#playground", icon: "ask", title: "Ask anything", text: "Any question, with the full execution graph, cost and confidence for each step." },
+    { href: "#executions", icon: "list", title: "Executions", text: "Every question this server answered, including Workplace ones, with how it was routed." },
   ];
   return (
     <section aria-labelledby="welcome-h" className="rounded-md border border-line bg-panel">

@@ -4,7 +4,6 @@ import { Icon, Logo, type IconName } from "./components/icons";
 import { Badge, useLoad } from "./components/ui";
 import { useThemeMode } from "./components/themeMode";
 import Benchmark from "./pages/Benchmark";
-import Desk from "./pages/Desk";
 import Executions from "./pages/Executions";
 import HowItWorks from "./pages/HowItWorks";
 import Overview from "./pages/Overview";
@@ -12,24 +11,20 @@ import Playground from "./pages/Playground";
 import Rag from "./pages/Rag";
 import Routing from "./pages/Routing";
 
-const PeopleDesk = () => <Desk desk="hr" />;
-const SupportDesk = () => <Desk desk="support" />;
 
 type Page = { label: string; title: string; sub: string; icon: IconName; group?: string; el: () => React.JSX.Element };
 // Page keys stay the same as before so existing links (#overview, #rag, ...) keep working; #cost and #performance open Benchmark.
 const PAGES: Record<string, Page> = {
   how: { label: "Start here", icon: "start", title: "How NeuroRoute works", sub: "NeuroRoute answers each question with the cheapest AI model that can get it right, checks the answer, and only calls a bigger model when the check fails.", el: HowItWorks },
   playground: { label: "Ask anything", icon: "ask", group: "Try it", title: "Ask anything", sub: "Send a question and watch, step by step, how NeuroRoute routed it, what it cost and how sure it is.", el: Playground },
-  hr: { label: "HR assistant", icon: "users", group: "Try it", title: "People Desk · HR assistant", sub: "Leave, claims, payroll and policies. Pick who you are first: each person only sees the data they are allowed to.", el: PeopleDesk },
-  support: { label: "Support assistant", icon: "headset", group: "Try it", title: "Support Desk · customer support assistant", sub: "Tickets, SLA deadlines, customer plans and troubleshooting, as an agent or a team lead.", el: SupportDesk },
   overview: { label: "Overview", icon: "overview", group: "Operate", title: "Overview", sub: "Traffic on this server: volume, success, latency, cost, tokens, model mix and escalations.", el: Overview },
   executions: { label: "Executions", icon: "list", group: "Operate", title: "Executions", sub: "Every question sent to this server, with the full record of how it was answered.", el: Executions },
   routing: { label: "Models & routing", icon: "layers", group: "Operate", title: "Models & routing", sub: "Which models are available, which ones NeuroRoute picks, why, and how they perform.", el: Routing },
   benchmark: { label: "Benchmark", icon: "chart", group: "Evaluate", title: "Benchmark · fixed vs adaptive", sub: "NeuroRoute against a fixed pipeline that always uses the largest model, on held-out test questions.", el: Benchmark },
   rag: { label: "Documents", icon: "doc", group: "Evaluate", title: "Document search", sub: "When NeuroRoute looks things up in company documents, how well it finds them, and which ones it cites.", el: Rag },
 };
-const ALIAS: Record<string, string> = { cost: "benchmark", performance: "benchmark" };
-const NAV = ["how", "playground", "hr", "support", "overview", "executions", "routing", "benchmark", "rag"];
+const ALIAS: Record<string, string> = { cost: "benchmark", performance: "benchmark", engine: "how" };
+const NAV = ["how", "playground", "overview", "executions", "routing", "benchmark", "rag"];
 
 const fromHash = (): string => {
   const raw = window.location.hash.slice(1).split(/[/?]/)[0];
@@ -77,7 +72,7 @@ export default function App() {
           <Logo size={22} />
           <span>
             <span className="block text-[13px] font-semibold tracking-tight text-ink">NeuroRoute</span>
-            <span className="block text-[11px] leading-tight text-ink2">Adaptive inference routing</span>
+            <span className="block text-[11px] leading-tight text-ink2">Engine console</span>
           </span>
         </a>
         <nav className="mt-3 space-y-px lg:mt-1">
@@ -96,6 +91,10 @@ export default function App() {
             );
           })}
         </nav>
+        <a href="#home" className="mt-6 flex items-center gap-2.5 rounded-md border border-line bg-sunken px-2.5 py-2 text-[12px] text-ink2 transition-colors hover:border-line-hover hover:text-ink">
+          <Icon name="external" size={14} className="shrink-0 text-s1" />
+          <span><span className="block font-medium text-ink">SpectoV Workplace</span><span className="block text-[11px] leading-tight">The company assistant this engine runs</span></span>
+        </a>
         {c && (
           <div className="mt-8 space-y-2 rounded-md border border-line bg-sunken p-2.5 text-[11px] text-ink2 lg:mt-auto">
             <div className="flex items-center gap-2">
