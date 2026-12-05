@@ -25,6 +25,7 @@ const PAGES: Record<string, React.LazyExoticComponent<() => React.JSX.Element | 
   reports: lazy(() => import("./pages/Reports")),
   forecast: lazy(() => import("./pages/Forecast")),
   neuroroute: lazy(() => import("./pages/NeuroRoute")),
+  showcase: lazy(() => import("./pages/Showcase")),
   ai: lazy(() => import("./pages/AiIntelligence")),
   settings: lazy(() => import("./pages/Settings")),
   profile: lazy(() => import("./pages/Profile")),
@@ -32,10 +33,10 @@ const PAGES: Record<string, React.LazyExoticComponent<() => React.JSX.Element | 
 const ICONS: Record<string, IconName> = {
   dashboard: "home", assistant: "ask", employees: "users", expertise: "search", forecast: "up", recruitment: "briefcase", onboarding: "userplus", attendance: "clock", leave: "calendar",
   payroll: "wallet", performance: "target", learning: "book", documents: "doc", announcements: "megaphone", reports: "chart",
-  neuroroute: "layers", ai: "sparkle", settings: "settings",
+  neuroroute: "layers", showcase: "play", ai: "sparkle", settings: "settings",
 };
 const GROUPS: Record<string, string> = { dashboard: "", assistant: "", employees: "People", expertise: "People", forecast: "Insights", recruitment: "People", onboarding: "People", attendance: "Time", leave: "Time",
-  payroll: "Pay", performance: "Growth", learning: "Growth", documents: "Company", announcements: "Company", reports: "Insights", neuroroute: "Insights", ai: "Insights", settings: "Admin" };
+  payroll: "Pay", performance: "Growth", learning: "Growth", documents: "Company", announcements: "Company", reports: "Insights", neuroroute: "Insights", showcase: "Insights", ai: "Insights", settings: "Admin" };
 
 export default function HrApp() {
   const [me, setMe] = useState<Me | null>(null);
@@ -66,6 +67,9 @@ function Shell({ me, onSignOut, onMe }: { me: Me; onSignOut: () => void; onMe: (
   const navLabel = me.nav.find((n) => n.key === section)?.label ?? (section === "profile" ? "My profile" : "Dashboard");
   useEffect(() => { document.title = `${navLabel} · SpectoV HR system`; setMenu(false); window.scrollTo(0, 0); }, [section, navLabel]);
   useEffect(() => { if (route.section !== section && route.section !== "dashboard" && route.section) toast("That page isn't available for your role.", "info"); }, [route.section, section]);
+
+  // The showcase is a full-screen presentation page: no sidebar or top bar, it has its own.
+  if (section === "showcase") return <div className="nr-page"><Suspense fallback={<Loading />}><Page /></Suspense></div>;
 
   const signOut = async () => { try { await http.post(`${V1}/auth/logout`); } catch { /* already signed out */ } onSignOut(); go("/dashboard"); };
   let lastGroup = "";

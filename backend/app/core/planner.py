@@ -87,6 +87,10 @@ class Planner:
     def est_cost(self, role: str, inp: int, out: int) -> float:
         return self.specs[role].cost_usd(inp, out)
 
+    def est_ms(self, role: str | None) -> float:
+        """Typical time for one call to this role (routing.yaml estimates.latency_ms; 0 when unknown)."""
+        return float((self.cfg.get("estimates", {}).get("latency_ms") or {}).get(role or "", 0.0))
+
     # ---- policies -----------------------------------------------------------
     def choose_role(self, cls: Classification, cx: ComplexityResult, reasons: list[str]) -> str:
         th = self.cfg["tier_thresholds"]
@@ -150,14 +154,22 @@ class Planner:
         def plan_cost(r: str, verify: bool) -> float:
             return self.est_cost(r, inp, out) + (self.est_cost("verifier", v_in, v_out) if verify else 0.0)
 
-        while not budget.can_afford(plan_cost(role, want_verify), inp + out + (v_in + v_out) * want_verify)[0]:
+        def plan_ms(r: str, verify: bool) -> float:
+            return self.est_ms(r) + (self.est_ms("verifier") if verify else 0.0)
+
+        while True:
+            ok, why = budget.can_afford(plan_cost(role, want_verify), inp + out + (v_in + v_out) * want_verify,
+                                        est_ms=plan_ms(role, want_verify))
+            if ok:
+                break
+            kind = "time budget" if why.startswith("time") else "budget"
             if want_verify:
                 want_verify = False
-                reasons.append("verification dropped to stay within budget")
+                reasons.append(f"verification dropped to stay within {kind}")
                 continue
             lower = TIER_ROLE.get(ROLE_TIER.get(role, 2) - 1)
             if lower and lower in self.available:
-                reasons.append(f"budget too small for {role} → downgraded to {lower}")
+                reasons.append(f"{kind} too small for {role} → downgraded to {lower}")
                 role = lower
                 continue
             reasons.append("budget is tighter than the cheapest plan; running it anyway with the final reserve")

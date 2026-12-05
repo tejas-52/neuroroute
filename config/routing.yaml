@@ -16,3 +16,7 @@ estimates:                        # used to price a plan before running it
   output_tokens: 350
   context_tokens: {sql: 300, rag_per_chunk: 180, tool: 80}
   prompt_overhead_tokens: 220
+  # typical time per model call, used only when a request sets a time cap (budget.max_ms): the planner drops
+  # the second check or picks a smaller model when the plan would not fit. Planning estimates, close to the
+  # simulator's per-call times; replace with measured medians after a real run (make real).
+  latency_ms: {t1: 450, code: 1100, t2: 1100, t3: 2300, verifier: 900}
