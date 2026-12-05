@@ -78,7 +78,7 @@ function Shell({ me, onSignOut, onMe }: { me: Me; onSignOut: () => void; onMe: (
         <a href="#/dashboard" className="hidden h-14 shrink-0 items-center gap-2.5 px-2 lg:flex">
           <BrandMark />
           <span className="min-w-0">
-            <span className="block truncate text-[13px] font-semibold tracking-tight text-ink">SpectoV HR system</span>
+            <span className="block truncate text-[14px] font-semibold tracking-[-0.02em] text-ink">SpectoV HR system</span>
             <span className="block truncate text-[11px] leading-tight text-ink2">{me.organization.name}</span>
           </span>
         </a>
@@ -92,7 +92,7 @@ function Shell({ me, onSignOut, onMe }: { me: Me; onSignOut: () => void; onMe: (
               <div key={n.key}>
                 {head && <div className="mb-1 mt-4 px-2 text-[10px] font-medium uppercase tracking-[0.1em] text-ink3">{head}</div>}
                 <a href={`#/${n.key}`} aria-current={active ? "page" : undefined}
-                  className={`group flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] transition-colors ${active ? "bg-s1/10 font-medium text-s1-ink" : "text-ink2 hover:bg-raised hover:text-ink"}`}>
+                  className={`group flex h-8 items-center gap-2.5 rounded-md px-2 text-[13.5px] transition-colors ${active ? "bg-s1/10 font-medium text-s1-ink" : "text-ink2 hover:bg-raised hover:text-ink"}`}>
                   <Icon name={ICONS[n.key] ?? "dot"} size={15} className={active ? "text-s1" : "text-ink3 group-hover:text-ink2"} />
                   {n.label}
                 </a>

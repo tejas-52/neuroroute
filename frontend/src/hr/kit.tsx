@@ -84,10 +84,10 @@ export function PageHeader({ title, sub, actions, sample }: { title: ReactNode; 
     <div className="mb-4 flex flex-wrap items-start gap-3">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-lg font-semibold tracking-tight text-ink">{title}</h1>
+          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.025em] text-ink">{title}</h1>
           {sample && <SampleBadge />}
         </div>
-        {sub && <p className="mt-0.5 max-w-3xl text-[13px] text-ink2">{sub}</p>}
+        {sub && <p className="mt-1 max-w-3xl text-[14px] leading-relaxed text-ink2">{sub}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -117,8 +117,8 @@ export function Panel({ title, sub, right, children, pad = true, className = "" 
       {(title || right) && (
         <header className="flex flex-wrap items-center gap-2 border-b border-line2 px-4 py-3">
           <div className="min-w-0 flex-1">
-            {title && <h2 className="text-[13px] font-semibold text-ink">{title}</h2>}
-            {sub && <p className="mt-0.5 text-xs text-ink2">{sub}</p>}
+            {title && <h2 className="text-[14.5px] font-semibold tracking-[-0.01em] text-ink">{title}</h2>}
+            {sub && <p className="mt-0.5 text-[12.5px] text-ink2">{sub}</p>}
           </div>
           {right}
         </header>
@@ -131,9 +131,9 @@ export function Panel({ title, sub, right, children, pad = true, className = "" 
 export function Kpi({ label, value, hint, tone, icon, href }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "good" | "warn" | "crit"; icon?: IconName; href?: string }) {
   const body = (
     <>
-      <div className="flex items-center gap-2 text-xs text-ink2">{icon && <Icon name={icon} size={13} className="text-ink3" />}{label}</div>
-      <div className={`num mt-1.5 text-xl font-semibold tracking-tight ${tone === "good" ? "text-good" : tone === "warn" ? "text-warn" : tone === "crit" ? "text-crit" : "text-ink"}`}>{value}</div>
-      {hint && <div className="mt-0.5 truncate text-[11px] text-ink2">{hint}</div>}
+      <div className="flex items-center gap-2 text-[12.5px] font-medium text-ink2">{icon && <Icon name={icon} size={13} className="text-ink3" />}{label}</div>
+      <div className={`num mt-1.5 text-[26px] font-semibold leading-none tracking-[-0.03em] ${tone === "good" ? "text-good" : tone === "warn" ? "text-warn" : tone === "crit" ? "text-crit" : "text-ink"}`}>{value}</div>
+      {hint && <div className="mt-1.5 truncate text-[12px] text-ink2">{hint}</div>}
     </>
   );
   const cls = "block min-w-0 rounded-lg border border-line bg-panel px-4 py-3";
@@ -243,7 +243,7 @@ export function Modal({ open, onClose, title, sub, children, footer, wide }: { o
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:items-center" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={ref} role="dialog" aria-modal="true" className={`nr-rise w-full ${wide ? "max-w-3xl" : "max-w-lg"} rounded-lg border border-line bg-panel shadow-[var(--nr-shadow-lg)]`}>
         <header className="flex items-start gap-3 border-b border-line2 px-5 py-3.5">
-          <div className="min-w-0 flex-1"><h2 className="text-[15px] font-semibold text-ink">{title}</h2>{sub && <p className="mt-0.5 text-xs text-ink2">{sub}</p>}</div>
+          <div className="min-w-0 flex-1"><h2 className="text-[15px] font-semibold text-ink">{title}</h2>{sub && <p className="mt-0.5 text-[12.5px] text-ink2">{sub}</p>}</div>
           <button aria-label="Close" onClick={onClose} className="rounded p-1 text-ink2 hover:bg-raised hover:text-ink"><Icon name="x" /></button>
         </header>
         <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>

@@ -240,8 +240,8 @@ function Savings({ o }: { o: Overview }) {
 function Tile({ label, value, hint, tone, muted }: { label: string; value: string; hint?: ReactNode; tone?: "good"; muted?: boolean }) {
   return (
     <div className="min-w-0 rounded-lg border border-line bg-panel px-4 py-3">
-      <div className="truncate text-xs text-ink2">{label}</div>
-      <div className={`num mt-1.5 text-xl font-semibold tracking-tight ${tone === "good" ? "text-good" : muted ? "text-ink2" : "text-ink"}`}><CountText text={value} /></div>
+      <div className="truncate text-[12.5px] font-medium text-ink2">{label}</div>
+      <div className={`num mt-1.5 text-[26px] font-semibold leading-none tracking-[-0.03em] ${tone === "good" ? "text-good" : muted ? "text-ink2" : "text-ink"}`}><CountText text={value} /></div>
       {hint && <div className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-ink2" title={typeof hint === "string" ? hint : undefined}>{hint}</div>}
     </div>
   );

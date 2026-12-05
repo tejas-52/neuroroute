@@ -47,8 +47,8 @@
   --color-r-code: #5FA89E;
   --color-r-none: #4B5563;
   --color-fixed: #6B7685;
-  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Geist Variable", "Geist", "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono Variable", "Geist Mono", "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --text-2xs: 11px;
   --text-2xs--line-height: 16px;
 }
@@ -118,10 +118,12 @@
 
 body {
   background: var(--color-page); color: var(--color-ink);
-  font-family: var(--font-sans); font-size: 13px; line-height: 1.45;
-  font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  font-family: var(--font-sans); font-size: 13.5px; line-height: 1.5; letter-spacing: -0.003em;
+  font-feature-settings: "ss01", "ss03"; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
 }
 .num, td, .tabular { font-variant-numeric: tabular-nums; }
+/* headings: tighter tracking as size grows, balanced line breaks */
+h1, h2, h3 { letter-spacing: -0.015em; text-wrap: balance; }
 .mono { font-family: var(--font-mono); font-size: 0.92em; letter-spacing: -0.01em; }
 ::selection { background: var(--nr-select); }
 
