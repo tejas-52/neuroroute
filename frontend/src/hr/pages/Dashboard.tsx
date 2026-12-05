@@ -69,7 +69,7 @@ export default function Dashboard() {
             <Panel title="Headcount over 12 months" sub="Month-end headcount with joiners and leavers" className="xl:col-span-2">
               <GroupedBars data={d.workforce.trend.map((t) => ({ name: t.month, Joiners: t.joiners, Leavers: t.leavers }))}
                 series={[{ key: "Joiners", label: "Joiners", color: GOOD }, { key: "Leavers", label: "Leavers", color: WARN }]} height={200} />
-              <div className="mt-2"><SeriesLine data={d.workforce.trend} dataKey="headcount" color={ACCENT} label="Headcount" height={120} /></div>
+              <div className="mt-2"><SeriesLine data={d.workforce.trend} dataKey="headcount" color={ACCENT} label="Headcount" height={120} xKey="month" /></div>
             </Panel>
             <Panel title="By department"><HBars data={d.workforce.by_department.map((x, i) => ({ ...x, color: SERIES[i % SERIES.length] }))} labelWidth={150} /></Panel>
           </div>
@@ -92,7 +92,7 @@ export default function Dashboard() {
       <div className="grid gap-4 xl:grid-cols-3">
         {d.attendance && d.attendance.trend.length > 0 && (
           <Panel title={d.team && !d.workforce ? "Team attendance, last 14 working days" : "Attendance rate, last 14 working days"} className="xl:col-span-2">
-            <SeriesLine data={d.attendance.trend} dataKey="rate" color={GOOD} label="Attendance %" fmt={(v) => `${v}%`} height={180} />
+            <SeriesLine data={d.attendance.trend} xKey="date" dataKey="rate" color={GOOD} label="Attendance %" fmt={(v) => `${v}%`} height={180} />
           </Panel>
         )}
         {d.leave && (

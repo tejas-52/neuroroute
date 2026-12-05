@@ -67,14 +67,14 @@ export function StackedShare({ data, series, height, labelWidth = 130 }: { data:
 }
 
 /** One measure over request order. One axis only. */
-export function SeriesLine({ data, dataKey, color, fmt = (v: number) => String(v), label, height = 180 }: { data: Record<string, unknown>[]; dataKey: string; color: string; fmt?: (v: number) => string; label: string; height?: number }) {
+export function SeriesLine({ data, dataKey, color, fmt = (v: number) => String(v), label, height = 180, xKey = "i" }: { data: Record<string, unknown>[]; dataKey: string; color: string; fmt?: (v: number) => string; label: string; height?: number; xKey?: string }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={data.map((d, i) => ({ ...d, i: i + 1 }))} margin={{ left: -8, right: 8, top: 6 }}>
         <CartesianGrid vertical={false} stroke={GRID} />
-        <XAxis dataKey="i" {...axis} minTickGap={24} />
+        <XAxis dataKey={xKey} {...axis} minTickGap={24} />
         <YAxis {...axis} tickFormatter={fmt} width={52} />
-        <Tooltip formatter={(v) => [fmt(Number(v)), label]} labelFormatter={(l) => `Request ${l}`} />
+        <Tooltip formatter={(v) => [fmt(Number(v)), label]} labelFormatter={(l) => (xKey === "i" ? `Request ${l}` : String(l))} />
         <Line type="linear" dataKey={dataKey} stroke={color} strokeWidth={1.5} dot={false} activeDot={{ r: 3 }} {...anim} connectNulls />
       </LineChart>
     </ResponsiveContainer>
