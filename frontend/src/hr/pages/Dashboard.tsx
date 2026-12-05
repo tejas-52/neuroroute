@@ -175,7 +175,7 @@ function MyDay({ me, onChange }: { me: NonNullable<Dash["me"]>; onChange: () => 
       </a>
       <a href={me.last_payslip ? `#/payroll/payslip/${me.last_payslip.id}` : "#/payroll"} className="rounded-lg border border-line bg-panel px-4 py-3 hover:border-line-hover">
         <div className="flex items-center gap-2 text-xs text-ink2"><Icon name="wallet" size={13} className="text-ink3" />Latest payslip</div>
-        {me.last_payslip ? <><div className="num mt-1.5 text-xl font-semibold text-ink">{inr(me.last_payslip.net_pay)}</div><div className="text-[11px] text-ink2">Net pay · {me.last_payslip.period}</div></> : <div className="mt-1.5 text-[13px] text-ink2">No payslip released yet.</div>}
+        {me.last_payslip ? <><div className="num mt-1.5 text-[26px] font-semibold leading-none tracking-[-0.03em] text-ink">{inr(me.last_payslip.net_pay)}</div><div className="text-[11px] text-ink2">Net pay · {me.last_payslip.period}</div></> : <div className="mt-1.5 text-[13px] text-ink2">No payslip released yet.</div>}
       </a>
       <div className="rounded-lg border border-line bg-panel px-4 py-3">
         <div className="flex items-center gap-2 text-xs text-ink2"><Icon name="flag" size={13} className="text-ink3" />To do</div>
