@@ -37,6 +37,8 @@ class EscalationEngine:
         est_next_tokens: int,
         est_verify_usd: float,
         est_verify_tokens: int,
+        est_next_ms: float = 0.0,
+        est_verify_ms: float = 0.0,
     ) -> EscalationDecision:
         if confidence >= self.high:
             return EscalationDecision(action="accept", reason=f"confidence {confidence:.2f} ≥ {self.high:.2f}")
@@ -54,7 +56,7 @@ class EscalationEngine:
                     if escalations_done >= self.max_escalations else f"{next_role} already used"
                 )
                 return EscalationDecision(action="stop", reason=f"confidence {confidence:.2f} < {self.low:.2f}, but {why}")
-            ok, why = budget.can_afford(est_next_usd, est_next_tokens)
+            ok, why = budget.can_afford(est_next_usd, est_next_tokens, est_ms=est_next_ms)
             if not ok:
                 budget.mark_exhausted(why)
                 return EscalationDecision(action="stop", reason=f"would escalate to {next_role}, but {why}")
@@ -65,7 +67,7 @@ class EscalationEngine:
 
         # middle band: validate once if useful and affordable
         if not verified and verifier_available:
-            ok, why = budget.can_afford(est_verify_usd, est_verify_tokens)
+            ok, why = budget.can_afford(est_verify_usd, est_verify_tokens, est_ms=est_verify_ms)
             if ok:
                 return EscalationDecision(
                     action="verify",

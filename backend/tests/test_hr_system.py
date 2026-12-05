@@ -476,3 +476,38 @@ def test_showcase_runs_replays_and_reroutes_under_budget(hr):
     other = hr.login("admin", "northwind")
     assert other.get(f"/api/v1/ai/showcase/requests/{rid}").status_code == 404
     assert other.get("/api/v1/ai/showcase/requests").json()["total"] == 0
+
+
+def test_showcase_time_cap_leaderboard_heatmap_and_evidence(hr, tmp_path):
+    hr.login("admin")
+    q = "Compare the maternity and paternity leave policies and explain which rules apply if a child is adopted, step by step."
+    free = hr.post("/api/v1/ai/showcase/run", json={"question": q}).json()["adaptive"]["row"]
+    fast = hr.post("/api/v1/ai/showcase/run", json={"question": q, "max_ms": 800}).json()["adaptive"]
+    row = fast["row"]
+    assert row["budget_ms"] == 800 and fast["trace"]["budget"]["max_ms"] == 800
+    # a tight time cap plans a quicker route: no second check and the smallest model
+    assert row["first_role"] == "t1" and not any(s["check"] for s in row["steps"])
+    assert any("time budget" in x for x in row["reasons"]) or free["first_role"] == "t1"
+    assert hr.post("/api/v1/ai/showcase/run", json={"question": q, "max_ms": 50}).status_code == 422
+    o = hr.get("/api/v1/ai/showcase/overview").json()
+    lb = {x["role"]: x for x in o["leaderboard"]}
+    assert lb and abs(sum(x["cost_share"] or 0 for x in o["leaderboard"]) - 1) < 0.01
+    assert sum(x["final_answers"] for x in o["leaderboard"]) == o["totals"]["requests"]
+    h = {x["feature"]: x for x in o["heatmap"]}["showcase"]
+    assert h["total"] == h["simple"] + h["moderate"] + h["complex"] and h["avg_complexity"] is not None
+    assert [x["label"] for x in o["judge_script"]] == ["Easy", "Medium", "Hard"]
+    assert hr.login("employee").get("/api/v1/ai/showcase/evidence").status_code == 403
+
+    from app.hrms.api.showcase import evidence_from
+    import json
+    def put(name, data):
+        (tmp_path / name).mkdir(); (tmp_path / name / "summary.json").write_text(json.dumps(data))
+    gen = {"meta": {"run_id": "", "simulated": True, "n_items": 10}, "summary": {"fixed": {"avg_cost_usd": 2}, "adaptive": {"avg_cost_usd": 1}},
+           "comparison": {"cost_change_pct": -50}, "paired_bootstrap": {"task_success_diff": [0, -0.1, 0.1]}}
+    assert evidence_from(tmp_path)["general"] is None
+    put("20261204-081348-mock", {**gen, "meta": {**gen["meta"], "run_id": "20261204-081348-mock"}})
+    e = evidence_from(tmp_path)
+    assert e["real"] is False and e["general"]["simulated"] is True and "make real" in e["how_to_get_real"]
+    put("20261203-100000-real", {**gen, "meta": {"run_id": "20261203-100000-real", "simulated": False, "n_items": 120}})
+    e = evidence_from(tmp_path)  # a real run wins even when it is older than the newest simulated one
+    assert e["real"] is True and e["general"]["run_id"] == "20261203-100000-real" and e["general"]["n"] == 120
