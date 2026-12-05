@@ -1,6 +1,6 @@
 import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis, ZAxis } from "recharts";
 import type { ReactNode } from "react";
-import { ACCENT, GRID, INK, INK2, INK3, LINE } from "../theme";
+import { ACCENT, GRID, INK2, INK3, LINE, SERIES } from "../theme";
 
 const axis = { tick: { fontSize: 11, fill: INK3 }, stroke: LINE, tickLine: false };
 // Bars grow and lines draw from their baseline once, so a reader sees magnitude and direction; skipped for reduced motion.
@@ -21,7 +21,7 @@ export function HBars({ data, fmt = (v: number) => String(v), height, labelWidth
         <YAxis type="category" dataKey="name" width={labelWidth} {...axis} tick={{ fontSize: 11, fill: INK2 }} />
         <Tooltip formatter={(v) => fmt(Number(v))} cursor={cursor} />
         <Bar dataKey="value" radius={[0, 2, 2, 0]} barSize={12} {...anim} label={{ position: "right", fontSize: 11, fill: INK2, formatter: (v: unknown) => fmt(Number(v)) }}>
-          {data.map((d, i) => <Cell key={i} fill={d.color ?? INK} />)}
+          {data.map((d, i) => <Cell key={i} fill={d.color ?? SERIES[0]} />)}
         </Bar>
       </BarChart>
     </ResponsiveContainer>

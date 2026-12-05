@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 export type ThemeMode = "dark" | "light";
 const KEY = "nr-theme";
-const META = { dark: "#12110E", light: "#F4F0E8" };
+const META = { dark: "#0B0F14", light: "#F6F7F9" };
 
 /** The saved theme, else light (the HR system's default look). index.html applies it before first paint. */
 export function savedTheme(): ThemeMode {

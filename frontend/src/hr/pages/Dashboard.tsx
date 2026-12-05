@@ -1,10 +1,10 @@
 import { GroupedBars, HBars, SeriesLine } from "../../components/charts";
 import { Icon, type IconName } from "../../components/icons";
 import { Badge, Button } from "../../components/ui";
-import { ACCENT, GOOD } from "../../theme";
+import { ACCENT, GOOD, SERIES, WARN } from "../../theme";
 import { http, V1, type Brief } from "../api";
 import PolicyAssistant from "../PolicyAssistant";
-import { ErrorState, Kpi, Loading, Panel, Person, Pill, SampleBadge, days, fmtDate, fmtTime, inr, toast, useAction, useApi, useMe } from "../kit";
+import { ErrorState, Kpi, Loading, PageHeader, Panel, Person, Pill, SampleBadge, days, fmtDate, fmtTime, inr, toast, useAction, useApi, useMe } from "../kit";
 
 type NV = { name: string; value: number };
 type Dash = {
@@ -35,32 +35,21 @@ export default function Dashboard() {
   const first = (me.employee?.name ?? me.user.name).split(" ")[0];
   const approvals = Object.entries(d.approvals).filter(([, n]) => n > 0);
   return (
-    <div className="space-y-8">
-      <section className="flex flex-wrap items-end gap-x-10 gap-y-5 border-b border-ink pb-7">
-        <div className="min-w-0 flex-[1_1_480px]">
-          <div className="kicker flex flex-wrap items-center gap-2">{me.roles.map((r) => r.name).join(" · ")}{me.organization.is_sample && <SampleBadge />}</div>
-          <h1 className="display mt-2 text-[44px] font-normal leading-[0.95] text-ink sm:text-[64px] lg:text-[72px]" style={{ letterSpacing: "-0.035em" }}>
-            {greet()}, <i>{first}.</i>
-          </h1>
+    <div className="space-y-4">
+      <PageHeader title={`${greet()}, ${first}`} sample={me.organization.is_sample}
+        sub={<>{new Date(`${d.today}T00:00:00`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · {me.roles.map((r) => r.name).join(", ")}</>} />
+
+      {approvals.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-s1/30 bg-s1/[0.05] px-4 py-3">
+          <Icon name="check" size={15} className="text-s1" />
+          <b className="text-[13px] font-medium text-ink">Waiting for you:</b>
+          {approvals.map(([k, n]) => (
+            <a key={k} href={APPROVAL_LINK[k] ?? "#/dashboard"} className="rounded-md border border-line bg-panel px-2.5 py-1 text-xs text-ink hover:border-s1/50">
+              {n} {APPROVAL_LABEL[k] ?? k}
+            </a>
+          ))}
         </div>
-        <div className="flex-[0_1_440px]">
-          {approvals.length > 0 ? (
-            <>
-              <p className="mb-3 text-[15px] leading-snug text-ink">
-                {approvals.reduce((n, [, v]) => n + v, 0)} request{approvals.reduce((n, [, v]) => n + v, 0) === 1 ? " is" : "s are"} waiting for your sign-off.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {approvals.map(([k, n], i) => (
-                  <a key={k} href={APPROVAL_LINK[k] ?? "#/dashboard"}
-                    className={i === 0 ? "bg-s1 px-4 py-2.5 text-[13px] font-semibold text-on-accent hover:bg-s1-hover" : "border border-ink px-4 py-[9px] text-[13px] font-medium text-ink hover:bg-ink/[0.06]"}>
-                    {n} {APPROVAL_LABEL[k] ?? k}{i === 0 ? " →" : ""}
-                  </a>
-                ))}
-              </div>
-            </>
-          ) : Object.keys(d.approvals).length > 0 ? <p className="text-[15px] text-ink2">Nothing is waiting for your sign-off today.</p> : <p className="text-[15px] text-ink2">{new Date(`${d.today}T00:00:00`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</p>}
-        </div>
-      </section>
+      )}
 
       {d.me && <MyDay me={d.me} onChange={reload} />}
 
@@ -68,7 +57,7 @@ export default function Dashboard() {
 
       {d.workforce && (
         <>
-          <div className="grid grid-cols-2 gap-x-8 gap-y-5 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             <Kpi icon="users" label="Headcount" value={d.workforce.total} hint={`${d.workforce.active} active · ${d.workforce.probation} on probation`} href="#/employees" />
             <Kpi icon="userplus" label="Joined in 30 days" value={d.workforce.new_joiners_30d} hint={`${d.workforce.joining_soon.length} joining soon`} href="#/onboarding" />
             <Kpi icon="clock" label="Checked in today" value={d.attendance ? `${d.attendance.checked_in}/${d.attendance.headcount}` : "–"} hint={d.attendance?.non_working_day ? "Not a working day" : `${d.attendance?.late ?? 0} late · ${d.attendance?.on_leave ?? 0} on leave`} href="#/attendance" />
@@ -76,50 +65,31 @@ export default function Dashboard() {
             {d.recruitment ? <Kpi icon="briefcase" label="Open positions" value={d.recruitment.open_positions} hint={`${d.recruitment.active_candidates} candidates · ${d.recruitment.interviews_7d} interviews this week`} href="#/recruitment" />
               : <Kpi icon="calendar" label="On leave today" value={d.attendance?.on_leave ?? 0} href="#/leave" />}
           </div>
-          <div className="grid gap-x-10 gap-y-8 xl:grid-cols-3">
-            <Panel title={d.workforce.trend.length > 1 ? `Headcount went from ${d.workforce.trend[0].headcount} to ${d.workforce.trend[d.workforce.trend.length - 1].headcount} in 12 months` : "Headcount over 12 months"} sub="Month-end headcount, with joiners and leavers each month" className="xl:col-span-2">
+          <div className="grid gap-4 xl:grid-cols-3">
+            <Panel title="Headcount over 12 months" sub="Month-end headcount with joiners and leavers" className="xl:col-span-2">
               <GroupedBars data={d.workforce.trend.map((t) => ({ name: t.month, Joiners: t.joiners, Leavers: t.leavers }))}
-                series={[{ key: "Joiners", label: "Joiners", color: ACCENT }, { key: "Leavers", label: "Leavers", color: "var(--color-ink3)" }]} height={200} />
-              <div className="mt-2"><SeriesLine data={d.workforce.trend} dataKey="headcount" color="var(--color-ink)" label="Headcount" height={120} xKey="month" /></div>
+                series={[{ key: "Joiners", label: "Joiners", color: GOOD }, { key: "Leavers", label: "Leavers", color: WARN }]} height={200} />
+              <div className="mt-2"><SeriesLine data={d.workforce.trend} dataKey="headcount" color={ACCENT} label="Headcount" height={120} xKey="month" /></div>
             </Panel>
-            <Panel title="By department">
-              <ul className="space-y-2.5">
-                {d.workforce.by_department.map((x) => (
-                  <li key={x.name} className="flex items-baseline gap-2 text-[13.5px]"><span className="text-ink">{x.name}</span><span className="leader" /><b className="display num text-[20px] font-medium text-ink">{x.value}</b></li>
-                ))}
-              </ul>
-              {d.workforce.work_mode.length > 0 && (() => {
-                const total = d.workforce!.work_mode.reduce((n, w) => n + w.value, 0) || 1;
-                const tone = ["var(--color-ink)", "var(--color-ink3)", "var(--color-s1)"];
-                return (
-                  <div className="mt-5">
-                    <div className="kicker mb-1.5">Work mode</div>
-                    <div className="flex h-2.5" role="img" aria-label={d.workforce!.work_mode.map((w) => `${w.name} ${w.value}`).join(", ")}>
-                      {d.workforce!.work_mode.map((w, i) => <span key={w.name} style={{ width: `${(w.value / total) * 100}%`, background: tone[i % 3] }} />)}
-                    </div>
-                    <div className="mt-1.5 flex justify-between text-xs text-ink2">{d.workforce!.work_mode.map((w) => <span key={w.name}>{w.name} {w.value}</span>)}</div>
-                  </div>
-                );
-              })()}
-            </Panel>
+            <Panel title="By department"><HBars data={d.workforce.by_department.map((x, i) => ({ ...x, color: SERIES[i % SERIES.length] }))} labelWidth={150} /></Panel>
           </div>
-          <div className="grid gap-x-10 gap-y-8 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-3">
             <Panel title="Tenure"><HBars data={d.workforce.tenure} labelWidth={90} /></Panel>
-            <Panel title="Attrition and notice"><ul className="space-y-2.5 text-[13.5px]">{[["Left this FY", d.workforce.exited_fy], ["Serving notice", d.workforce.notice], ["On probation", d.workforce.probation]].map(([k, v]) => <li key={k as string} className="flex items-baseline gap-2"><span>{k}</span><span className="leader" /><b className="display num text-[20px] font-medium">{v}</b></li>)}</ul></Panel>
+            <Panel title="Work mode"><HBars data={d.workforce.work_mode} labelWidth={90} /></Panel>
             <Panel title="Gender"><HBars data={d.workforce.gender} labelWidth={90} /></Panel>
           </div>
         </>
       )}
 
       {d.team && (
-        <div className="grid gap-x-8 gap-y-5 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-3">
           <Kpi icon="users" label="My team" value={d.team.size} hint="Direct and indirect reports" href="#/employees?scope=team" />
           <Kpi icon="clock" label="Team checked in today" value={d.attendance ? `${d.attendance.checked_in}/${d.attendance.headcount}` : "–"} hint={`${d.attendance?.late ?? 0} late · ${d.attendance?.on_leave ?? 0} on leave`} href="#/attendance?tab=team" />
           <Kpi icon="calendar" label="Team leave coming up" value={d.leave?.upcoming.length ?? 0} hint="Next 30 days" href="#/leave?tab=calendar" />
         </div>
       )}
 
-      <div className="grid gap-x-10 gap-y-8 xl:grid-cols-3">
+      <div className="grid gap-4 xl:grid-cols-3">
         {d.attendance && d.attendance.trend.length > 0 && (
           <Panel title={d.team && !d.workforce ? "Team attendance, last 14 working days" : "Attendance rate, last 14 working days"} className="xl:col-span-2">
             <SeriesLine data={d.attendance.trend} xKey="date" dataKey="rate" color={GOOD} label="Attendance %" fmt={(v) => `${v}%`} height={180} />
@@ -137,10 +107,10 @@ export default function Dashboard() {
       </div>
 
       {(d.recruitment || d.payroll) && (
-        <div className={`grid gap-x-10 gap-y-8 ${d.recruitment && d.payroll ? "lg:grid-cols-2" : ""}`}>
+        <div className="grid gap-4 lg:grid-cols-2">
           {d.recruitment && (
             <Panel title="Hiring funnel" sub="Active applications by stage" right={<a className="text-xs text-s1-ink hover:underline" href="#/recruitment">Open pipeline</a>}>
-              <HBars data={d.recruitment.funnel.map((f) => ({ ...f, color: f.name === "Offer" ? ACCENT : undefined }))} labelWidth={90} />
+              <HBars data={d.recruitment.funnel} labelWidth={90} />
             </Panel>
           )}
           {d.payroll && (
@@ -158,7 +128,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Announcements" right={<a className="text-xs text-s1-ink hover:underline" href="#/announcements">All</a>}>
           {d.announcements.length ? <ul className="divide-y divide-line2">{d.announcements.map((a) => (
             <li key={a.id} className="py-2.5"><a href={`#/announcements/${a.id}`} className="flex items-center gap-2 text-[13px] text-ink hover:underline">
@@ -176,6 +146,7 @@ export default function Dashboard() {
           ))}</ul> : <p className="text-[13px] text-ink2">Nothing in the next two weeks.</p>}
         </Panel>
       </div>
+      {me.organization.is_sample && <p className="flex items-center gap-2 text-[11px] text-ink3"><SampleBadge /> Every figure on this page comes from fictional sample data.</p>}
     </div>
   );
 }
@@ -189,25 +160,25 @@ function MyDay({ me, onChange }: { me: NonNullable<Dash["me"]>; onChange: () => 
   const a = me.attendance;
   const action = !a.check_in ? "check-in" : !a.check_out ? "check-out" : null;
   return (
-    <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
-      <div className="border-t border-ink pb-1 pt-3">
-        <div className="kicker">Today</div>
+    <div className="grid gap-3 lg:grid-cols-4">
+      <div className="rounded-lg border border-line bg-panel px-4 py-3">
+        <div className="flex items-center gap-2 text-xs text-ink2"><Icon name="clock" size={13} className="text-ink3" />Today</div>
         <div className="mt-1.5 text-[13px] text-ink">{a.check_in ? <>In {fmtTime(a.check_in)}{a.check_out ? <> · Out {fmtTime(a.check_out)}</> : null}</> : "Not checked in yet"}</div>
         {action && <Button kind="primary" className="mt-2" disabled={busy} icon={action === "check-in" ? "play" : "stop"}
           onClick={async () => { if (await run(() => http.post(`${V1}/attendance/${action}`), action === "check-in" ? "Checked in" : "Checked out")) onChange(); }}>
           {action === "check-in" ? "Check in" : "Check out"}</Button>}
       </div>
-      <a href="#/leave" className="border-t border-ink pb-1 pt-3 hover:border-s1">
-        <div className="kicker">Leave balance</div>
+      <a href="#/leave" className="rounded-lg border border-line bg-panel px-4 py-3 hover:border-line-hover">
+        <div className="flex items-center gap-2 text-xs text-ink2"><Icon name="calendar" size={13} className="text-ink3" />Leave balance</div>
         <div className="mt-1.5 space-y-0.5">{me.balances.slice(0, 3).map((b) => <div key={b.code} className="flex justify-between text-[13px]"><span className="text-ink2">{b.name}</span><span className="num font-medium text-ink">{Number(b.available)}</span></div>)}</div>
         {me.pending_requests > 0 && <div className="mt-1 text-[11px] text-warn-ink">{me.pending_requests} request(s) waiting for approval</div>}
       </a>
-      <a href={me.last_payslip ? `#/payroll/payslip/${me.last_payslip.id}` : "#/payroll"} className="border-t border-ink pb-1 pt-3 hover:border-s1">
-        <div className="kicker">Latest payslip</div>
-        {me.last_payslip ? <><div className="display num mt-1 text-[32px] leading-tight text-ink">{inr(me.last_payslip.net_pay)}</div><div className="text-[11px] text-ink2">Net pay · {me.last_payslip.period}</div></> : <div className="mt-1.5 text-[13px] text-ink2">No payslip released yet.</div>}
+      <a href={me.last_payslip ? `#/payroll/payslip/${me.last_payslip.id}` : "#/payroll"} className="rounded-lg border border-line bg-panel px-4 py-3 hover:border-line-hover">
+        <div className="flex items-center gap-2 text-xs text-ink2"><Icon name="wallet" size={13} className="text-ink3" />Latest payslip</div>
+        {me.last_payslip ? <><div className="num mt-1.5 text-xl font-semibold text-ink">{inr(me.last_payslip.net_pay)}</div><div className="text-[11px] text-ink2">Net pay · {me.last_payslip.period}</div></> : <div className="mt-1.5 text-[13px] text-ink2">No payslip released yet.</div>}
       </a>
-      <div className="border-t border-ink pb-1 pt-3">
-        <div className="kicker">To do</div>
+      <div className="rounded-lg border border-line bg-panel px-4 py-3">
+        <div className="flex items-center gap-2 text-xs text-ink2"><Icon name="flag" size={13} className="text-ink3" />To do</div>
         <ul className="mt-1.5 space-y-1 text-[13px]">
           {me.tasks.slice(0, 2).map((t, i) => <li key={`t${i}`}><a href="#/onboarding" className="text-ink hover:underline">{t.title}</a></li>)}
           {me.courses_due.slice(0, 2).map((c, i) => <li key={`c${i}`}><a href="#/learning" className="text-ink hover:underline">{c.title}</a> <span className="text-[11px] text-ink2">due {fmtDate(c.due_date, { day: "numeric", month: "short" })} · {c.progress}%</span></li>)}
