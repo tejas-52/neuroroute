@@ -80,14 +80,15 @@ export function Toaster() {
 
 // ---------------------------------------------------------------- layout
 export function PageHeader({ title, sub, actions, sample }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode; sample?: boolean }) {
+  // Ledger: a serif headline over a heavy rule, like a section front.
   return (
-    <div className="mb-4 flex flex-wrap items-start gap-3">
+    <div className="mb-6 flex flex-wrap items-end gap-x-6 gap-y-3 border-b border-ink pb-4">
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-lg font-semibold tracking-tight text-ink">{title}</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="display text-[30px] font-normal leading-[1.05] text-ink sm:text-[38px]">{title}</h1>
           {sample && <SampleBadge />}
         </div>
-        {sub && <p className="mt-0.5 max-w-3xl text-[13px] text-ink2">{sub}</p>}
+        {sub && <p className="mt-2 max-w-3xl text-[13.5px] text-ink2">{sub}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -112,32 +113,35 @@ export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; on
 }
 
 export function Panel({ title, sub, right, children, pad = true, className = "" }: { title?: ReactNode; sub?: ReactNode; right?: ReactNode; children: ReactNode; pad?: boolean; className?: string }) {
+  // Ledger: no card. A heavy top rule and a serif heading carry the structure, the page shows through.
   return (
-    <section className={`rounded-lg border border-line bg-panel ${className}`}>
+    <section className={`border-t border-ink ${className}`}>
       {(title || right) && (
-        <header className="flex flex-wrap items-center gap-2 border-b border-line2 px-4 py-3">
+        <header className="flex flex-wrap items-baseline gap-2 pb-2 pt-3">
           <div className="min-w-0 flex-1">
-            {title && <h2 className="text-[13px] font-semibold text-ink">{title}</h2>}
+            {title && <h2 className="display text-[19px] font-medium leading-tight text-ink">{title}</h2>}
             {sub && <p className="mt-0.5 text-xs text-ink2">{sub}</p>}
           </div>
           {right}
         </header>
       )}
-      <div className={pad ? "p-4" : ""}>{children}</div>
+      <div className={pad ? (title || right ? "pb-2 pt-1" : "py-3") : ""}>{children}</div>
     </section>
   );
 }
 
 export function Kpi({ label, value, hint, tone, icon, href }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "good" | "warn" | "crit"; icon?: IconName; href?: string }) {
+  // Ledger: small mono caps label, a big serif numeral, one quiet line of context.
+  void icon;
   const body = (
     <>
-      <div className="flex items-center gap-2 text-xs text-ink2">{icon && <Icon name={icon} size={13} className="text-ink3" />}{label}</div>
-      <div className={`num mt-1.5 text-xl font-semibold tracking-tight ${tone === "good" ? "text-good" : tone === "warn" ? "text-warn" : tone === "crit" ? "text-crit" : "text-ink"}`}>{value}</div>
-      {hint && <div className="mt-0.5 truncate text-[11px] text-ink2">{hint}</div>}
+      <div className="kicker truncate">{label}</div>
+      <div className={`display num mt-1 text-[38px] font-normal leading-[1.05] ${tone === "good" ? "text-good" : tone === "warn" ? "text-warn" : tone === "crit" ? "text-crit" : "text-ink"}`}>{value}</div>
+      {hint && <div className="mt-1 truncate text-[12px] text-ink2">{hint}</div>}
     </>
   );
-  const cls = "block min-w-0 rounded-lg border border-line bg-panel px-4 py-3";
-  return href ? <a href={href} className={`${cls} transition-colors hover:border-line-hover`}>{body}</a> : <div className={cls}>{body}</div>;
+  const cls = "block min-w-0 border-t border-ink pb-1 pt-3";
+  return href ? <a href={href} className={`${cls} group transition-colors hover:border-s1 [&:hover_.display]:text-s1`}>{body}</a> : <div className={cls}>{body}</div>;
 }
 
 // ---------------------------------------------------------------- status pills
@@ -170,8 +174,8 @@ export function Avatar({ name, size = 28 }: { name: string; size?: number }) {
   const ini = name.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0]).join("").toUpperCase();
   let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
   return (
-    <span aria-hidden className="inline-flex shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"
-      style={{ width: size, height: size, background: `hsl(${h} 45% 88%)`, color: `hsl(${h} 40% 28%)` }}>{ini}</span>
+    <span aria-hidden className="display inline-flex shrink-0 items-center justify-center rounded-full border border-line bg-raised text-ink"
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.42), letterSpacing: 0 }} data-h={h}>{ini}</span>
   );
 }
 

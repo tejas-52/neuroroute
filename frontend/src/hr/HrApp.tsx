@@ -68,77 +68,118 @@ function Shell({ me, onSignOut, onMe }: { me: Me; onSignOut: () => void; onMe: (
   useEffect(() => { if (route.section !== section && route.section !== "dashboard" && route.section) toast("That page isn't available for your role.", "info"); }, [route.section, section]);
 
   const signOut = async () => { try { await http.post(`${V1}/auth/logout`); } catch { /* already signed out */ } onSignOut(); go("/dashboard"); };
-  let lastGroup = "";
+  // Ledger masthead: top-level links plus one menu per group, in the order the server sends the nav.
+  const groups: { name: string; items: Me["nav"] }[] = [];
+  for (const n of me.nav) {
+    const g = GROUPS[n.key] ?? "";
+    const last = groups[groups.length - 1];
+    if (g && last && last.name === g) last.items.push(n);
+    else groups.push({ name: g, items: [n] });
+  }
+  const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   return (
-    <div className="min-h-screen lg:flex">
+    <div className="min-h-screen">
       <a href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}
-        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-raised focus:px-3 focus:py-2 focus:text-ink">Skip to content</a>
-      <aside id="nav" aria-label="Main"
-        className={`${menu ? "flex" : "hidden"} fixed inset-x-0 top-14 bottom-0 z-30 flex-col overflow-y-auto border-r border-line bg-panel px-3 pb-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[232px] lg:shrink-0`}>
-        <a href="#/dashboard" className="hidden h-14 shrink-0 items-center gap-2.5 px-2 lg:flex">
-          <BrandMark />
-          <span className="min-w-0">
-            <span className="block truncate text-[13px] font-semibold tracking-tight text-ink">SpectoV HR system</span>
-            <span className="block truncate text-[11px] leading-tight text-ink2">{me.organization.name}</span>
-          </span>
-        </a>
-        <nav className="mt-2 space-y-px">
-          {me.nav.map((n) => {
-            const g = GROUPS[n.key] ?? "";
-            const head = g && g !== lastGroup ? g : null;
-            lastGroup = g || lastGroup;
-            const active = section === n.key;
-            return (
-              <div key={n.key}>
-                {head && <div className="mb-1 mt-4 px-2 text-[10px] font-medium uppercase tracking-[0.1em] text-ink3">{head}</div>}
-                <a href={`#/${n.key}`} aria-current={active ? "page" : undefined}
-                  className={`group flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] transition-colors ${active ? "bg-s1/10 font-medium text-s1-ink" : "text-ink2 hover:bg-raised hover:text-ink"}`}>
-                  <Icon name={ICONS[n.key] ?? "dot"} size={15} className={active ? "text-s1" : "text-ink3 group-hover:text-ink2"} />
-                  {n.label}
-                </a>
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-raised focus:px-3 focus:py-2 focus:text-ink">Skip to content</a>
+      <header className="sticky top-0 z-40 border-b border-ink bg-page/95 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-3 px-4 sm:px-6 lg:gap-6 lg:px-8">
+          <button onClick={() => setMenu(!menu)} aria-expanded={menu} aria-controls="nav-mobile" aria-label={menu ? "Close menu" : "Open menu"}
+            className="flex h-9 w-9 items-center justify-center border border-ink/70 text-ink xl:hidden"><Icon name={menu ? "x" : "menu"} /></button>
+          <a href="#/dashboard" className="shrink-0" aria-label="SpectoV HR system, dashboard"><Wordmark /></a>
+          <nav aria-label="Main" className="hidden min-w-0 items-center gap-0.5 xl:flex">
+            {groups.map((g) => g.name
+              ? <NavGroup key={g.name} name={g.name} items={g.items} section={section} />
+              : g.items.map((n) => <NavLink key={n.key} k={n.key} label={n.label} active={section === n.key} />))}
+          </nav>
+          <div className="ml-auto flex items-center gap-1">
+            {me.is_platform_admin && <OrgSwitcher me={me} onMe={onMe} />}
+            <Bell />
+            <button onClick={theme.toggle} aria-label={`Switch to ${theme.mode === "dark" ? "paper" : "night"} edition`} title={theme.mode === "dark" ? "Paper edition" : "Night edition"}
+              className="flex h-8 w-8 items-center justify-center text-ink2 hover:bg-raised hover:text-ink"><Icon name={theme.mode === "dark" ? "sun" : "moon"} size={15} /></button>
+            <UserMenu me={me} onSignOut={signOut} />
+          </div>
+        </div>
+        {menu && (
+          <nav id="nav-mobile" aria-label="Main" className="max-h-[calc(100vh-3.5rem)] overflow-y-auto border-t border-line bg-page px-4 pb-6 sm:px-6 xl:hidden">
+            {groups.map((g, i) => (
+              <div key={g.name || `top-${i}`} className="border-b border-line2 py-3">
+                {g.name && <div className="kicker mb-1.5">{g.name}</div>}
+                <div className="grid grid-cols-2 gap-x-4 sm:grid-cols-3">
+                  {g.items.map((n) => (
+                    <a key={n.key} href={`#/${n.key}`} aria-current={section === n.key ? "page" : undefined}
+                      className={`py-1.5 text-[14px] ${section === n.key ? "font-semibold text-s1-ink" : "text-ink"}`}>{n.label}</a>
+                  ))}
+                </div>
               </div>
-            );
-          })}
-        </nav>
-        <div className="mt-auto pt-6">
+            ))}
+          </nav>
+        )}
+      </header>
+      <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
+        <div className="kicker flex flex-wrap justify-between gap-x-6 gap-y-1 border-b border-ink py-2">
+          <span>{today}</span>
+          <span className="hidden sm:inline">{navLabel}</span>
+          <span>{me.organization.name}{me.organization.is_sample ? " · sample organisation" : ""}</span>
+        </div>
+      </div>
+      <main id="main" tabIndex={-1} className="outline-none">
+        <div key={section} className="nr-page mx-auto max-w-[1400px] px-4 py-7 sm:px-6 lg:px-8">
+          <Suspense fallback={<Loading />}><Page /></Suspense>
           {me.organization.is_sample && (
-            <div className="rounded-md border border-warn/30 bg-warn/[0.06] px-2.5 py-2 text-[11px] leading-snug text-ink2">
-              <b className="font-medium text-warn-ink">Sample organisation.</b> Every person, salary and document here is fictional demo data.
-            </div>
+            <p className="kicker mt-10 border-t border-ink pt-2.5">Sample organisation · every person, salary and document here is fictional demo data · AI assist by NeuroRoute</p>
           )}
         </div>
-      </aside>
-
-      <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-line bg-panel/95 px-3 backdrop-blur sm:px-5">
-          <button onClick={() => setMenu(!menu)} aria-expanded={menu} aria-controls="nav" aria-label={menu ? "Close menu" : "Open menu"}
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-line text-ink2 hover:text-ink lg:hidden"><Icon name={menu ? "x" : "menu"} /></button>
-          <span className="lg:hidden"><BrandMark /></span>
-          <div className="min-w-0 flex-1 truncate text-[13px] text-ink2">
-            <span className="hidden sm:inline">{me.organization.name} / </span><span className="font-medium text-ink">{navLabel}</span>
-          </div>
-          {me.is_platform_admin && <OrgSwitcher me={me} onMe={onMe} />}
-          <Bell />
-          <button onClick={theme.toggle} aria-label={`Switch to ${theme.mode === "dark" ? "light" : "dark"} theme`} title="Switch theme"
-            className="flex h-8 w-8 items-center justify-center rounded-md text-ink2 hover:bg-raised hover:text-ink"><Icon name={theme.mode === "dark" ? "sun" : "moon"} size={15} /></button>
-          <UserMenu me={me} onSignOut={signOut} />
-        </header>
-        <main id="main" tabIndex={-1} className="outline-none">
-          <div key={section} className="nr-page mx-auto max-w-[1400px] px-4 py-5 sm:px-6 lg:px-8">
-            <Suspense fallback={<Loading />}><Page /></Suspense>
-          </div>
-        </main>
-      </div>
+      </main>
     </div>
   );
 }
 
-function BrandMark() {
+function NavLink({ k, label, active }: { k: string; label: string; active: boolean }) {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden>
-      <rect width="24" height="24" rx="6" fill="var(--color-s1)" />
-      <path d="M8 15.5c.9.8 2.2 1.3 3.8 1.3 2 0 3.4-1 3.4-2.5 0-3.4-7-1.9-7-5.3C8.2 7.6 9.6 6.7 11.6 6.7c1.4 0 2.6.4 3.4 1.2" stroke="white" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-    </svg>
+    <a href={`#/${k}`} aria-current={active ? "page" : undefined}
+      className={`relative whitespace-nowrap px-2.5 py-2 text-[13px] transition-colors ${active ? "font-semibold text-ink after:absolute after:inset-x-2.5 after:-bottom-[9px] after:h-[2px] after:bg-s1" : "text-ink2 hover:text-ink"}`}>{label}</a>
+  );
+}
+
+function NavGroup({ name, items, section }: { name: string; items: Me["nav"]; section: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const active = items.some((n) => n.key === section);
+  useEffect(() => { setOpen(false); }, [section]);
+  useEffect(() => {
+    if (!open) return;
+    const on = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", on); document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("mousedown", on); document.removeEventListener("keydown", key); };
+  }, [open]);
+  if (items.length === 1) return <NavLink k={items[0].key} label={items[0].label} active={active} />;
+  return (
+    <div ref={ref} className="relative">
+      <button aria-expanded={open} onClick={() => setOpen(!open)}
+        className={`relative flex items-center gap-1 whitespace-nowrap px-2.5 py-2 text-[13px] transition-colors ${active ? "font-semibold text-ink after:absolute after:inset-x-2.5 after:-bottom-[9px] after:h-[2px] after:bg-s1" : "text-ink2 hover:text-ink"}`}>
+        {name}<Icon name="down" size={11} />
+      </button>
+      {open && (
+        <div className="nr-fade absolute left-0 top-11 z-50 min-w-[220px] border border-ink bg-panel py-1 shadow-[var(--nr-shadow)]">
+          <div className="kicker px-3 pb-1 pt-2">{name}</div>
+          {items.map((n) => (
+            <a key={n.key} href={`#/${n.key}`} aria-current={section === n.key ? "page" : undefined}
+              className={`flex items-center gap-2.5 px-3 py-2 text-[13.5px] hover:bg-raised ${section === n.key ? "font-semibold text-s1-ink" : "text-ink"}`}>
+              <Icon name={ICONS[n.key] ?? "dot"} size={14} className="text-ink3" />{n.label}
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Wordmark() {
+  return (
+    <span className="display flex items-baseline whitespace-nowrap text-[23px] font-semibold leading-none text-ink">
+      SpectoV<span className="text-s1">.</span><i className="ml-1.5 text-[17px] font-normal">HR</i>
+    </span>
   );
 }
 
@@ -155,7 +196,7 @@ function Popover({ button, children, label }: { button: ReactNode; children: (cl
   return (
     <div ref={ref} className="relative">
       <button aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-8 items-center gap-2 rounded-md px-1.5 text-ink2 hover:bg-raised hover:text-ink">{button}</button>
-      {open && <div className="nr-fade absolute right-0 top-10 z-50 w-[min(360px,calc(100vw-1.5rem))] rounded-lg border border-line bg-panel shadow-[var(--nr-shadow)]">{children(() => setOpen(false))}</div>}
+      {open && <div className="nr-fade absolute right-0 top-10 z-50 w-[min(360px,calc(100vw-1.5rem))] border border-ink bg-panel shadow-[var(--nr-shadow)]">{children(() => setOpen(false))}</div>}
     </div>
   );
 }
@@ -203,7 +244,7 @@ function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   return (
     <>
       <Popover label="Account menu" button={<>
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-s1/15 text-[11px] font-semibold text-s1-ink">{ini}</span>
+        <span className="display flex h-8 w-8 items-center justify-center rounded-full bg-ink text-[13px] text-page">{ini}</span>
         <span className="hidden text-left md:block"><span className="block max-w-[160px] truncate text-xs font-medium text-ink">{me.user.name}</span><span className="block max-w-[160px] truncate text-[11px] text-ink2">{role}</span></span>
         <Icon name="down" size={12} className="hidden md:block" />
       </>}>
