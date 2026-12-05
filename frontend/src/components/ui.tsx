@@ -202,7 +202,7 @@ export function Empty({ children, action, icon = "info" }: { children: ReactNode
     <div className="flex flex-col items-center px-4 py-10 text-center text-[13px] text-ink2">
       <span className="mb-3 flex h-8 w-8 items-center justify-center rounded-md border border-line bg-raised text-ink2"><Icon name={icon} /></span>
       <div className="max-w-md">{children}</div>
-      {action && <a href={action.href} className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-s1 px-3 py-1.5 text-xs font-medium text-white hover:bg-s1-hover">{action.label}<Icon name="chevron" size={12} /></a>}
+      {action && <a href={action.href} className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-s1 px-3 py-1.5 text-xs font-medium text-on-accent hover:bg-s1-hover">{action.label}<Icon name="chevron" size={12} /></a>}
     </div>
   );
 }
@@ -283,13 +283,13 @@ export function Button({ children, onClick, kind = "secondary", disabled, type =
   children?: ReactNode; onClick?: () => void; kind?: "primary" | "secondary" | "ghost"; disabled?: boolean; type?: "button" | "submit"; title?: string; icon?: IconName; className?: string;
 }) {
   const cls = {
-    primary: "bg-s1 text-white hover:bg-s1-hover border-transparent",
-    secondary: "border-line bg-raised text-ink hover:border-line-hover hover:bg-raised/70",
+    primary: "bg-s1 text-on-accent hover:bg-s1-hover border-transparent",
+    secondary: "border-ink/70 bg-transparent text-ink hover:border-ink hover:bg-ink/[0.06]",
     ghost: "border-transparent text-ink2 hover:bg-raised hover:text-ink",
   }[kind];
   return (
     <button type={type} onClick={onClick} disabled={disabled} title={title} aria-label={!children ? title : undefined}
-      className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${cls} ${className}`}>
+      className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-md border px-3 text-[12.5px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${cls} ${className}`}>
       {icon && <Icon name={icon} size={13} />}{children}
     </button>
   );

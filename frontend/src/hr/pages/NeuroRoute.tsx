@@ -11,7 +11,7 @@ import { ROLE_COLOR, ROLE_HINT, ROLE_SHORT, alpha, ms, usdAuto } from "../../the
 import type { QueryResponse } from "../../types";
 import { http, qs, V1 } from "../api";
 import { clean } from "../ai";
-import { Check, ErrorState, Loading, PageHeader, Panel, Select, SimpleTable, TextArea, fmtDateTime, useAction, useApi, useMe } from "../kit";
+import { Check, ErrorState, Loading, SampleBadge, Panel, Select, SimpleTable, TextArea, fmtDateTime, useAction, useApi, useMe } from "../kit";
 import { go } from "../router";
 
 // ---------------------------------------------------------------- server shapes
@@ -178,14 +178,22 @@ export default function NeuroRoutePage() {
   if (ov.error) return <ErrorState error={ov.error} onRetry={ov.reload} />;
   const o = ov.data;
   return (
-    <div className="space-y-4">
-      <PageHeader title="NeuroRoute live" sample={me.organization.is_sample}
-        sub="The AI engine behind every HR feature. For each request it scores how hard the question is, starts on the smallest model that should cope, checks how sure it is, and moves to a larger model only when the check is weak."
-        actions={<>
-          <Button icon="flag" onClick={escalationReplay}>Replay an escalation</Button>
-          <Button icon="chart" onClick={() => go("#benchmark")}>Benchmark results</Button>
-          <Button kind="ghost" icon="external" onClick={() => go("#how")}>Engine console</Button>
-        </>} />
+    <div className="space-y-7">
+      <section className="flex flex-wrap items-end gap-x-10 gap-y-6 border-b border-ink pb-6">
+        <div className="min-w-0 flex-[1_1_520px]">
+          <div className="kicker flex flex-wrap items-center gap-2 text-s1-ink">The engine room{o ? ` · last ${o.days} days` : ""}{me.organization.is_sample && <SampleBadge />}</div>
+          <h1 className="display mt-2 text-[36px] font-normal leading-[1.02] text-ink sm:text-[52px]" style={{ letterSpacing: "-0.035em" }}>
+            Every question gets the <i>smallest</i> model that can answer it.
+          </h1>
+          <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-ink2">NeuroRoute is the AI engine behind every HR feature. It scores how hard each question is, starts on the smallest model that should cope, checks how sure it is, and moves to a larger model only when the check is weak.</p>
+        </div>
+        {o && <Headline o={o} />}
+      </section>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button icon="flag" onClick={escalationReplay}>Replay an escalation</Button>
+        <Button icon="chart" onClick={() => go("#benchmark")}>Benchmark results</Button>
+        <Button kind="ghost" icon="external" onClick={() => go("#how")}>Engine console</Button>
+      </div>
       {o ? <Savings o={o} /> : <Loading rows={2} />}
       <div ref={stageRef} className="scroll-mt-4">
         <Panel pad={false}
@@ -195,9 +203,9 @@ export default function NeuroRoutePage() {
           right={<div className="flex items-center gap-2">
             {flash && <span className="nr-fade text-xs text-s1-ink">{flash}</span>}
             <button onClick={() => setLive((v) => !v)} aria-pressed={live}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs ${live ? "border-good/40 text-good" : "border-line text-ink2"}`}
+              className={`kicker inline-flex h-7 items-center gap-1.5 border px-2.5 ${live ? "border-s1 !text-s1-ink" : "border-line"}`}
               title="Play new AI requests from anywhere in the HR system as they happen">
-              <span className={`h-1.5 w-1.5 rounded-full ${live ? "bg-good nr-live-dot" : "bg-ink3"}`} />{live ? "Live" : "Live off"}
+              <span className={`h-2 w-2 rounded-full ${live ? "bg-s1 nr-live-dot" : "bg-ink3"}`} />{live ? "Live" : "Live off"}
             </button>
           </div>}>
           {detail ? <Stage key={`${detail.row.id}`} d={detail} models={o?.models ?? {}} /> :
@@ -205,7 +213,7 @@ export default function NeuroRoutePage() {
         </Panel>
       </div>
       {o && <SimBanner simulated={o.simulated} what="Costs and response times on this page" />}
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid gap-x-10 gap-y-8 xl:grid-cols-5">
         <TryIt o={o} onRun={onRun} className="xl:col-span-3" />
         {o && <ComplexityPanel o={o} className="xl:col-span-2" />}
       </div>
@@ -214,23 +222,39 @@ export default function NeuroRoutePage() {
   );
 }
 
-// ---------------------------------------------------------------- savings strip
-function Savings({ o }: { o: Overview }) {
+// ---------------------------------------------------------------- savings
+// Measured (side-by-side runs) and estimated (planning-time) savings are never merged: two figures, two labels.
+function Headline({ o }: { o: Overview }) {
   const t = o.totals, m = o.measured;
+  return (
+    <div className="grid flex-[0_1_520px] grid-cols-2 border-t border-ink">
+      <div className="border-r border-line pr-4 pt-3">
+        <div className="kicker">Measured saving · {m.pairs} side-by-side run{m.pairs === 1 ? "" : "s"}</div>
+        <div className="display num mt-1 text-[56px] leading-none text-s1" style={{ letterSpacing: "-0.04em" }}><CountText text={m.pairs ? pct0(m.saved_pct) : "–"} /></div>
+        <div className="mt-1.5 text-[12.5px] text-ink2">{m.pairs ? <>{usdAuto(m.adaptive_usd)} vs {usdAuto(m.fixed_usd)} fixed{m.adaptive_latency_ms != null && m.fixed_latency_ms != null ? ` · ${ms(m.adaptive_latency_ms)} vs ${ms(m.fixed_latency_ms)}` : ""}</> : "Run a question with “compare” below"}</div>
+      </div>
+      <div className="pl-4 pt-3">
+        <div className="kicker">Estimated saving · {t.requests} request{t.requests === 1 ? "" : "s"}</div>
+        <div className="display num mt-1 text-[56px] leading-none text-ink" style={{ letterSpacing: "-0.04em" }}><CountText text={pct0(t.saved_pct)} /></div>
+        <div className="mt-1.5 text-[12.5px] text-ink2">vs planned fixed cost of {usdAuto(t.fixed_cost_usd)}</div>
+      </div>
+    </div>
+  );
+}
+
+function Savings({ o }: { o: Overview }) {
+  const t = o.totals;
   const est = o.simulated ? "Estimated, demo mode" : "From provider prices";
   return (
     <div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-x-8 gap-y-5 md:grid-cols-4">
         <Tile label={`AI requests (${o.days} days)`} value={String(t.requests)} hint={`${t.escalated_requests} escalated · ${t.low_confidence} flagged unsure`} />
         <Tile label="NeuroRoute spent" value={usdAuto(t.cost_usd)} hint={est} />
-        <Tile label="Fixed pipeline (estimate)" value={usdAuto(t.fixed_cost_usd)} hint="Largest model on every request (planning estimate)" muted />
-        <Tile label="Saved vs fixed (est.)" value={pct0(t.saved_pct)} hint={`${usdAuto(t.saved_usd)} less`} tone="good" />
-        <Tile label="Saved, measured" value={m.pairs ? pct0(m.saved_pct) : "–"} tone={m.pairs ? "good" : undefined}
-          hint={m.pairs ? `${m.pairs} question${m.pairs === 1 ? "" : "s"} run both ways · ${usdAuto(m.adaptive_usd)} vs ${usdAuto(m.fixed_usd)}` : "Run a question with “compare” below"} />
+        <Tile label="Fixed pipeline (estimate)" value={usdAuto(t.fixed_cost_usd)} hint="Largest model on every request" muted />
         <Tile label="Average confidence" value={t.avg_confidence != null ? t.avg_confidence.toFixed(2) : "–"} hint={t.avg_latency_ms != null ? `Average time ${ms(t.avg_latency_ms)}` : undefined} />
       </div>
-      <details className="mt-2 text-xs text-ink2">
-        <summary className="cursor-pointer select-none text-ink3 hover:text-ink2">How savings are worked out</summary>
+      <details className="mt-3 text-xs text-ink2">
+        <summary className="cursor-pointer select-none text-ink2 underline decoration-dotted underline-offset-2 hover:text-ink">How savings are worked out</summary>
         <p className="mt-1 max-w-4xl">{o.method}</p>
       </details>
     </div>
@@ -239,10 +263,10 @@ function Savings({ o }: { o: Overview }) {
 
 function Tile({ label, value, hint, tone, muted }: { label: string; value: string; hint?: ReactNode; tone?: "good"; muted?: boolean }) {
   return (
-    <div className="min-w-0 rounded-lg border border-line bg-panel px-4 py-3">
-      <div className="truncate text-xs text-ink2">{label}</div>
-      <div className={`num mt-1.5 text-xl font-semibold tracking-tight ${tone === "good" ? "text-good" : muted ? "text-ink2" : "text-ink"}`}><CountText text={value} /></div>
-      {hint && <div className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-ink2" title={typeof hint === "string" ? hint : undefined}>{hint}</div>}
+    <div className="min-w-0 border-t border-ink pb-1 pt-3">
+      <div className="kicker truncate">{label}</div>
+      <div className={`display num mt-1 text-[32px] leading-tight ${tone === "good" ? "text-s1" : muted ? "text-ink2 line-through decoration-1" : "text-ink"}`}><CountText text={value} /></div>
+      {hint && <div className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-ink2" title={typeof hint === "string" ? hint : undefined}>{hint}</div>}
     </div>
   );
 }
@@ -338,37 +362,37 @@ function Stage({ d, models }: { d: Detail; models: Overview["models"] }) {
           )}
 
           {/* stage ring */}
-          <circle cx={CX} cy={CY} r={RING_R} fill="none" stroke="var(--color-line2)" strokeWidth={10} />
+          <circle cx={CX} cy={CY} r={RING_R + 14} fill="none" stroke="var(--color-line)" strokeWidth={1} />
+          <circle cx={CX} cy={CY} r={RING_R} fill="none" stroke="var(--color-line2)" strokeWidth={8} />
           {RING.map((s, k) => {
             const a0 = -180 + k * 45 + 3, a1 = a0 + 39;
             const on = visitedStages.has(s.key), cur = k === ringIdx;
             const [lx, ly] = polar(a0 + 19.5, RING_R + 26);
             return (
               <g key={s.key}>
-                <path d={arc(a0, a1, RING_R)} fill="none" strokeWidth={10} strokeLinecap="round"
-                  stroke={cur ? toneColor(b.tone) : on ? alpha("var(--color-s1)", 55) : "transparent"} className={cur ? "nr-ring-cur" : undefined} />
-                <text x={lx} y={ly + 3} textAnchor={lx < CX - 8 ? "end" : lx > CX + 8 ? "start" : "middle"} fontSize={11}
-                  fill={cur ? "var(--color-ink)" : on ? "var(--color-ink2)" : "var(--color-ink3)"} fontWeight={cur ? 600 : 400}>{s.label}</text>
+                <path d={arc(a0, a1, RING_R)} fill="none" strokeWidth={cur ? 12 : 8} strokeLinecap="butt"
+                  stroke={cur ? toneColor(b.tone) : on ? "var(--color-ink)" : "transparent"} className={cur ? "nr-ring-cur" : undefined} />
+                <text x={lx} y={ly + 3} textAnchor={lx < CX - 8 ? "end" : lx > CX + 8 ? "start" : "middle"} fontSize={9.5} fontFamily="var(--font-mono)" letterSpacing="0.06em" style={{ textTransform: "uppercase" }}
+                  fill={cur ? toneColor(b.tone) : on ? "var(--color-ink)" : "var(--color-ink3)"} fontWeight={cur ? 600 : 400}>{s.label}</text>
               </g>
             );
           })}
 
           {/* NeuroRoute core */}
-          <circle cx={CX} cy={CY} r={R} fill="var(--color-panel)" stroke={done ? toneColor(b.tone) : "var(--color-s1)"} strokeWidth={2} />
-          <circle cx={CX} cy={CY} r={R - 8} fill={alpha("var(--color-s1)", 7)} />
+          <circle cx={CX} cy={CY} r={R} fill="var(--color-page)" stroke={done ? toneColor(b.tone) : "var(--color-ink)"} strokeWidth={1.5} />
           <foreignObject x={CX - R + 8} y={CY - 52} width={(R - 8) * 2} height={104}>
             <div className="flex h-full flex-col items-center justify-center text-center leading-tight">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-s1-ink">NeuroRoute</div>
-              <div key={i} className="nr-fade mt-1 text-[13px] font-semibold text-ink">{coreLabel(b)}</div>
-              <div className="mt-0.5 text-[10.5px] text-ink2">{coreSub(b, d)}</div>
+              <div className="kicker !text-[9px] !text-s1-ink">NeuroRoute</div>
+              <div key={i} className="display nr-fade mt-1 text-[17px] leading-tight text-ink">{coreLabel(b)}</div>
+              <div className="mt-0.5 text-[10.5px] italic text-ink2">{coreSub(b, d)}</div>
             </div>
           </foreignObject>
 
           {/* input card */}
           <foreignObject x={IN.x} y={IN.y} width={IN.w} height={IN.h}>
-            <div className={`flex h-full flex-col rounded-lg border bg-panel p-3 ${i === 0 ? "border-s1" : "border-line"}`}>
-              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-ink3"><Icon name="input" size={11} />Input · {d.row.feature_label}</div>
-              <div className="mt-1.5 line-clamp-5 text-[12px] leading-snug text-ink">{d.trace.query}</div>
+            <div className={`flex h-full flex-col border-t-2 pt-2.5 ${i === 0 ? "border-s1" : "border-ink"}`}>
+              <div className="kicker !text-[9.5px]">Request #{d.row.id} · {d.row.feature_label}</div>
+              <div className="display mt-1.5 line-clamp-5 text-[15px] italic leading-snug text-ink">“{d.trace.query}”</div>
             </div>
           </foreignObject>
 
@@ -379,10 +403,10 @@ function Stage({ d, models }: { d: Detail; models: Overview["models"] }) {
             return (
               <foreignObject key={r} x={TX} y={tierY(k)} width={TW} height={TH}>
                 <div className={`flex h-full items-center gap-2.5 rounded-lg border px-3 transition-colors duration-300 ${cur ? "" : used ? "" : "opacity-60"}`}
-                  style={{ borderColor: cur || used ? ROLE_COLOR[r] : "var(--color-line)", background: cur ? alpha(ROLE_COLOR[r], 16) : "var(--color-panel)", borderWidth: cur ? 2 : 1 }}>
+                  style={{ borderColor: cur ? "var(--color-s1)" : used ? "var(--color-ink)" : "var(--color-line)", background: cur ? alpha("var(--color-s1)", 8) : "transparent", borderWidth: cur ? 2 : 1 }}>
                   <span className="h-6 w-1.5 shrink-0 rounded-full" style={{ background: ROLE_COLOR[r] }} />
                   <div className="min-w-0">
-                    <div className="text-[12px] font-semibold text-ink">{ROLE_SHORT[r]}{r === "verifier" ? "" : " model"}</div>
+                    <div className="display text-[14px] font-medium text-ink">{ROLE_SHORT[r]}{r === "verifier" ? "" : " model"}</div>
                     <div className="truncate text-[10.5px] text-ink2">{m?.name ?? "–"}</div>
                     {m && <div className="num text-[10px] text-ink3">${m.price_in_per_m} / ${m.price_out_per_m} per M tokens</div>}
                   </div>
@@ -393,9 +417,9 @@ function Stage({ d, models }: { d: Detail; models: Overview["models"] }) {
 
           {/* output card */}
           <foreignObject x={OUT.x} y={OUT.y} width={OUT.w} height={OUT.h}>
-            <div className={`flex h-full flex-col rounded-lg border bg-panel p-3 transition-opacity duration-300 ${done ? "" : "opacity-40"}`}
-              style={{ borderColor: done ? toneColor(b.tone) : "var(--color-line)" }}>
-              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-ink3"><Icon name="check" size={11} />Output</div>
+            <div className={`flex h-full flex-col border-t-2 pt-2.5 transition-opacity duration-300 ${done ? "" : "opacity-40"}`}
+              style={{ borderColor: done ? toneColor(b.tone) : "var(--color-ink)" }}>
+              <div className="kicker !text-[9.5px]">Answer</div>
               {done ? <>
                 <div className="mt-1.5 line-clamp-3 text-[11.5px] leading-snug text-ink">{answer || "–"}</div>
                 <div className="mt-auto space-y-0.5 pt-1 text-[10.5px] text-ink2">
@@ -413,7 +437,7 @@ function Stage({ d, models }: { d: Detail; models: Overview["models"] }) {
         <div className="flex flex-wrap items-center gap-3">
           <div className="min-w-0 flex-1" aria-live="polite">
             <div className="flex items-center gap-2 text-[13px] font-medium text-ink">
-              <span className="num rounded bg-raised px-1.5 text-[11px] text-ink2">{i + 1}/{beats.length}</span>
+              <span className="num font-mono text-[11px] text-s1-ink">{String(i + 1).padStart(2, "0")}/{String(beats.length).padStart(2, "0")}</span>
               <span style={{ color: b.tone ? toneColor(b.tone) : undefined }}>{b.title}</span>
             </div>
             <div className="mt-0.5 truncate text-xs text-ink2" title={b.detail}>{b.detail}</div>

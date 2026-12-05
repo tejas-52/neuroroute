@@ -2,126 +2,147 @@
 
 /* NeuroRoute design tokens. Dark by default, light on request; colour only where it carries meaning.
    `static` keeps every token in the output, because components also read them from JS (var(--color-…)). */
+/* SpectoV "Ledger" design tokens: an editorial, print-inspired system. Warm paper, black ink and one
+   vermilion signal colour; serif display numerals, hairline rules instead of cards, square corners.
+   The default block is the night edition (dark); the light paper edition sits under data-theme="light"
+   and is the default theme. `static` keeps every token in the output, because components also read
+   them from JS (var(--color-…)). Colour still follows meaning: vermilion = interaction and "NeuroRoute". */
 @theme static {
-  --color-page: #0B0F14;      /* app background */
-  --color-panel: #111720;     /* panels, sidebar */
-  --color-raised: #171F2B;    /* hovered rows, popovers, inspector */
-  --color-sunken: #0E131A;    /* wells: code, inputs, graph canvas */
-  --color-line: #27313D;      /* 1px borders */
-  --color-line2: #1D2530;     /* faint dividers inside panels */
-  --color-line-hover: #36424F;
-  --color-ink: #E8EDF4;       /* primary text */
-  --color-ink2: #929EAD;      /* secondary text */
-  --color-ink3: #6F7B8B;      /* tertiary: axis ticks, placeholders (decorative only) */
-  --color-s1: #4F8CFF;        /* interaction accent */
-  --color-accent: #4F8CFF;
-  --color-s1-hover: #6A9DFF;
-  --color-s1-ink: #8DB4FF;    /* accent text on a tinted chip */
-  --color-good: #22A06B;
-  --color-good-ink: #4CC38A;
-  --color-good-ink2: #7AD3A8;
-  --color-warn: #D99A36;
-  --color-warn-ink: #E7B867;
-  --color-warn-ink2: #E2C08C;
-  --color-warn-ink3: #F0CF97;
-  --color-crit: #E15B64;
-  --color-crit-ink: #F08A91;
+  --color-page: #12110E;      /* app background */
+  --color-panel: #1A1814;     /* lifted surfaces */
+  --color-raised: #24211C;    /* hovered rows, popovers */
+  --color-sunken: #15130F;    /* wells: code, inputs, graph canvas */
+  --color-line: #3A362F;      /* hairline rules */
+  --color-line2: #29261F;     /* faint dividers */
+  --color-line-hover: #575145;
+  --color-ink: #F1ECE2;       /* primary text, heavy rules */
+  --color-ink2: #ADA696;      /* secondary text */
+  --color-ink3: #807A6C;      /* tertiary (decorative only) */
+  --color-s1: #E5633F;        /* vermilion: interaction accent */
+  --color-accent: #E5633F;
+  --color-on-accent: #12110E; /* text on a vermilion fill */
+  --color-s1-hover: #EE7A58;
+  --color-s1-ink: #F29A7E;
+  --color-good: #4DA872;
+  --color-good-ink: #79C597;
+  --color-good-ink2: #9AD3AF;
+  --color-warn: #D9A040;
+  --color-warn-ink: #E7BC6E;
+  --color-warn-ink2: #E8C890;
+  --color-warn-ink3: #F0D5A2;
+  --color-crit: #E0606A;
+  --color-crit-ink: #EE8C93;
   --color-crit-ink2: #F2B6BA;
   --color-crit-ink3: #F7CDD0;
-  --color-info: #8995A5;
-  --color-violet: #A38BC9;
-  --color-violet-ink: #C9B6E8;
+  --color-info: #9A9383;
+  --color-violet: #B08CA8;
+  --color-violet-ink: #D3B5CC;
   /* chart and graph strokes */
-  --color-grid: #1F2833;
-  --color-mute: #3A4656;      /* unused path, reference lines */
-  --color-ghost: #2E3946;     /* skipped / not-used nodes and edges */
-  --color-edge: #2A3441;      /* edge not yet traversed */
-  --color-esc-dim: #4A3D28;   /* escalation edge not yet traversed */
-  --color-node: #2F3A48;      /* finished node border, segmented ring */
-  --color-node-pending: #222B36;
-  --color-flow: #BFD3FF;      /* moving dash on the edge that is running */
-  /* model roles: an ordinal ramp, most contrast = largest model */
-  --color-r-t1: #5A7BA3;
-  --color-r-t2: #8CA6C9;
-  --color-r-t3: #C6D5EA;
-  --color-r-code: #5FA89E;
-  --color-r-none: #4B5563;
-  --color-fixed: #6B7685;
-  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-grid: #29261F;
+  --color-mute: #4D483F;
+  --color-ghost: #3A362F;
+  --color-edge: #3A362F;
+  --color-esc-dim: #4E3A2A;
+  --color-node: #46413A;
+  --color-node-pending: #29261F;
+  --color-flow: #F2B49E;
+  /* model roles: an ordinal ink ramp, most contrast = largest model */
+  --color-r-t1: #6A6457;
+  --color-r-t2: #A39C8B;
+  --color-r-t3: #EAE4D8;
+  --color-r-code: #6FA597;
+  --color-r-none: #575144;
+  --color-fixed: #807A6C;
+  --font-sans: "Inter Tight Variable", "Inter Tight", "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Fraunces Variable", "Fraunces", Georgia, "Times New Roman", serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --text-2xs: 11px;
   --text-2xs--line-height: 16px;
+  /* print has square corners; pills and avatars keep rounded-full */
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius: 2px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --radius-xl: 4px;
+  --radius-2xl: 6px;
 }
 
 :root {
   color-scheme: dark;
-  --nr-cursor: rgba(255, 255, 255, 0.03);
-  --nr-scroll: #2C3746;
-  --nr-skel-a: #151C26; --nr-skel-b: #1B2430;
-  --nr-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --nr-cursor: rgba(255, 250, 240, 0.035);
+  --nr-scroll: #3A362F;
+  --nr-skel-a: #1C1A16; --nr-skel-b: #25221D;
+  --nr-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
   --nr-shadow-lg: 0 0 40px rgba(0, 0, 0, 0.5);
-  --nr-select: rgba(79, 140, 255, 0.35);
+  --nr-select: rgba(229, 99, 63, 0.32);
 }
 
-/* Light theme: same roles, re-tuned for a white surface (text tints darken so chips keep ≥4.5:1). */
+/* Paper edition (default): same roles on warm paper; text tints darkened so chips keep >=4.5:1. */
 :root[data-theme="light"] {
   color-scheme: light;
-  --color-page: #F6F7F9;
-  --color-panel: #FFFFFF;
-  --color-raised: #F1F3F6;
-  --color-sunken: #F7F8FA;
-  --color-line: #DCE1E7;
-  --color-line2: #EBEEF2;
-  --color-line-hover: #C3CBD5;
-  --color-ink: #0E1621;
-  --color-ink2: #586474;
-  --color-ink3: #8A94A3;
-  --color-s1: #2C6BE8;
-  --color-accent: #2C6BE8;
-  --color-s1-hover: #1F59CC;
-  --color-s1-ink: #1D55C4;
-  --color-good: #1B8556;
-  --color-good-ink: #146B45;
-  --color-good-ink2: #146B45;
-  --color-warn: #C2821F;
-  --color-warn-ink: #85560F;
-  --color-warn-ink2: #7A4F0E;
-  --color-warn-ink3: #5E3D0B;
-  --color-crit: #D2434D;
-  --color-crit-ink: #B0303A;
-  --color-crit-ink2: #A02B34;
-  --color-crit-ink3: #82222A;
-  --color-info: #6B7685;
-  --color-violet: #7D63B3;
-  --color-violet-ink: #5B4590;
-  --color-grid: #EAEDF1;
-  --color-mute: #B5BEC9;
-  --color-ghost: #CDD3DB;
-  --color-edge: #D5DBE2;
-  --color-esc-dim: #ECD9B8;
-  --color-node: #CFD6DE;
-  --color-node-pending: #E4E8ED;
-  --color-flow: #8FB2F5;
-  --color-r-t1: #A3B8D4;
-  --color-r-t2: #6585B0;
-  --color-r-t3: #2D4A75;
-  --color-r-code: #3C887E;
-  --color-r-none: #A0A8B3;
-  --color-fixed: #8A94A3;
-  --nr-cursor: rgba(14, 22, 33, 0.04);
-  --nr-scroll: #C9D0D9;
-  --nr-skel-a: #EEF1F4; --nr-skel-b: #E3E7EC;
-  --nr-shadow: 0 8px 24px rgba(16, 24, 40, 0.10);
-  --nr-shadow-lg: 0 0 40px rgba(16, 24, 40, 0.16);
-  --nr-select: rgba(44, 107, 232, 0.22);
+  --color-page: #F4F0E8;
+  --color-panel: #FAF7F1;
+  --color-raised: #EDE7DB;
+  --color-sunken: #EFEAE0;
+  --color-line: #CFC8B8;
+  --color-line2: #E2DBCC;
+  --color-line-hover: #A39C8C;
+  --color-ink: #16140F;
+  --color-ink2: #5B564B;
+  --color-ink3: #8A8373;
+  --color-s1: #C2391F;
+  --color-accent: #C2391F;
+  --color-on-accent: #FFF8F0;
+  --color-s1-hover: #A42E17;
+  --color-s1-ink: #A42E17;
+  --color-good: #2F7D4F;
+  --color-good-ink: #22603B;
+  --color-good-ink2: #22603B;
+  --color-warn: #B7791F;
+  --color-warn-ink: #7A4F0E;
+  --color-warn-ink2: #6E470D;
+  --color-warn-ink3: #5A3A0B;
+  --color-crit: #A3242F;
+  --color-crit-ink: #8A1E27;
+  --color-crit-ink2: #7E1B24;
+  --color-crit-ink3: #66161D;
+  --color-info: #6B6557;
+  --color-violet: #7A5C7E;
+  --color-violet-ink: #5E4561;
+  --color-grid: #E2DBCC;
+  --color-mute: #B8B09F;
+  --color-ghost: #D3CBBB;
+  --color-edge: #D3CBBB;
+  --color-esc-dim: #EBCFBF;
+  --color-node: #C9C1B0;
+  --color-node-pending: #E5DED0;
+  --color-flow: #E08A72;
+  --color-r-t1: #B8B09F;
+  --color-r-t2: #7D7666;
+  --color-r-t3: #16140F;
+  --color-r-code: #3C7A70;
+  --color-r-none: #A39C8C;
+  --color-fixed: #8A8373;
+  --nr-cursor: rgba(22, 20, 15, 0.04);
+  --nr-scroll: #CFC8B8;
+  --nr-skel-a: #ECE6DA; --nr-skel-b: #E2DBCC;
+  --nr-shadow: 0 10px 28px rgba(40, 30, 10, 0.12);
+  --nr-shadow-lg: 0 0 40px rgba(40, 30, 10, 0.16);
+  --nr-select: rgba(194, 57, 31, 0.2);
 }
 
 body {
   background: var(--color-page); color: var(--color-ink);
-  font-family: var(--font-sans); font-size: 13px; line-height: 1.45;
-  font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  font-family: var(--font-sans); font-size: 13.5px; line-height: 1.45;
+  font-feature-settings: "ss01"; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
 }
 .num, td, .tabular { font-variant-numeric: tabular-nums; }
+/* Ledger typography helpers: serif display for headlines and big numerals, small mono caps for labels */
+.font-display, .display { font-family: var(--font-display); font-optical-sizing: auto; font-variation-settings: "SOFT" 0, "WONK" 0; letter-spacing: -0.02em; }
+.kicker { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--color-ink2); }
+.rule-heavy { border-color: var(--color-ink) !important; }
+.leader { flex: 1; border-bottom: 1px dotted var(--color-line-hover); transform: translateY(-4px); }
 .mono { font-family: var(--font-mono); font-size: 0.92em; letter-spacing: -0.01em; }
 ::selection { background: var(--nr-select); }
 
