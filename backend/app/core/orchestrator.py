@@ -1,6 +1,7 @@
 """Orchestrator: classify → estimate complexity → plan → execute → respond."""
 from __future__ import annotations
 
+import base64
 import time
 import uuid
 from datetime import datetime, timezone
@@ -8,7 +9,7 @@ from typing import Any, Protocol
 
 from app.config import Settings
 from app.core.budget import BudgetLimits, BudgetTracker
-from app.core.classifier import InputClassifier, severity_for
+from app.core.classifier import InputClassifier, Severity, severity_for
 from app.core.complexity import ComplexityEstimator
 from app.core.confidence import Calibrator, ConfidenceEngine
 from app.core.data_services import DataServices, NullDataServices
@@ -16,14 +17,15 @@ from app.core.escalation import EscalationEngine
 from app.core.graph_executor import GraphExecutor, RunContext
 from app.core.learned_router import LearnedRouter
 from app.core.planner import Planner, load_routing_config, tuned_dir as tuned_dir_for
+from app.models.base import ModelError
 from app.models.registry import ModelRegistry
-from app.schemas.query import QueryRequest, QueryResponse, Status, UsageSummary
+from app.schemas.query import AUDIO_PLACEHOLDER, QueryRequest, QueryResponse, Status, UsageSummary
 
 
 class Orchestrator(Protocol):
     async def run(self, request: QueryRequest, *, sim_hints: dict[str, Any] | None = None,
                   data: DataServices | None = None, cues: dict[str, list[str]] | None = None,
-                  context: dict[str, Any] | None = None) -> QueryResponse: ...
+                  context: dict[str, Any] | None = None, retrieve_with_sql: bool | None = None) -> QueryResponse: ...
 
 
 def resolve_thresholds(settings: Settings, routing_cfg: dict[str, Any]) -> tuple[float, float, str]:
@@ -72,33 +74,73 @@ class NeuroRouteOrchestrator:
         self.escalation = EscalationEngine(self.conf_high, self.conf_low, settings.nr_max_escalations)
         self.executor = GraphExecutor()
 
-    def budget_for(self, request: QueryRequest) -> BudgetTracker:
+    def budget_for(self, request: QueryRequest, cx: Any = None, critical: bool = False) -> BudgetTracker:
+        """The request's budget. A caller's explicit limits win; otherwise the configured default is scaled by how
+        hard and how risky the question is (routing.yaml budget_scaling), so easy questions get a small allowance
+        and high-risk ones room for several models and a verifier."""
         s, b = self.settings, request.budget
+        f, note = 1.0, None
+        sc = self.routing_cfg.get("budget_scaling") or {}
+        if sc.get("enabled") and not (b and (b.max_usd or b.max_tokens or b.max_ms)) and cx is not None:
+            f = float(sc.get("base", 0.6)) + float(sc.get("per_complexity", 1.2)) * cx.score
+            if critical:
+                f *= float(sc.get("critical_factor", 1.5))
+            f = max(float(sc.get("min_factor", 0.6)), min(float(sc.get("max_factor", 2.0)), f))
+            note = (f"budget ${s.nr_budget_usd_per_request * f:.4f} = default × {f:.2f} "
+                    f"(complexity {cx.score:.2f}{', critical risk' if critical else ''})")
         return BudgetTracker(BudgetLimits(
-            max_usd=(b.max_usd if b and b.max_usd else s.nr_budget_usd_per_request),
-            max_tokens=(b.max_tokens if b and b.max_tokens else s.nr_budget_tokens_per_request),
-            max_ms=(b.max_ms if b and b.max_ms else s.nr_budget_ms_per_request),
+            max_usd=(b.max_usd if b and b.max_usd else s.nr_budget_usd_per_request * f),
+            max_tokens=(b.max_tokens if b and b.max_tokens else int(s.nr_budget_tokens_per_request * f)),
+            max_ms=(b.max_ms if b and b.max_ms else int(s.nr_budget_ms_per_request * max(1.0, f))),
             reserve_fraction=self.routing_cfg.get("final_reserve_fraction", 0.15),
-        ))
+        ), allocation_note=note)
+
+    async def _transcribe(self, request: QueryRequest) -> tuple[str, dict[str, Any] | None, str | None]:
+        """Speech → text before classification. Returns (query, transcript record, reason audio was not processed)."""
+        audio = [a for a in request.attachments if a.kind == "audio"]
+        if request.input_modality == "voice" and not audio:
+            return request.query, {"text": request.query, "source": "device", "role": None, "model": "browser speech recognition",
+                                   "reason": "spoken question, transcribed on the user's device before it reached NeuroRoute"}, None
+        if not audio:
+            return request.query, None, None
+        if not self.registry.has("audio"):
+            why = "audio attached, but no speech-to-text model is configured (NR_MODEL_AUDIO); answering from the typed text only"
+            return request.query, None, why
+        a = audio[0]
+        try:
+            res = await self.registry.get("audio").transcribe(base64.b64decode(a.data), a.mime, a.name or "audio")
+        except (ModelError, ValueError) as e:
+            return request.query, None, f"audio attached, but transcription failed ({e}); answering from the typed text only"
+        typed = "" if request.query == AUDIO_PLACEHOLDER else request.query
+        query = f"{typed}\n{res.text}".strip() if typed else res.text
+        return query, {"text": res.text, "source": "server", "role": "audio", "model": res.model_id, "latency_ms": round(res.latency_ms, 1),
+                       "reason": "audio attached → speech-to-text first, so routing reads what was said"}, None
 
     async def run(self, request: QueryRequest, *, sim_hints: dict[str, Any] | None = None,
                   data: DataServices | None = None, cues: dict[str, list[str]] | None = None,
-                  context: dict[str, Any] | None = None) -> QueryResponse:
+                  context: dict[str, Any] | None = None, retrieve_with_sql: bool | None = None) -> QueryResponse:
         """data: per-request data services (a department desk passes the asker's scoped data);
-        cues: extra classifier cue words for that desk; context: stored with the routing record."""
+        cues: extra classifier cue words for that desk; context: stored with the routing record;
+        retrieve_with_sql: override routing.yaml's setting for this request (None = use the config)."""
         t0 = time.perf_counter()
-        cls = self.classifier.classify(request.query, cues)
-        cx = self.complexity.estimate(request.query, cls)
+        query, transcript, audio_skipped = await self._transcribe(request)
+        images = [a for a in request.attachments if a.kind == "image"]
+        modal = {"images": [{"mime": a.mime, "name": a.name} for a in images], "transcript": transcript, "audio_skipped": audio_skipped}
+        cls = self.classifier.classify(query, cues)
+        cx = self.complexity.estimate(query, cls)
         cls.severity = severity_for(cx.score, cls.risk_flags)
-        budget = self.budget_for(request)
-        plan = self.planner.plan(request.query, cls, cx, budget, policy=request.mode)
+        budget = self.budget_for(request, cx, critical=cls.severity == Severity.CRITICAL)
+        plan = self.planner.plan(query, cls, cx, budget, policy=request.mode, retrieve_with_sql=retrieve_with_sql, modal=modal)
         fixed_estimate = (plan.decision.estimated_cost_usd if request.mode == "fixed"
-                          else self.planner.plan(request.query, cls, cx, budget, policy="fixed").decision.estimated_cost_usd)
+                          else self.planner.plan(query, cls, cx, budget, policy="fixed", modal=modal).decision.estimated_cost_usd)
         ctx = RunContext(
-            query=request.query, cls=cls, cx=cx, budget=budget, settings=self.settings,
+            query=query, cls=cls, cx=cx, budget=budget, settings=self.settings,
             registry=self.registry, data=data if data is not None else self.data, planner=self.planner, confidence=self.confidence,
             escalation=self.escalation, policy=request.mode, sim_hints=sim_hints or {},
+            images=[a.data_url() for a in images],
         )
+        if audio_skipped:
+            ctx.notes.append(audio_skipped)
         planning_ms = (time.perf_counter() - t0) * 1000
         await self.executor.run(plan.graph, ctx)
 
@@ -134,7 +176,7 @@ class NeuroRouteOrchestrator:
         return QueryResponse(
             request_id=str(uuid.uuid4()),
             created_at=datetime.now(timezone.utc),
-            query=request.query,
+            query=query,
             mode=request.mode,
             provider_mode=self.registry.provider_mode,
             status=status,

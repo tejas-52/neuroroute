@@ -37,10 +37,10 @@ def tuned_dir(config_dir: Path, provider_mode: str) -> Path:
 def load_routing_config(config_dir: Path, use_tuned: bool = True, provider_mode: str = "mock") -> dict[str, Any]:
     """routing.yaml (hand-set), then config/tuned/<mode>/routing_tuned.yaml (written by training) on top,
     but only when it was trained in the same provider mode."""
-    cfg = yaml.safe_load((config_dir / "routing.yaml").read_text()) or {}
+    cfg = yaml.safe_load((config_dir / "routing.yaml").read_text(encoding="utf-8")) or {}
     tuned = tuned_dir(config_dir, provider_mode) / "routing_tuned.yaml"
     if use_tuned and tuned.exists():
-        t = yaml.safe_load(tuned.read_text()) or {}
+        t = yaml.safe_load(tuned.read_text(encoding="utf-8")) or {}
         if (t.get("trained") or {}).get("provider_mode", provider_mode) == provider_mode:
             cfg |= t
     return cfg
@@ -111,6 +111,11 @@ class Planner:
         if cls.data_need == "both" and tier < ROLE_TIER[mins["data_both"]]:
             tier = ROLE_TIER[mins["data_both"]]
             reasons.append(f"needs SQL + document synthesis → at least {mins['data_both']}")
+        if mins.get("relational") and cx.features.get("relational", 0) > 0 and cls.data_need != "none" \
+                and tier < ROLE_TIER[mins["relational"]]:
+            tier = ROLE_TIER[mins["relational"]]
+            reasons.append(f"links records or reasons over dates → at least {mins['relational']} "
+                           "(lighter models answered these confidently and wrongly)")
         role = TIER_ROLE[tier]
         if (
             cls.primary_task == TaskType.CODING
@@ -131,10 +136,23 @@ class Planner:
         cx: ComplexityResult,
         budget: BudgetTracker,
         policy: str = "adaptive",
+        retrieve_with_sql: bool | None = None,
+        modal: dict[str, Any] | None = None,
     ) -> PlanResult:
+        """modal: {"images": [...], "transcript": {...} | None, "audio_skipped": str | None} from the orchestrator."""
         if policy == "fixed":
-            return self._plan_fixed(query, cls, cx)
+            return self._plan_fixed(query, cls, cx, modal)
         reasons: list[str] = []
+        if budget.allocation_note:
+            reasons.append(budget.allocation_note)
+        # Company questions sent to SQL also search the documents: on real models, 29 of 45 answers lost to the
+        # fixed pipeline skipped retrieval while the right figure sat in a document. Search adds only context
+        # tokens on the chosen model; a wrong record from SQL costs the whole answer.
+        if retrieve_with_sql is None:
+            retrieve_with_sql = bool(self.cfg.get("retrieve_with_sql", True))
+        widened = cls.data_need == "sql" and cls.is_enterprise and retrieve_with_sql
+        if widened:
+            cls = cls.model_copy(update={"data_need": "both"})
         role = self.choose_role(cls, cx, reasons)
         inp, out = self.est_model_tokens(cls, query)
 
@@ -147,8 +165,13 @@ class Planner:
         v_in, v_out = inp + out, 60
 
         # budget-aware downgrade: keep the plan inside the budget (minus the final reserve)
+        n_img = len((modal or {}).get("images") or []) if "vision" in self.available else 0
+        vision_usd = self.est_cost("vision", 260 + 600 * n_img, 400) if n_img else 0.0
+        if n_img:
+            inp += 400  # the image description arrives as evidence
+
         def plan_cost(r: str, verify: bool) -> float:
-            return self.est_cost(r, inp, out) + (self.est_cost("verifier", v_in, v_out) if verify else 0.0)
+            return vision_usd + self.est_cost(r, inp, out) + (self.est_cost("verifier", v_in, v_out) if verify else 0.0)
 
         while not budget.can_afford(plan_cost(role, want_verify), inp + out + (v_in + v_out) * want_verify)[0]:
             if want_verify:
@@ -164,9 +187,9 @@ class Planner:
             break
 
         g = ExecutionGraph()
-        self._add_front(g, cls, cx)
+        self._add_front(g, cls, cx, modal)
         deps = ["complexity"]
-        data_nodes: list[str] = []
+        data_nodes: list[str] = self._add_vision(g, modal, deps)
         if cls.data_need in ("sql", "both"):
             g.add(Node(id="sql", kind=NodeKind.SQL, depends_on=deps,
                        reason=f"structured question (cues: {', '.join(cls.evidence.get('sql', [])[:3]) or 'enterprise data'})"))
@@ -174,7 +197,8 @@ class Planner:
         if cls.data_need in ("rag", "both"):
             g.add(Node(id="retrieve", kind=NodeKind.RETRIEVE, depends_on=deps,
                        params={"top_k": self.cfg["retrieval_top_k"]},
-                       reason="needs company knowledge-base text" if cls.is_enterprise else "refers to documents"))
+                       reason=("documents searched alongside SQL: they often hold figures the tables lack" if widened
+                               else "needs company knowledge-base text" if cls.is_enterprise else "refers to documents")))
             data_nodes.append("retrieve")
         if cls.data_need == "none":
             g.skip(NodeKind.SQL, "no company data needed")
@@ -194,8 +218,14 @@ class Planner:
                        reason="question needs current external information"))
             tool_nodes.append("web_search")
 
+        # how hard the model should think: reasoning models get a low effort on easy questions (faster, fewer tokens)
+        effort = None
+        if self.specs[role].reasoning_effort:
+            low_below = float(self.cfg.get("low_effort_below", 0.25))
+            effort = "low" if cx.score < low_below and cls.severity != Severity.CRITICAL else "medium"
+            reasons.append(f"reasoning effort {effort} (complexity {cx.score:.2f} {'<' if effort == 'low' else '≥'} {low_below})")
         g.add(Node(id=f"model_{role}", kind=NodeKind.MODEL, depends_on=deps + data_nodes + tool_nodes,
-                   params={"role": role, "model": self.specs[role].display_name},
+                   params={"role": role, "model": self.specs[role].display_name, **({"effort": effort} if effort else {})},
                    reason="; ".join(reasons)))
         last = f"model_{role}"
         if cls.needs_code_exec:
@@ -226,22 +256,49 @@ class Planner:
             ),
         )
 
-    def _add_front(self, g: ExecutionGraph, cls: Classification, cx: ComplexityResult) -> None:
-        g.add(Node(id="classify", kind=NodeKind.CLASSIFY, reason="identify task type, data needs and risk",
+    def _add_front(self, g: ExecutionGraph, cls: Classification, cx: ComplexityResult, modal: dict[str, Any] | None = None) -> None:
+        modal = modal or {}
+        front: list[str] = []
+        t = modal.get("transcript")
+        if t:
+            # speech was turned into text before anything else read the question
+            g.add(Node(id="transcribe", kind=NodeKind.TRANSCRIBE, status=NodeStatus.DONE, params={"role": t.get("role"), "model": t.get("model")},
+                       reason=t["reason"], output={"text": t["text"], "latency_ms": t.get("latency_ms"), "source": t.get("source")}))
+            front = ["transcribe"]
+        else:
+            g.skip(NodeKind.TRANSCRIBE, modal.get("audio_skipped") or "typed question; no speech to transcribe")
+        g.add(Node(id="classify", kind=NodeKind.CLASSIFY, reason="identify task type, data needs and risk", depends_on=front,
                    status=NodeStatus.DONE, output={"summary": cls.explain(), "task_scores": cls.task_scores}))
         g.add(Node(id="complexity", kind=NodeKind.COMPLEXITY, depends_on=["classify"],
                    reason="estimate difficulty to size the model", status=NodeStatus.DONE,
                    output={"score": cx.score, "drivers": cx.top_drivers(), "features": cx.features}))
 
-    def _plan_fixed(self, query: str, cls: Classification, cx: ComplexityResult) -> PlanResult:
+    def _add_vision(self, g: ExecutionGraph, modal: dict[str, Any] | None, deps: list[str], fixed: bool = False) -> list[str]:
+        """An attached image is read by a vision model first; its description becomes evidence. Returns the node ids added."""
+        images = (modal or {}).get("images") or []
+        if not images:
+            g.skip(NodeKind.VISION, "no image attached; text-only route")
+            return []
+        if "vision" not in self.available:
+            g.skip(NodeKind.VISION, f"{len(images)} image(s) attached but no vision model is configured (NR_MODEL_VISION)")
+            return []
+        g.add(Node(id="vision", kind=NodeKind.VISION, depends_on=deps,
+                   params={"role": "vision", "model": self.specs["vision"].display_name, "images": len(images)},
+                   reason=("fixed pipeline: images always go through the vision model" if fixed else
+                           f"{len(images)} image(s) attached → a vision model reads them first; its description and the exact "
+                           "text it transcribes become evidence for the answering model")))
+        return ["vision"]
+
+    def _plan_fixed(self, query: str, cls: Classification, cx: ComplexityResult, modal: dict[str, Any] | None = None) -> PlanResult:
         """Architecture A: the same pipeline for every request."""
         g = ExecutionGraph()
-        self._add_front(g, cls, cx)
+        self._add_front(g, cls, cx, modal)
         g.add(Node(id="sql", kind=NodeKind.SQL, depends_on=["complexity"], reason="fixed pipeline: always query the database"))
         g.add(Node(id="retrieve", kind=NodeKind.RETRIEVE, depends_on=["complexity"],
                    params={"top_k": self.cfg["retrieval_top_k"]}, reason="fixed pipeline: always retrieve"))
+        vis = self._add_vision(g, modal, ["complexity"], fixed=True)
         role = "t3"
-        g.add(Node(id="model_t3", kind=NodeKind.MODEL, depends_on=["sql", "retrieve"],
+        g.add(Node(id="model_t3", kind=NodeKind.MODEL, depends_on=["sql", "retrieve"] + vis,
                    params={"role": role, "model": self.specs[role].display_name},
                    reason="fixed pipeline: always the most capable model"))
         last = "model_t3"

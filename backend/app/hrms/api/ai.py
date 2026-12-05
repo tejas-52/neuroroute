@@ -39,6 +39,7 @@ def _engine_ready(request: Request) -> Any:
 # ------------------------------------------------------------------ policy questions (every employee)
 class AskBody(BaseModel):
     question: str = Field(min_length=3, max_length=1000)
+    voice: bool = False  # spoken, transcribed in the browser
 
 
 SUGGESTIONS = {
@@ -64,9 +65,10 @@ async def ask(body: AskBody, request: Request, p: Principal = Depends(require("a
     st = _engine_ready(request)
     policies = await ai_gateway.policy_index(db, p.org_id)
     data = ai_gateway.HRDataServices(db, p, policies)
-    res = await ai_gateway.run(st, db, p, "policy_qa", body.question.strip(), data)
+    res = await ai_gateway.run(st, db, p, "policy_qa", body.question.strip(), data, voice=body.voice)
     out = res.public()
     out["records"] = data.record_lines  # quoted from the asker's own records, not generated
+    out["route"] = res.route(console=p.can("ai.console"))
     if not out["citations"] and not data.record_lines and res.status == "ok":
         out["notes"].append("No policy passage supported this answer. Confirm it with HR.")
     return out

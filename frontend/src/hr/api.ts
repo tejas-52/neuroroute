@@ -48,6 +48,19 @@ export const http = {
   patch: <T,>(path: string, body: unknown) => request<T>("PATCH", path, body),
   del: <T,>(path: string) => request<T>("DELETE", path),
   upload: <T,>(path: string, form: FormData) => request<T>("POST", path, undefined, form),
+  /** POST and save the file the server returns (e.g. a generated PDF), using its Content-Disposition filename. */
+  download: async (path: string, body: unknown, fallbackName: string) => {
+    const r = await fetch(path, { method: "POST", credentials: "same-origin", body: JSON.stringify(body),
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() } });
+    if (!r.ok) {
+      const ct = r.headers.get("content-type") ?? "";
+      throw new ApiError(r.status, message(ct.includes("application/json") ? await r.json() : await r.text(), r.status));
+    }
+    const name = /filename="([^"]+)"/.exec(r.headers.get("content-disposition") ?? "")?.[1] ?? fallbackName;
+    const url = URL.createObjectURL(await r.blob());
+    const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  },
 };
 
 export const V1 = "/api/v1";

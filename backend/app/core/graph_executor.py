@@ -68,6 +68,7 @@ class RunContext:
     escalation: EscalationEngine
     policy: str = "adaptive"
     sim_hints: dict[str, Any] = field(default_factory=dict)
+    images: list[str] = field(default_factory=list)   # data: URLs of attached images, read by the vision node
     evidence: list[str] = field(default_factory=list)
     computed: list[str] = field(default_factory=list)
     draft_answer: str | None = None
@@ -294,14 +295,31 @@ async def handle_model(node: Node, graph: ExecutionGraph, ctx: RunContext) -> di
         text = ctx.evidence_text()
         md["evidence_hit"] = any(e in ctx.citations or e.split("-C")[0] in ctx.citations or e in text
                                  for e in ctx.sim_hints["evidence_ids"])
-    req = GenRequest(messages=_model_messages(ctx), metadata=md)
+    req = GenRequest(messages=_model_messages(ctx), metadata=md, reasoning_effort=node.params.get("effort"))
     result = await _call_model(node, ctx, role, req)
     cand = Candidate(node_id=node.id, role=role, tier=result.tier, text=result.text,
                      self_confidence=result.self_confidence, truncated=result.truncated)
     ctx.candidates.append(cand)
     return {"model": result.model_id, "answer": result.text[:2000], "tokens_in": result.input_tokens,
             "tokens_out": result.output_tokens, "cost_usd": round(result.cost_usd, 6),
-            "latency_ms": round(result.latency_ms, 1), "self_confidence": result.self_confidence}
+            "latency_ms": round(result.latency_ms, 1), "self_confidence": result.self_confidence,
+            **({"effort": node.params["effort"]} if node.params.get("effort") else {})}
+
+
+async def handle_vision(node: Node, graph: ExecutionGraph, ctx: RunContext) -> dict[str, Any]:
+    """Read the attached image(s) with a vision model. The description is evidence, never the answer itself."""
+    if not ctx.images:
+        raise NodeSkipped("no image data")
+    req = GenRequest(
+        messages=[ChatMessage(role="system", content=prompts.VISION_SYSTEM),
+                  ChatMessage(role="user", content=prompts.vision_user_prompt(ctx.query))],
+        images=ctx.images, metadata={"purpose": "vision", "complexity": ctx.cx.score}, temperature=0.0)
+    result = await _call_model(node, ctx, "vision", req)
+    ctx.used_roles.add("vision")
+    ctx.evidence.insert(0, f"[IMAGE | read by {ctx.registry.specs['vision'].display_name}] {result.text}")
+    return {"model": result.model_id, "description": result.text[:2000], "images": len(ctx.images),
+            "tokens_in": result.input_tokens, "tokens_out": result.output_tokens,
+            "cost_usd": round(result.cost_usd, 6), "latency_ms": round(result.latency_ms, 1)}
 
 
 async def handle_verify(node: Node, graph: ExecutionGraph, ctx: RunContext) -> dict[str, Any]:
@@ -504,6 +522,7 @@ DEFAULT_HANDLERS: dict[NodeKind, Handler] = {
     NodeKind.RETRIEVE: handle_retrieve,
     NodeKind.TOOL: handle_tool,
     NodeKind.MODEL: handle_model,
+    NodeKind.VISION: handle_vision,
     NodeKind.VERIFY: handle_verify,
     NodeKind.CONFIDENCE: handle_confidence,
     NodeKind.ESCALATE: handle_escalate,

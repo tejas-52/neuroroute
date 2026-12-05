@@ -21,6 +21,7 @@ DEFAULT_WEIGHTS: dict[str, float] = {
     "ambiguity": 0.06,
     "tools": 0.10,
     "task_base": 0.25,
+    "relational": 0.15,
 }
 INTERCEPT = 0.04
 TASK_BASE = {
@@ -66,6 +67,8 @@ class ComplexityEstimator:
                 + 0.3 * cls.needs_web,
             ),
             "task_base": TASK_BASE[cls.primary_task],
+            # joins records or reasons over dates/fiscal years: short to read, hard to answer from evidence
+            "relational": min(1.0, float(len(tf.count_hits(query, tf.RELATIONAL)))),
         }
 
     def estimate(self, query: str, cls: Classification) -> ComplexityResult:

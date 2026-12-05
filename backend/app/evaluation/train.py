@@ -122,7 +122,7 @@ async def run_training(settings: Settings, items: list[dict[str, Any]], data: An
     # 2. calibration (train split)
     train_eval = (await evaluate(train, policy=pick, calibration=False))["adaptive"]
     cal = fit_calibration(train_eval["_rows"])
-    (tuned_dir / "calibration.json").write_text(json.dumps(cal, indent=1))
+    (tuned_dir / "calibration.json").write_text(json.dumps(cal, indent=1), encoding="utf-8")
     report["calibration"] = {"n": cal["n"], "ece_raw_train": train_eval["ece"]}
     log(f"calibration fitted on {cal['n']} answers (raw ECE on train {train_eval['ece']:.3f})")
 
@@ -150,6 +150,6 @@ async def run_training(settings: Settings, items: list[dict[str, Any]], data: An
                          "note": "SIMULATED (mock models)" if report["provider_mode"] == "mock" else "real models"}}
     (tuned_dir / "routing_tuned.yaml").write_text(
         "# Written by scripts/train_and_calibrate.py. Overrides config/routing.yaml; delete to go back to hand-set rules.\n"
-        + yaml.safe_dump(tuned, sort_keys=False))
-    (tuned_dir / "training_report.json").write_text(json.dumps(report, indent=1))
+        + yaml.safe_dump(tuned, sort_keys=False), encoding="utf-8")
+    (tuned_dir / "training_report.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     return report

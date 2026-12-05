@@ -30,10 +30,10 @@ def split_of(item_id: str) -> str:
 
 
 def load_items(root: Path, include_general: bool = True) -> list[dict[str, Any]]:
-    items = [json.loads(line) for line in (root / "benchmark" / "spectov_benchmark.jsonl").read_text().splitlines() if line.strip()]
+    items = [json.loads(line) for line in (root / "benchmark" / "spectov_benchmark.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
     gen = root / "benchmark" / "general_tasks.jsonl"
     if include_general and gen.exists():
-        items += [json.loads(line) for line in gen.read_text().splitlines() if line.strip()]
+        items += [json.loads(line) for line in gen.read_text(encoding="utf-8").splitlines() if line.strip()]
     for it in items:
         it["split"] = split_of(it["id"])
     return items
@@ -90,6 +90,11 @@ async def run_one(orch: NeuroRouteOrchestrator, item: dict[str, Any], arch: str)
         "latency_ms": resp.usage.latency_ms, "wall_ms": wall, "model_calls": resp.usage.model_calls,
         "tool_calls": resp.usage.tool_calls, "path": resp.routing.get("executed_path"),
         "first_answer_correct": answer_correct(item, first_answer) if first_answer else None,
+        # what the first model said and why the router moved on: the "saves" view shows these side by side
+        "first_answer": (first_answer or "")[:800] or None,
+        "first_role": (model_nodes[0].output.get("role") if model_nodes else None) or resp.routing.get("selected_role"),
+        "decisions": [{"action": d.get("action"), "confidence": d.get("confidence"), "reason": d.get("reason")}
+                      for d in (resp.routing.get("decisions") or [])],
         "retrieval_ran": bool(retrieved), "retrieval_hit": (bool(want_docs & doc_ids) if want_docs and retrieved else None),
         "needs_docs": bool(want_docs), "simulated": resp.simulated, **sc,
     }

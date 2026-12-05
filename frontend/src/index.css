@@ -145,6 +145,11 @@ h1, h2, h3 { letter-spacing: -0.015em; text-wrap: balance; }
 .nr-flow { stroke-dasharray: 4 4; animation: nr-flow 0.6s linear infinite; }
 @keyframes nr-toast { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .nr-toast { animation: nr-toast 150ms ease-out both; }
+/* inputs whose container already shows focus (palette, assistant composer) */
+.nr-bare:focus-visible { outline: none; }
+.nr-dotgrid { background-image: radial-gradient(circle at 1px 1px, var(--color-line2) 1px, transparent 0); background-size: 22px 22px; }
+@keyframes nr-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.nr-countdown { animation: nr-countdown linear forwards; }
 /* page content settles in top-to-bottom, so the eye follows the reading order */
 /* applies to each page root (the .space-y-4 directly inside .nr-page) and to any explicit .nr-stagger list */
 @keyframes nr-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

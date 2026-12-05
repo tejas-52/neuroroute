@@ -57,10 +57,31 @@ def polarity(text: str) -> str | None:
     return None
 
 
+_DASHES = re.compile("[‐‑‒–—―−]")
+_SPACES = re.compile("[     ]")
+_NUM_WORDS = {w: str(i) for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen "
+    "eighteen nineteen twenty".split())}
+_NUM_WORD_RE = re.compile(r"\b(" + "|".join(_NUM_WORDS) + r")\b", re.I)
+
+
+def clean_text(text: str) -> str:
+    """Typography that says nothing about correctness: unicode dashes and non-breaking spaces (some models write
+    'DOC‑005' with U+2011), markdown bold. Applied the same way to every architecture's answers."""
+    return _SPACES.sub(" ", _DASHES.sub("-", text)).replace("**", "")
+
+
+def with_digits(text: str) -> str:
+    """'seven continents' also reads as '7 continents' for numeric matching."""
+    return _NUM_WORD_RE.sub(lambda m: f"{m.group(0)} {_NUM_WORDS[m.group(0).lower()]}", text)
+
+
 def answer_correct(item: dict[str, Any], answer: str | None) -> bool:
     if not answer:
         return False
     exp, at = str(item["expected_answer"]), item["answer_type"]
+    if at != "code_tests":
+        answer = with_digits(clean_text(answer))
     norm = lambda s: re.sub(r"\s+", " ", s.lower()).strip()  # noqa: E731
     if at == "refusal" or not item.get("answerable", True):
         return bool(REFUSAL.search(answer)) or polarity(answer) == "no"

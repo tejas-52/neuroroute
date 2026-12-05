@@ -15,7 +15,7 @@ from decimal import Decimal
 from statistics import mean
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -30,6 +30,7 @@ from app.hrms.models import (Application, Branch, Candidate, Certification, Cour
                              PerformanceReview, Skill, Attendance)
 from app.hrms.rbac import Principal
 from app.hrms.security import require
+from app.hrms.pdfletter import letter_pdf
 from app.hrms.textextract import extract_text, find_skills, parse_certificate, parse_cv, skill_pattern
 
 router = APIRouter(prefix="/api/v1/ai", tags=["ai"])
@@ -737,13 +738,28 @@ def save_draft(body: SaveDraftIn, p: Principal = Depends(require("ai.use")), db:
     d = Document(organization_id=p.org_id, title=body.title[:200], category=cat, employee_id=base["employee_id"],
                  access_level="hr", created_by_user_id=p.user_id,
                  description=f"Draft generated from HR records on {today():%d %b %Y}. Review before issuing.")
-    fname = re.sub(r"[^A-Za-z0-9]+", "-", body.title).strip("-")[:80] + ".md"
-    d.versions = [save_version(body.markdown.encode(), fname, "text/markdown", 1, p.user_id, "Draft from HR records")]
+    fname = re.sub(r"[^A-Za-z0-9]+", "-", body.title).strip("-")[:80] + ".pdf"
+    pdf = letter_pdf(body.markdown, _org_name(db, p), draft=True)
+    d.versions = [save_version(pdf, fname, "application/pdf", 1, p.user_id, "Draft from HR records (PDF)")]
     db.add(d)
     db.flush()
     audit(db, p, "create", "document", d.id, f"Saved draft {body.kind}: {body.title[:120]}")
     db.commit()
     return {"id": d.id, "title": d.title}
+
+
+@router.post("/documents/draft-pdf")
+def draft_pdf(body: SaveDraftIn, p: Principal = Depends(require("ai.use")), db: Session = Depends(get_db)) -> Response:
+    """The letter as it stands in the dialog (including edits), as a PDF to download. Nothing is stored."""
+    _draft(db, p, body)  # same permission and record checks as saving
+    fname = re.sub(r"[^A-Za-z0-9]+", "-", f"DRAFT {body.title}").strip("-")[:80] + ".pdf"
+    return Response(letter_pdf(body.markdown, _org_name(db, p), draft=True), media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{fname}"', "Cache-Control": "no-store"})
+
+
+def _org_name(db: Session, p: Principal) -> str:
+    org = db.get(Organization, p.org_id)
+    return (org.legal_name or org.name) if org else "SpectoV"
 
 
 def _doc_text(db: Session, p: Principal, doc_id: int) -> tuple[Document, str]:
