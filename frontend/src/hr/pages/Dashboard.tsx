@@ -1,11 +1,9 @@
-import { HBars, SeriesLine } from "../../components/charts";
+import { GroupedBars, HBars, SeriesLine } from "../../components/charts";
 import { Icon, type IconName } from "../../components/icons";
 import { Badge, Button } from "../../components/ui";
-import { GOOD, SERIES } from "../../theme";
+import { ACCENT, GOOD, SERIES, WARN } from "../../theme";
 import { http, V1, type Brief } from "../api";
 import PolicyAssistant from "../PolicyAssistant";
-import { CenterTile, Donut, Gauge, RangeTabs, StatTile, Tile, TrendChart, signed } from "../tiles";
-import { useState } from "react";
 import { ErrorState, Kpi, Loading, PageHeader, Panel, Person, Pill, SampleBadge, days, fmtDate, fmtTime, inr, toast, useAction, useApi, useMe } from "../kit";
 
 type NV = { name: string; value: number };
@@ -57,7 +55,31 @@ export default function Dashboard() {
 
       {can("ai.use") && !d.workforce && <PolicyAssistant />}
 
-      {d.workforce && <WorkforceTiles d={d} wf={d.workforce} />}
+      {d.workforce && (
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <Kpi icon="users" label="Headcount" value={d.workforce.total} hint={`${d.workforce.active} active · ${d.workforce.probation} on probation`} href="#/employees" />
+            <Kpi icon="userplus" label="Joined in 30 days" value={d.workforce.new_joiners_30d} hint={`${d.workforce.joining_soon.length} joining soon`} href="#/onboarding" />
+            <Kpi icon="clock" label="Checked in today" value={d.attendance ? `${d.attendance.checked_in}/${d.attendance.headcount}` : "–"} hint={d.attendance?.non_working_day ? "Not a working day" : `${d.attendance?.late ?? 0} late · ${d.attendance?.on_leave ?? 0} on leave`} href="#/attendance" />
+            <Kpi icon="logout" label="Attrition this FY" value={`${d.workforce.attrition_fy_pct}%`} hint={`${d.workforce.exited_fy} left · ${d.workforce.notice} serving notice`} />
+            {d.recruitment ? <Kpi icon="briefcase" label="Open positions" value={d.recruitment.open_positions} hint={`${d.recruitment.active_candidates} candidates · ${d.recruitment.interviews_7d} interviews this week`} href="#/recruitment" />
+              : <Kpi icon="calendar" label="On leave today" value={d.attendance?.on_leave ?? 0} href="#/leave" />}
+          </div>
+          <div className="grid gap-4 xl:grid-cols-3">
+            <Panel title="Headcount over 12 months" sub="Month-end headcount with joiners and leavers" className="xl:col-span-2">
+              <GroupedBars data={d.workforce.trend.map((t) => ({ name: t.month, Joiners: t.joiners, Leavers: t.leavers }))}
+                series={[{ key: "Joiners", label: "Joiners", color: GOOD }, { key: "Leavers", label: "Leavers", color: WARN }]} height={200} />
+              <div className="mt-2"><SeriesLine data={d.workforce.trend} dataKey="headcount" color={ACCENT} label="Headcount" height={120} xKey="month" /></div>
+            </Panel>
+            <Panel title="By department"><HBars data={d.workforce.by_department.map((x, i) => ({ ...x, color: SERIES[i % SERIES.length] }))} labelWidth={150} /></Panel>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            <Panel title="Tenure"><HBars data={d.workforce.tenure} labelWidth={90} /></Panel>
+            <Panel title="Work mode"><HBars data={d.workforce.work_mode} labelWidth={90} /></Panel>
+            <Panel title="Gender"><HBars data={d.workforce.gender} labelWidth={90} /></Panel>
+          </div>
+        </>
+      )}
 
       {d.team && (
         <div className="grid gap-3 sm:grid-cols-3">
@@ -68,17 +90,25 @@ export default function Dashboard() {
       )}
 
       <div className="grid gap-4 xl:grid-cols-3">
-        {!d.workforce && d.attendance && d.attendance.trend.length > 0 && (
+        {d.attendance && d.attendance.trend.length > 0 && (
           <Panel title={d.team && !d.workforce ? "Team attendance, last 14 working days" : "Attendance rate, last 14 working days"} className="xl:col-span-2">
             <SeriesLine data={d.attendance.trend} xKey="date" dataKey="rate" color={GOOD} label="Attendance %" fmt={(v) => `${v}%`} height={180} />
           </Panel>
         )}
-        {d.leave && !d.workforce && <UpcomingLeave leave={d.leave} />}
+        {d.leave && (
+          <Panel title="Upcoming leave" sub="Approved, next 30 days" right={<a className="text-xs text-s1-ink hover:underline" href="#/leave?tab=calendar">Calendar</a>}>
+            {d.leave.upcoming.length ? (
+              <ul className="space-y-2.5">{d.leave.upcoming.slice(0, 6).map((l, i) => (
+                <li key={i} className="flex items-center gap-2"><Person p={l.employee} sub={`${fmtDate(l.start, { day: "numeric", month: "short" })}${l.end !== l.start ? ` – ${fmtDate(l.end, { day: "numeric", month: "short" })}` : ""} · ${days(l.days)}`} /></li>
+              ))}</ul>
+            ) : <p className="text-[13px] text-ink2">No approved leave in the next 30 days.</p>}
+          </Panel>
+        )}
       </div>
 
-      {((d.recruitment && !d.workforce) || d.payroll) && (
-        <div className={`grid gap-4 ${d.recruitment && !d.workforce && d.payroll ? "lg:grid-cols-2" : ""}`}>
-          {d.recruitment && !d.workforce && (
+      {(d.recruitment || d.payroll) && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {d.recruitment && (
             <Panel title="Hiring funnel" sub="Active applications by stage" right={<a className="text-xs text-s1-ink hover:underline" href="#/recruitment">Open pipeline</a>}>
               <HBars data={d.recruitment.funnel} labelWidth={90} />
             </Panel>
@@ -118,132 +148,6 @@ export default function Dashboard() {
       </div>
       {me.organization.is_sample && <p className="flex items-center gap-2 text-[11px] text-ink3"><SampleBadge /> Every figure on this page comes from fictional sample data.</p>}
     </div>
-  );
-}
-
-type Range = "3m" | "6m" | "1y";
-const RANGES: { key: Range; label: string }[] = [{ key: "3m", label: "3M" }, { key: "6m", label: "6M" }, { key: "1y", label: "1Y" }];
-const MONTHS: Record<Range, number> = { "3m": 3, "6m": 6, "1y": 12 };
-const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-const avg = (xs: number[]) => (xs.length ? sum(xs) / xs.length : 0);
-const pct1 = (v: number) => `${v.toFixed(1)}%`;
-
-/** KPI tile grid for HR roles. Every number is read from the dashboard API; nothing is estimated here. */
-function WorkforceTiles({ d, wf }: { d: Dash; wf: NonNullable<Dash["workforce"]> }) {
-  const [range, setRange] = useState<Range>("1y");
-  const [flowRange, setFlowRange] = useState<Range>("6m");
-  const trend = wf.trend;
-  const shown = trend.slice(-MONTHS[range]);
-  const flow = trend.slice(-MONTHS[flowRange]);
-  const head = trend.map((t) => t.headcount);
-  const last = trend[trend.length - 1], prev = trend[trend.length - 2];
-  // The newest month is still running, so the joiners tile compares the last two full months.
-  const thisMonth = new Date(`${d.today}T00:00:00`).toLocaleDateString("en-GB", { month: "short", year: "2-digit" });
-  const partial = last?.month === thisMonth;
-  const full = partial ? trend.slice(0, -1) : trend;
-  const jNow = full[full.length - 1], jPrev = full[full.length - 2];
-  const att = d.attendance;
-  const rates = att?.trend.map((t) => t.rate) ?? [];
-  const attAvg = avg(rates);
-  const attDelta = rates.length >= 4 ? avg(rates.slice(-Math.floor(rates.length / 2))) - avg(rates.slice(0, Math.floor(rates.length / 2))) : 0;
-  const rec = d.recruitment;
-  const hired = rec?.funnel.find((f) => f.name === "Hired")?.value ?? 0;
-  const fmax = Math.max(1, ...(rec?.funnel.map((f) => f.value) ?? [1]));
-  const leaveFy = sum(d.leave?.by_type_fy.map((x) => x.value) ?? []);
-  const headDelta = last && prev ? last.headcount - prev.headcount : 0;
-  const rangeHead = shown.length > 1 ? shown[shown.length - 1].headcount - shown[0].headcount : 0;
-  return (
-    <>
-      <div className="grid gap-3 xl:grid-cols-3">
-        <Tile title="Headcount" href="#/employees" className="xl:col-span-2"
-          right={<RangeTabs label="Headcount range" value={range} options={RANGES} onChange={setRange} />}>
-          <div className="mb-1 text-[12px] text-ink2">Month-end headcount, {shown[0]?.month} to {shown[shown.length - 1]?.month} ·{" "}
-            <span className="num" style={{ color: rangeHead >= 0 ? "var(--color-good-ink)" : "var(--color-crit-ink)" }}>{signed(rangeHead)}</span> in this period</div>
-          <TrendChart points={shown.map((t) => ({ label: t.month, value: t.headcount }))} valueLabel="Headcount" height={250} />
-        </Tile>
-        <div className="grid gap-3">
-          <StatTile title="People on payroll" href="#/employees" value={wf.total} delta={headDelta}
-            deltaText={<>{signed(headDelta)} since end of {prev?.month ?? "last month"}</>} series={head}
-            note={`${wf.active} active · ${wf.probation} on probation · ${wf.notice} serving notice`} />
-          {jNow && jPrev && (
-            <StatTile title={`Joiners in ${jNow.month}`} href="#/onboarding" value={jNow.joiners} delta={jNow.joiners - jPrev.joiners}
-              deltaText={<>{signed(jNow.joiners - jPrev.joiners)} vs {jPrev.month}</>} series={full.map((t) => t.joiners)}
-              note={`${partial ? `${last.joiners} so far in ${last.month} · ` : ""}${wf.joining_soon.length} joining soon`} />
-          )}
-          {att && rates.length > 1 && (
-            <StatTile title="Attendance, 14 working days" href="#/attendance" value={pct1(attAvg)} delta={Math.round(attDelta * 10) / 10}
-              deltaText={<>{signed(Math.round(attDelta * 10) / 10, (x) => `${x.toFixed(1)} pts`)} second week vs first</>} series={rates}
-              note={`${att.trend[0].date} to ${att.trend[att.trend.length - 1].date}`} />
-          )}
-        </div>
-      </div>
-
-      <div className="grid gap-3 md:grid-cols-3">
-        <CenterTile title="Joiners" href="#/onboarding" kicker={`${flow[0]?.month} to ${flow[flow.length - 1]?.month}`}
-          value={sum(flow.map((t) => t.joiners))} sub={`about ${avg(flow.map((t) => t.joiners)).toFixed(1)} a month`}
-          series={flow.map((t) => t.joiners)} color="var(--color-good)" tabs={{ value: flowRange, options: RANGES, onChange: setFlowRange }} />
-        <CenterTile title="Leavers" kicker={`${flow[0]?.month} to ${flow[flow.length - 1]?.month}`}
-          value={sum(flow.map((t) => t.leavers))} sub={`Attrition this FY ${wf.attrition_fy_pct}% · ${wf.exited_fy} left`}
-          series={flow.map((t) => t.leavers)} color="var(--color-crit)" tabs={{ value: flowRange, options: RANGES, onChange: setFlowRange }} />
-        {rec ? (
-          <CenterTile title="Open positions" href="#/recruitment" kicker={`${rec.open_jobs} open jobs`} value={rec.open_positions}
-            sub={`${rec.active_candidates} candidates · ${rec.interviews_7d} interviews this week · ${rec.offers_out} offers out`}
-            footer={<div className="space-y-1">{rec.funnel.map((f) => (
-              <div key={f.name} className="flex items-center gap-2 text-[11.5px]">
-                <span className="w-16 shrink-0 text-ink2">{f.name}</span>
-                <span className="h-2 rounded-sm bg-s1" style={{ width: `${(f.value / fmax) * 100}%`, opacity: 0.35 + 0.65 * (f.value / fmax) }} />
-                <span className="num text-ink">{f.value}</span>
-              </div>))}</div>} />
-        ) : (
-          <CenterTile title="Leave days taken this FY" href="#/leave" value={leaveFy} sub={(d.leave?.by_type_fy ?? []).map((x) => `${x.name} ${x.value}`).join(" · ")} />
-        )}
-      </div>
-
-      <div className="grid gap-3 md:grid-cols-3">
-        {rec && (
-          <Tile title="Hiring progress" href="#/recruitment">
-            <Donut share={hired / Math.max(1, hired + rec.open_positions)} label={`${Math.round((hired / Math.max(1, hired + rec.open_positions)) * 100)}%`} sub={`${hired} hired · ${rec.open_positions} open`} />
-            <p className="mt-1 text-center text-[11.5px] text-ink3">Candidates marked hired, against hired plus positions still open</p>
-          </Tile>
-        )}
-        {att && (
-          <Tile title="Checked in today" href="#/attendance">
-            <Gauge value={att.checked_in} max={Math.max(1, att.headcount)} label="Checked in today" />
-            <div className="-mt-1 text-center"><span className="num text-[26px] font-semibold tracking-[-0.03em] text-ink">{att.checked_in}</span><span className="text-[13px] text-ink2"> of {att.headcount}</span></div>
-            <p className="text-center text-[11.5px] text-ink3">{att.non_working_day ? "Not a working day" : `${att.late} late · ${att.on_leave} on leave · ${att.not_in} not in yet`}</p>
-          </Tile>
-        )}
-        {att && rates.length > 0 && (
-          <Tile title="Attendance against 95% target" href="#/attendance">
-            <Gauge value={attAvg} max={100} target={95} fmt={(v) => `${Math.round(v)}%`} label="14-day attendance" />
-            <div className="-mt-1 text-center"><span className="num text-[26px] font-semibold tracking-[-0.03em] text-ink">{pct1(attAvg)}</span><span className="text-[13px] text-ink2"> average</span></div>
-            <p className="text-center text-[11.5px] text-ink3">Last 14 working days · the tick marks the 95% target</p>
-          </Tile>
-        )}
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-3">
-        <Panel title="By department" className="xl:col-span-2"><HBars data={wf.by_department.map((x, i) => ({ ...x, color: SERIES[i % SERIES.length] }))} labelWidth={150} /></Panel>
-        {d.leave ? <UpcomingLeave leave={d.leave} /> : <Panel title="Tenure"><HBars data={wf.tenure} labelWidth={90} /></Panel>}
-      </div>
-      <div className={`grid gap-4 ${d.leave ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
-        {d.leave && <Panel title="Tenure"><HBars data={wf.tenure} labelWidth={90} /></Panel>}
-        <Panel title="Work mode"><HBars data={wf.work_mode} labelWidth={90} /></Panel>
-        <Panel title="Gender"><HBars data={wf.gender} labelWidth={90} /></Panel>
-      </div>
-    </>
-  );
-}
-
-function UpcomingLeave({ leave }: { leave: NonNullable<Dash["leave"]> }) {
-  return (
-          <Panel title="Upcoming leave" sub="Approved, next 30 days" right={<a className="text-xs text-s1-ink hover:underline" href="#/leave?tab=calendar">Calendar</a>}>
-            {leave.upcoming.length ? (
-              <ul className="space-y-2.5">{leave.upcoming.slice(0, 6).map((l, i) => (
-                <li key={i} className="flex items-center gap-2"><Person p={l.employee} sub={`${fmtDate(l.start, { day: "numeric", month: "short" })}${l.end !== l.start ? ` – ${fmtDate(l.end, { day: "numeric", month: "short" })}` : ""} · ${days(l.days)}`} /></li>
-              ))}</ul>
-            ) : <p className="text-[13px] text-ink2">No approved leave in the next 30 days.</p>}
-          </Panel>
   );
 }
 
