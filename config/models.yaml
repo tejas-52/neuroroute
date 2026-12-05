@@ -23,6 +23,7 @@ models:
     price_out_per_m: 0.60
     timeout_s: 60
     max_output_tokens: 1024
+    reasoning_effort: true   # "low" for easy questions (measured: ~20% faster, half the output tokens)
   t3:
     tier: 3
     family: deepseek
@@ -50,6 +51,26 @@ models:
     price_out_per_m: 0.30
     timeout_s: 60
     max_output_tokens: 2048
+    optional: true
+  vision:                    # reads attached images; its description becomes evidence for the answering model
+    tier: 2
+    family: gemma
+    display_name: Gemma-3-27B (vision)
+    model_id_env: NR_MODEL_VISION
+    price_in_per_m: 0.10
+    price_out_per_m: 0.30
+    timeout_s: 60
+    max_output_tokens: 700
+    optional: true
+  audio:                     # speech to text (OpenAI-compatible /audio/transcriptions); unset on Nebius
+    tier: 1
+    family: whisper
+    display_name: Speech-to-text
+    model_id_env: NR_MODEL_AUDIO
+    price_in_per_m: 0.0
+    price_out_per_m: 0.0
+    timeout_s: 60
+    max_output_tokens: 1
     optional: true
 embedding:
   display_name: Qwen3-Embedding-8B

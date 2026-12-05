@@ -6,13 +6,13 @@ const v = (name: string) => `var(--color-${name})`;
 /** Mix a colour (hex or var) with transparency: alpha(WARN, 60) = 60% WARN. */
 export const alpha = (c: string, pct: number) => `color-mix(in srgb, ${c} ${pct}%, transparent)`;
 export const ROLE_COLOR: Record<string, string> = {
-  t1: v("r-t1"), t2: v("r-t2"), t3: v("r-t3"), code: v("r-code"), verifier: v("violet"), None: v("r-none"), null: v("r-none"),
+  t1: v("r-t1"), t2: v("r-t2"), t3: v("r-t3"), code: v("r-code"), verifier: v("violet"), vision: v("good"), audio: v("warn"), None: v("r-none"), null: v("r-none"),
 };
 export const ROLE_LABEL: Record<string, string> = {
-  t1: "Small model", t2: "Medium model", t3: "Large model", code: "Code model", verifier: "Checker model", None: "none", null: "none",
+  t1: "Small model", t2: "Medium model", t3: "Large model", code: "Code model", verifier: "Checker model", vision: "Vision model", audio: "Speech-to-text", None: "none", null: "none",
 };
 /** Short name for tight spaces (graph nodes, chips). */
-export const ROLE_SHORT: Record<string, string> = { t1: "Small", t2: "Medium", t3: "Large", code: "Code", verifier: "Checker" };
+export const ROLE_SHORT: Record<string, string> = { t1: "Small", t2: "Medium", t3: "Large", code: "Code", verifier: "Checker", vision: "Vision", audio: "Speech" };
 /** One-line plain-language description of each model role, for tooltips and legends. */
 export const ROLE_HINT: Record<string, string> = {
   t1: "fastest and cheapest; handles simple questions",
@@ -20,8 +20,10 @@ export const ROLE_HINT: Record<string, string> = {
   t3: "most capable and most expensive; for hard questions",
   code: "specialised for writing and testing code",
   verifier: "a second model that double-checks an answer",
+  vision: "reads attached images and transcribes their text",
+  audio: "turns speech into text before routing",
 };
-export const ROLE_ORDER = ["t1", "code", "t2", "t3", "verifier", "None"];
+export const ROLE_ORDER = ["audio", "vision", "t1", "code", "t2", "t3", "verifier", "None"];
 export const VARIANT_COLOR: Record<string, string> = {
   fixed: v("fixed"), adaptive: v("s1"), adaptive_untuned: v("r-code"), adaptive_learned: v("violet"),
 };

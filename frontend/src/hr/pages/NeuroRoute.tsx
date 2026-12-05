@@ -11,7 +11,7 @@ import { ROLE_COLOR, ROLE_HINT, ROLE_SHORT, alpha, ms, usdAuto } from "../../the
 import type { QueryResponse } from "../../types";
 import { http, qs, V1 } from "../api";
 import { clean } from "../ai";
-import { Check, ErrorState, Loading, PageHeader, Panel, Select, SimpleTable, TextArea, fmtDateTime, useAction, useApi, useMe } from "../kit";
+import { Check, ErrorState, Loading, Panel, SampleBadge, Select, SimpleTable, TextArea, fmtDateTime, toast, useAction, useApi, useMe } from "../kit";
 import { go, useRoute } from "../router";
 
 // ---------------------------------------------------------------- server shapes
@@ -182,14 +182,23 @@ export default function NeuroRoutePage() {
   const o = ov.data;
   return (
     <div className="space-y-4">
-      <PageHeader title="NeuroRoute live" sample={me.organization.is_sample}
-        sub="The AI engine behind every HR feature. For each request it scores how hard the question is, starts on the smallest model that should cope, checks how sure it is, and moves to a larger model only when the check is weak."
-        actions={<>
-          <Button icon="flag" onClick={escalationReplay}>Replay an escalation</Button>
+      <div className="flex flex-wrap items-end gap-4">
+        <div className="min-w-0 max-w-3xl flex-1">
+          <div className="flex items-center gap-2">
+            <span className={`h-1.5 w-1.5 rounded-full ${live ? "nr-live-dot bg-good" : "bg-ink3"}`} />
+            <Label>{live ? "AI engine · live" : "AI engine · paused"}</Label>
+            {me.organization.is_sample && <SampleBadge />}
+          </div>
+          <h1 className="mt-1.5 text-[28px] font-semibold leading-tight tracking-[-0.025em] text-ink">NeuroRoute live</h1>
+          <p className="mt-1 text-[14px] leading-relaxed text-ink2">The AI engine behind every HR feature. For each request it scores how hard the question is, starts on the smallest model that should cope, checks how sure it is, and moves to a larger model only when the check is weak.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           <Button kind="primary" icon="play" onClick={() => go("/mission")}>Mission Control</Button>
-          <Button icon="chart" onClick={() => go("#benchmark")}>Benchmark results</Button>
+          <Button icon="flag" onClick={escalationReplay}>Replay an escalation</Button>
+          <Button icon="chart" onClick={() => go("#benchmark")}>Benchmark</Button>
           <Button kind="ghost" icon="external" onClick={() => go("#how")}>Engine console</Button>
-        </>} />
+        </div>
+      </div>
       {o ? <Savings o={o} /> : <Loading rows={2} />}
       <div ref={stageRef} className="scroll-mt-4">
         <Panel pad={false}
@@ -204,8 +213,10 @@ export default function NeuroRoutePage() {
               <span className={`h-1.5 w-1.5 rounded-full ${live ? "bg-good nr-live-dot" : "bg-ink3"}`} />{live ? "Live" : "Live off"}
             </button>
           </div>}>
+          <div className="nr-dotgrid">
           {detail ? <Stage key={`${detail.row.id}`} d={detail} models={o?.models ?? {}} /> :
             <div className="px-4 py-16 text-center text-[13px] text-ink2">No AI requests recorded yet. Ask a question below, or use any AI feature in the HR system and it will appear here.</div>}
+          </div>
         </Panel>
       </div>
       {o && <SimBanner simulated={o.simulated} what="Costs and response times on this page" />}
@@ -233,29 +244,34 @@ function BenchStrip() {
   const pct = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(Math.round(x))}%`;
   const date = d.meta.run_id.replace(/^(\d{4})(\d{2})(\d{2}).*/, "$3.$2.$1");
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-s1/30 bg-s1/[0.05] px-4 py-3">
-      <div className="min-w-[200px]">
-        <div className="flex items-center gap-2 text-[13px] font-semibold text-ink">
-          Measured: NeuroRoute vs the fixed pipeline
-          <Badge tone={d.meta.simulated ? "sim" : "real"}>{d.meta.simulated ? "Simulated models" : "Real models"}</Badge>
-        </div>
-        <div className="text-[11px] text-ink2">{d.meta.n_items} held-out test questions, same questions both ways · run {date}</div>
+    <div className="mb-3 grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_1fr_auto]">
+      <div className="bg-panel px-5 py-4">
+        <div className="flex items-center gap-2"><span className={`h-1.5 w-1.5 rounded-full ${d.meta.simulated ? "bg-warn" : "bg-good"}`} />
+          <Label className="text-ink2">Measured · {d.meta.simulated ? "simulated models" : "real models"}</Label></div>
+        <div className="mt-2 text-[15px] font-semibold leading-snug text-ink">NeuroRoute vs the fixed pipeline</div>
+        <div className="mt-1 text-[11.5px] text-ink3">{d.meta.n_items} held-out questions, same questions both ways · run {date}</div>
       </div>
-      <Metric label="Cost per question" value={pct(c.cost_change_pct)} tone="good" />
-      <Metric label="Typical response time" value={pct(c.p50_latency_change_pct)} tone="good" />
+      <Metric label="Cost per question" value={pct(c.cost_change_pct)} tone="good" hint="vs largest model + checker" />
+      <Metric label="Typical response time" value={pct(c.p50_latency_change_pct)} tone="good" hint="median, end to end" />
       <Metric label="Task success" value={`${pts(c.task_success_change_pts)} pts`} tone={ci[1] > 0 ? "good" : ci[2] < 0 ? "warn" : undefined}
         hint={`95% CI ${pts(ci[1] * 100)} to ${pts(ci[2] * 100)}`} />
-      <button onClick={() => go("#benchmark")} className="ml-auto text-xs text-s1-ink underline-offset-2 hover:underline">Full report</button>
+      <div className="flex flex-col justify-center gap-2 bg-panel px-4 py-3">
+        <button onClick={() => go("/mission")} className="inline-flex items-center gap-1.5 rounded-md bg-ink px-3 py-1.5 text-[12px] font-medium text-page hover:opacity-90"><Icon name="play" size={11} />Watch the run</button>
+        <button onClick={() => go("#benchmark")} className="text-[12px] text-ink2 hover:text-ink">Full report</button>
+      </div>
     </div>
   );
 }
 
+const Label = ({ children, className = "" }: { children: ReactNode; className?: string }) =>
+  <span className={`mono text-[10.5px] uppercase tracking-[0.08em] text-ink3 ${className}`}>{children}</span>;
+
 function Metric({ label, value, tone, hint }: { label: string; value: string; tone?: "good" | "warn"; hint?: string }) {
   return (
-    <div>
-      <div className="text-[11px] text-ink2">{label}</div>
-      <div className={`num text-lg font-semibold leading-tight ${tone === "good" ? "text-good" : tone === "warn" ? "text-warn-ink" : "text-ink"}`}>{value}</div>
-      {hint && <div className="num text-[10px] text-ink3">{hint}</div>}
+    <div className="bg-panel px-5 py-4">
+      <Label>{label}</Label>
+      <div className={`num mt-2 text-[30px] font-semibold leading-none tracking-[-0.02em] ${tone === "good" ? "text-good" : tone === "warn" ? "text-warn-ink" : "text-ink"}`}>{value}</div>
+      {hint && <div className="num mt-2 text-[11px] text-ink3">{hint}</div>}
     </div>
   );
 }
@@ -266,11 +282,11 @@ function Savings({ o }: { o: Overview }) {
   return (
     <div>
       <BenchStrip />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-3 xl:grid-cols-6">
         <Tile label={`AI requests (${o.days} days)`} value={String(t.requests)} hint={`${t.escalated_requests} escalated · ${t.low_confidence} flagged unsure`} />
         <Tile label="NeuroRoute spent" value={usdAuto(t.cost_usd)} hint={est} />
-        <Tile label="Fixed pipeline (estimate)" value={usdAuto(t.fixed_cost_usd)} hint="Largest model on every request (planning estimate)" muted />
-        <Tile label="Planning estimate vs fixed" value={pct0(t.saved_pct)} hint={`${usdAuto(t.saved_usd)} less, before any check runs`} muted />
+        <Tile label="Fixed pipeline (est.)" value={usdAuto(t.fixed_cost_usd)} hint="Largest model on every request (planning estimate)" muted />
+        <Tile label="Estimate vs fixed" value={pct0(t.saved_pct)} hint={`${usdAuto(t.saved_usd)} less, before any check runs`} muted />
         <Tile label="Saved on this page" value={m.pairs ? pct0(m.saved_pct) : "–"} tone={m.pairs ? "good" : undefined}
           hint={m.pairs ? `${m.pairs} question${m.pairs === 1 ? "" : "s"} run both ways · ${usdAuto(m.adaptive_usd)} vs ${usdAuto(m.fixed_usd)}` : "Run a question with “compare” below"} />
         <Tile label="Average confidence" value={t.avg_confidence != null ? t.avg_confidence.toFixed(2) : "–"} hint={t.avg_latency_ms != null ? `Average time ${ms(t.avg_latency_ms)}` : undefined} />
@@ -285,10 +301,10 @@ function Savings({ o }: { o: Overview }) {
 
 function Tile({ label, value, hint, tone, muted }: { label: string; value: string; hint?: ReactNode; tone?: "good"; muted?: boolean }) {
   return (
-    <div className="min-w-0 rounded-lg border border-line bg-panel px-4 py-3">
-      <div className="truncate text-[12.5px] font-medium text-ink2">{label}</div>
-      <div className={`num mt-1.5 text-[26px] font-semibold leading-none tracking-[-0.03em] ${tone === "good" ? "text-good" : muted ? "text-ink2" : "text-ink"}`}><CountText text={value} /></div>
-      {hint && <div className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-ink2" title={typeof hint === "string" ? hint : undefined}>{hint}</div>}
+    <div className="min-w-0 bg-panel px-4 py-3.5">
+      <div className="truncate"><Label>{label}</Label></div>
+      <div className={`num mt-2 text-[24px] font-semibold leading-none tracking-[-0.02em] ${tone === "good" ? "text-good" : muted ? "text-ink2" : "text-ink"}`}><CountText text={value} /></div>
+      {hint && <div className="mt-1.5 line-clamp-2 text-[11px] leading-snug text-ink3" title={typeof hint === "string" ? hint : undefined}>{hint}</div>}
     </div>
   );
 }
@@ -536,15 +552,27 @@ function TryIt({ o, onRun, className = "" }: { o: Overview | null; onRun: (r: Ru
   const lastQ = useRef<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const budget = BUDGETS[bi];
+  // an optional image: NeuroRoute adds a vision step that reads it before the answering model runs
+  const [img, setImg] = useState<{ mime: string; data: string; name: string; url: string } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const pickImage = (f: File | undefined) => {
+    if (!f) return;
+    if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type)) { toast("Use a PNG, JPEG, WebP or GIF image.", "crit"); return; }
+    if (f.size > 4_000_000) { toast("Images up to 4 MB, please.", "crit"); return; }
+    const r = new FileReader();
+    r.onload = () => { const url = String(r.result); setImg({ mime: f.type, data: url.split(",")[1] ?? "", name: f.name, url }); };
+    r.readAsDataURL(f);
+  };
 
   const go_ = useCallback(async (question: string, b: number, cmp: boolean) => {
-    const r = await run(() => http.post<RunOut>(`${API}/run`, { question, max_usd: b || null, compare_fixed: cmp }));
+    const image = img ? { kind: "image", mime: img.mime, data: img.data, name: img.name } : null;
+    const r = await run(() => http.post<RunOut>(`${API}/run`, { question, max_usd: b || null, compare_fixed: cmp, image }));
     if (!r) return;
     lastQ.current = question;
     setLast(r);
     setTried((xs) => [{ at: Date.now(), budget: b, row: r.adaptive.row, fixed: r.fixed?.row }, ...xs].slice(0, 8));
     onRun(r);
-  }, [run, onRun]);
+  }, [run, onRun, img]);
 
   // Moving the budget slider re-runs the same question at the new cap, so the re-routing shows on the spot.
   const onBudget = (v: number) => {
@@ -563,7 +591,23 @@ function TryIt({ o, onRun, className = "" }: { o: Overview | null; onRun: (r: Ru
               className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${q === p.question ? "border-s1 text-ink" : "border-line text-ink2 hover:border-line-hover hover:text-ink"}`}>{p.label}</button>
           ))}
         </div>
-        <TextArea value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask an HR question, or pick an example above" rows={3} />
+        <TextArea value={q} onChange={(e) => setQ(e.target.value)} placeholder={img ? "Ask about the image, e.g. What does this payslip show as net pay?" : "Ask an HR question, or pick an example above"} rows={3} />
+        <div className="flex flex-wrap items-center gap-2">
+          <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => { pickImage(e.target.files?.[0]); e.target.value = ""; }} />
+          {img ? (
+            <span className="inline-flex items-center gap-2 rounded-lg border border-line bg-sunken py-1 pl-1 pr-2 text-xs text-ink2">
+              <img src={img.url} alt="" className="h-8 w-8 rounded object-cover" />
+              <span className="max-w-[180px] truncate">{img.name}</span>
+              <span className="text-ink3">· read by the vision model first</span>
+              <button type="button" onClick={() => setImg(null)} aria-label="Remove image" className="text-ink3 hover:text-ink"><Icon name="x" size={11} /></button>
+            </span>
+          ) : (
+            <button type="button" onClick={() => fileRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-line px-2.5 py-1 text-xs text-ink2 hover:border-s1/50 hover:text-ink">
+              <Icon name="image" size={12} />Attach an image
+            </button>
+          )}
+        </div>
         <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
           <label className="block">
             <div className="flex items-center justify-between text-xs text-ink2">

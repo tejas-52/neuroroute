@@ -296,13 +296,14 @@ def _redacted(resp: QueryResponse, feature: str) -> QueryResponse:
 
 async def run(app_state: Any, db: Session, p: Principal, feature: str, question: str, data: HRDataServices,
               context: dict[str, Any] | None = None, budget: dict[str, Any] | None = None,
-              mode: str = "adaptive") -> AIResult:
+              mode: str = "adaptive", voice: bool = False, attachments: list[Any] | None = None) -> AIResult:
     orchestrator = app_state.orchestrator
     cues = HR_CUES
     if data.extra:  # the feature supplies the facts: always route through retrieval so the model works from them
         cues = {**HR_CUES, "default_enterprise": ["(HR feature facts)"],
                 "rag": HR_CUES["rag"] + [r"summar", r"briefing", r"suggest", r"candidate", r"performance", r"document"]}
-    req = QueryRequest(query=question, mode=mode, budget=budget) if (budget or mode != "adaptive") else QueryRequest(query=question)
+    req = QueryRequest(query=question, mode=mode, budget=budget, input_modality="voice" if voice else "text",
+                       attachments=attachments or [])
     # retrieve_with_sql=False: here "SQL" is the asker's own-records card, complete by construction, so searching
     # policies alongside it (and the medium-model floor that comes with it) only slows a simple lookup down
     resp: QueryResponse = await orchestrator.run(req, data=data, cues=cues, retrieve_with_sql=False,

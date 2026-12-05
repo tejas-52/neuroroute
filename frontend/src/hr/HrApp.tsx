@@ -4,9 +4,10 @@ import { Badge } from "../components/ui";
 import { useThemeMode } from "../components/themeMode";
 import { ApiError, http, onSignedOut, V1, type Me } from "./api";
 import { Button } from "../components/ui";
-import { Field, Input, Loading, MeCtx, Modal, Toaster, downloadUrl, fmtDateTime, toast, useApi } from "./kit";
+import { Avatar, Field, Input, Loading, MeCtx, Modal, Toaster, downloadUrl, fmtDateTime, toast, useApi } from "./kit";
 import { go, useRoute } from "./router";
 import Login from "./Login";
+import CommandPalette, { Kbd, openPalette } from "./CommandPalette";
 
 const PAGES: Record<string, React.LazyExoticComponent<() => React.JSX.Element | null>> = {
   dashboard: lazy(() => import("./pages/Dashboard")),
@@ -72,55 +73,90 @@ function Shell({ me, onSignOut, onMe }: { me: Me; onSignOut: () => void; onMe: (
   useEffect(() => { if (route.section !== section && route.section !== "dashboard" && route.section) toast("That page isn't available for your role.", "info"); }, [route.section, section]);
 
   const signOut = async () => { try { await http.post(`${V1}/auth/logout`); } catch { /* already signed out */ } onSignOut(); go("/dashboard"); };
+  // waiting approvals per page, shown as counts in the sidebar (from the dashboard summary, refreshed each minute)
+  const dash = useApi<{ approvals: Record<string, number> }>(`${V1}/dashboard`);
+  useEffect(() => { const t = setInterval(dash.reload, 60_000); return () => clearInterval(t); }, [dash.reload]);
+  const counts: Record<string, number> = {};
+  for (const [k, n] of Object.entries(dash.data?.approvals ?? {})) if (n > 0 && APPROVAL_NAV[k]) counts[APPROVAL_NAV[k]] = (counts[APPROVAL_NAV[k]] ?? 0) + n;
+  const [rail, setRail] = useState(() => localStorage.getItem("nr-rail") === "1");
+  const toggleRail = () => setRail((r) => { localStorage.setItem("nr-rail", r ? "0" : "1"); return !r; });
+  const narrow = rail && !menu;   // the mobile menu is always full width
+  const role = me.roles.map((r) => r.name).join(", ");
   let lastGroup = "";
   return (
     <div className="min-h-screen lg:flex">
       <a href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-raised focus:px-3 focus:py-2 focus:text-ink">Skip to content</a>
       <aside id="nav" aria-label="Main"
-        className={`${menu ? "flex" : "hidden"} fixed inset-x-0 top-14 bottom-0 z-30 flex-col overflow-y-auto border-r border-line bg-panel px-3 pb-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[232px] lg:shrink-0`}>
-        <a href="#/dashboard" className="hidden h-14 shrink-0 items-center gap-2.5 px-2 lg:flex">
+        className={`${menu ? "flex" : "hidden"} fixed inset-x-0 top-14 bottom-0 z-30 flex-col overflow-y-auto border-r border-line bg-panel [scrollbar-width:thin] lg:sticky lg:top-0 lg:flex lg:h-screen lg:shrink-0 lg:transition-[width] lg:duration-200 ${narrow ? "px-2 lg:w-[64px]" : "px-3 lg:w-[240px]"}`}>
+        <a href="#/dashboard" className={`hidden h-14 shrink-0 items-center gap-2.5 lg:flex ${narrow ? "justify-center" : "px-1.5"}`} title={narrow ? "SpectoV HR system" : undefined}>
           <BrandMark />
-          <span className="min-w-0">
+          {!narrow && <span className="min-w-0">
             <span className="block truncate text-[14px] font-semibold tracking-[-0.02em] text-ink">SpectoV HR system</span>
             <span className="block truncate text-[11px] leading-tight text-ink2">{me.organization.name}</span>
-          </span>
+          </span>}
         </a>
-        <nav className="mt-2 space-y-px">
+        <button type="button" onClick={openPalette} title="Search (Ctrl K)"
+          className={`mt-1 flex h-8 shrink-0 items-center gap-2 rounded-md border border-line bg-sunken text-[12.5px] text-ink3 transition-colors hover:border-line-hover hover:text-ink2 ${narrow ? "justify-center" : "px-2.5"}`}>
+          <Icon name="search" size={13} />{!narrow && <><span className="flex-1 text-left">Search or ask…</span><Kbd>Ctrl</Kbd><Kbd>K</Kbd></>}
+        </button>
+        <nav className="mt-3 space-y-px">
           {me.nav.map((n) => {
             const g = GROUPS[n.key] ?? "";
             const head = g && g !== lastGroup ? g : null;
             lastGroup = g || lastGroup;
             const active = section === n.key;
+            const c = counts[n.key];
             return (
               <div key={n.key}>
-                {head && <div className="mb-1 mt-4 px-2 text-[10px] font-medium uppercase tracking-[0.1em] text-ink3">{head}</div>}
-                <a href={`#/${n.key}`} aria-current={active ? "page" : undefined}
-                  className={`group flex h-8 items-center gap-2.5 rounded-md px-2 text-[13.5px] transition-colors ${active ? "bg-s1/10 font-medium text-s1-ink" : "text-ink2 hover:bg-raised hover:text-ink"}`}>
+                {head && (narrow ? <div className="mx-2 my-3 h-px bg-line2" aria-hidden />
+                  : <div className="mono mb-1 mt-4 px-2 text-[10px] uppercase tracking-[0.1em] text-ink3">{head}</div>)}
+                <a href={`#/${n.key}`} aria-current={active ? "page" : undefined} title={narrow ? `${n.label}${c ? ` (${c} waiting)` : ""}` : undefined}
+                  className={`group relative flex h-8 items-center gap-2.5 rounded-md text-[13.5px] transition-colors ${narrow ? "justify-center" : "px-2"} ${active ? "bg-raised font-medium text-ink" : "text-ink2 hover:bg-raised/70 hover:text-ink"}`}>
+                  {active && <span className="absolute inset-y-1.5 -left-2 w-[3px] rounded-r-full bg-s1" aria-hidden />}
                   <Icon name={ICONS[n.key] ?? "dot"} size={15} className={active ? "text-s1" : "text-ink3 group-hover:text-ink2"} />
-                  {n.label}
+                  {!narrow && <span className="min-w-0 flex-1 truncate">{n.label}</span>}
+                  {c ? (narrow ? <span className="absolute right-1.5 top-1 h-1.5 w-1.5 rounded-full bg-s1" aria-label={`${c} waiting`} />
+                    : <span className="num rounded-full bg-s1/15 px-1.5 text-[10.5px] font-semibold leading-[18px] text-s1-ink" aria-label={`${c} waiting`}>{c}</span>) : null}
                 </a>
               </div>
             );
           })}
         </nav>
-        <div className="mt-auto pt-6">
-          {me.organization.is_sample && (
-            <div className="rounded-md border border-warn/30 bg-warn/[0.06] px-2.5 py-2 text-[11px] leading-snug text-ink2">
-              <b className="font-medium text-warn-ink">Sample organisation.</b> Every person, salary and document here is fictional demo data.
+        <div className="sticky bottom-0 mt-auto space-y-2 bg-panel pb-3 pt-4 shadow-[0_-12px_12px_-4px_var(--color-panel)]">
+          {me.organization.is_sample && !narrow && (
+            <div className="flex items-center gap-2 rounded-md border border-warn/30 bg-warn/[0.06] px-2.5 py-1.5 text-[11px] text-ink2"
+              title="Every person, salary and document here is fictional demo data.">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn" /><span className="truncate"><b className="font-medium text-warn-ink">Sample organisation</b> · fictional data</span>
             </div>
           )}
+          <div className={`flex items-center gap-2 rounded-lg border border-line2 bg-sunken/60 ${narrow ? "flex-col p-1.5" : "p-2"}`}>
+            <a href={me.employee ? "#/profile" : "#/dashboard"} className="flex min-w-0 flex-1 items-center gap-2" title={narrow ? `${me.user.name} · ${role}` : undefined}>
+              <Avatar name={me.user.name} size={28} />
+              {!narrow && <span className="min-w-0">
+                <span className="block truncate text-[12.5px] font-medium text-ink">{me.user.name}</span>
+                <span className="block truncate text-[11px] text-ink2">{role}</span>
+              </span>}
+            </a>
+            <button type="button" onClick={toggleRail} aria-label={rail ? "Expand sidebar" : "Collapse sidebar"} title={rail ? "Expand sidebar" : "Collapse sidebar"}
+              className="hidden h-7 w-7 shrink-0 place-items-center rounded-md text-ink3 hover:bg-raised hover:text-ink lg:grid">
+              <Icon name="chevron" size={13} className={rail ? "" : "rotate-180"} />
+            </button>
+          </div>
         </div>
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-line bg-panel/95 px-3 backdrop-blur sm:px-5">
+        <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-line bg-panel/90 px-3 backdrop-blur sm:px-5">
           <button onClick={() => setMenu(!menu)} aria-expanded={menu} aria-controls="nav" aria-label={menu ? "Close menu" : "Open menu"}
             className="flex h-8 w-8 items-center justify-center rounded-md border border-line text-ink2 hover:text-ink lg:hidden"><Icon name={menu ? "x" : "menu"} /></button>
           <span className="lg:hidden"><BrandMark /></span>
-          <div className="min-w-0 flex-1 truncate text-[13px] text-ink2">
-            <span className="hidden sm:inline">{me.organization.name} / </span><span className="font-medium text-ink">{navLabel}</span>
-          </div>
+          <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-[13px] text-ink2">
+            <span className="hidden truncate sm:inline">{me.organization.name}</span>
+            <Icon name="chevron" size={11} className="hidden text-ink3 sm:block" />
+            <span className="truncate font-medium text-ink">{navLabel}</span>
+          </nav>
+          <button type="button" onClick={openPalette} aria-label="Search" className="flex h-8 w-8 items-center justify-center rounded-md text-ink2 hover:bg-raised hover:text-ink lg:hidden"><Icon name="search" size={15} /></button>
           {me.is_platform_admin && <OrgSwitcher me={me} onMe={onMe} />}
           <Bell />
           <button onClick={theme.toggle} aria-label={`Switch to ${theme.mode === "dark" ? "light" : "dark"} theme`} title="Switch theme"
@@ -133,9 +169,12 @@ function Shell({ me, onSignOut, onMe }: { me: Me; onSignOut: () => void; onMe: (
           </div>
         </main>
       </div>
+      <CommandPalette me={me} icons={ICONS} onTheme={theme.toggle} />
     </div>
   );
 }
+
+const APPROVAL_NAV: Record<string, string> = { leave: "leave", attendance_corrections: "attendance", exits: "onboarding", offers: "recruitment", payroll: "payroll" };
 
 function BrandMark() {
   return (

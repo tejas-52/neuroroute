@@ -18,3 +18,4 @@ psycopg[binary]==3.3.9
 python-multipart==0.0.34
 opentelemetry-api<1.46
 pypdf>=5
+fpdf2>=2.8              # generated HR letters as PDF

@@ -13,8 +13,10 @@ from pydantic import BaseModel, Field
 
 
 class NodeKind(str, Enum):
+    TRANSCRIBE = "transcribe"   # speech → text, before anything else reads the question
     CLASSIFY = "classify"
     COMPLEXITY = "complexity"
+    VISION = "vision"           # image → description and exact text, used as evidence
     RETRIEVE = "retrieve"
     SQL = "sql"
     TOOL = "tool"

@@ -29,6 +29,8 @@ class ModelSpec(BaseModel):
     timeout_s: float = Field(default=60, gt=0)
     max_output_tokens: int = Field(default=1024, gt=0)
     optional: bool = False
+    # the provider accepts reasoning_effort (gpt-oss): the planner lowers it for easy questions
+    reasoning_effort: bool = False
 
     @property
     def configured(self) -> bool:
@@ -52,6 +54,11 @@ class Settings(BaseSettings):
     nr_model_t3: str | None = None
     nr_model_verifier: str | None = None
     nr_model_code: str | None = None
+    # images: a vision-language model on the same provider (Nebius serves Gemma 3 27B with image input)
+    nr_model_vision: str | None = "google/gemma-3-27b-it"
+    # speech: an OpenAI-compatible /audio/transcriptions model. Nebius has none, so it is unset by default and
+    # spoken questions are transcribed on the user's device (input_modality="voice") instead.
+    nr_model_audio: str | None = None
     nr_embed_model: str | None = None
 
     nr_budget_usd_per_request: float = Field(default=0.02, gt=0)

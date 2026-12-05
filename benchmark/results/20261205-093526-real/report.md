@@ -8,8 +8,8 @@ provider mode **real** · 379.9s · total spend $1.8919.
 ## Headline: B (NeuroRoute) vs A (fixed pipeline)
 
 - **Cost:** -61.0% per question (paired difference $-0.003442, 95% CI $-0.003852 to $-0.003039).
-- **Task success:** -7.1 points (95% CI -12.9 to -1.7).
-- **Accuracy:** -7.1 points (95% CI -12.9 to -1.7).
+- **Task success:** -2.1 points (95% CI -7.5 to +3.3).
+- **Accuracy:** -2.1 points (95% CI -7.9 to +3.3).
 - **Latency:** p50 -56.2%, p95 -37.9%.
 - **Tokens:** -17.9% per question.
 
@@ -20,8 +20,8 @@ the difference is not distinguishable from noise on this sample.
 
 | metric | A: fixed pipeline | B: NeuroRoute (tuned) |
 |---|---|---|
-| task success (correct + flags synthetic data + cites evidence) | 62.7% | 55.6% |
-| answer accuracy | 66.8% | 59.8% |
+| task success (correct + flags synthetic data + cites evidence) | 63.1% | 61.0% |
+| answer accuracy | 67.2% | 65.1% |
 | avg cost / question (USD) | $0.005646 | $0.002204 |
 | avg tokens / question | 2,562 | 2,104 |
 | p50 latency (ms) | 5,479 | 2,402 |
@@ -32,8 +32,8 @@ the difference is not distinguishable from noise on this sample.
 | first model matches benchmark tier | 21.2% | 50.2% |
 | first model below benchmark tier | 0.0% | 28.6% |
 | first model above benchmark tier | 78.8% | 21.2% |
-| confidence ECE (lower is better) | 0.118 | 0.221 |
-| Brier score | 0.212 | 0.284 |
+| confidence ECE (lower is better) | 0.118 | 0.167 |
+| Brier score | 0.209 | 0.247 |
 | retrieval ran | 100.0% | 87.6% |
 | RAG hit rate (right document retrieved, when retrieval ran) | 97.5% | 97.4% |
 
@@ -47,8 +47,8 @@ the difference is not distinguishable from noise on this sample.
 
 | tier | n | A accuracy | B accuracy | A cost | B cost |
 |---|---|---|---|---|---|
-| 1 | 105 | 71.4% | 69.5% | $0.004278 | $0.001090 |
-| 2 | 85 | 75.3% | 62.4% | $0.005924 | $0.002046 |
+| 1 | 105 | 72.4% | 75.2% | $0.004278 | $0.001090 |
+| 2 | 85 | 75.3% | 70.6% | $0.005924 | $0.002046 |
 | 3 | 25 | 40.0% | 32.0% | $0.006360 | $0.003215 |
 | 4 | 26 | 46.2% | 38.5% | $0.009576 | $0.006252 |
 
@@ -60,17 +60,17 @@ the difference is not distinguishable from noise on this sample.
 |---|---|---|---|---|
 | complex_multi_step | 19 | 21.1% | 15.8% | 0.69× |
 | document_retrieval | 27 | 55.6% | 51.9% | 0.15× |
-| general_coding | 4 | 0.0% | 0.0% | 0.02× |
+| general_coding | 4 | 0.0% | 100.0% | 0.02× |
 | general_factual | 3 | 0.0% | 100.0% | 0.02× |
 | general_math | 14 | 85.7% | 100.0% | 0.26× |
 | general_reasoning | 6 | 0.0% | 83.3% | 0.33× |
 | general_summarization | 2 | 0.0% | 100.0% | 0.02× |
-| multi_table_reasoning | 36 | 47.2% | 22.2% | 0.39× |
+| multi_table_reasoning | 36 | 47.2% | 38.9% | 0.39× |
 | numerical_reasoning | 29 | 86.2% | 79.3% | 0.49× |
-| seed | 7 | 85.7% | 57.1% | 0.14× |
-| simple_factual_retrieval | 40 | 85.0% | 72.5% | 0.35× |
+| seed | 7 | 100.0% | 57.1% | 0.14× |
+| simple_factual_retrieval | 40 | 85.0% | 75.0% | 0.35× |
 | source_verification | 14 | 64.3% | 57.1% | 0.19× |
-| temporal_reasoning | 21 | 57.1% | 33.3% | 0.45× |
+| temporal_reasoning | 21 | 57.1% | 42.9% | 0.45× |
 | unanswerable | 19 | 89.5% | 73.7% | 0.40× |
 
 Question types where B is more than 2 points below A: complex_multi_step, document_retrieval, multi_table_reasoning, numerical_reasoning, seed, simple_factual_retrieval, source_verification, temporal_reasoning, unanswerable.

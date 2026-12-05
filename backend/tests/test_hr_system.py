@@ -418,6 +418,16 @@ def test_letters_are_drafts_and_hide_pay_without_salary_access(hr):
     saved = hr.post("/api/v1/ai/documents/save-draft", json={"kind": "experience_letter", "employee_id": 12,
                                                               "title": "Experience letter", "markdown": r["markdown"]})
     assert saved.status_code == 201 and saved.json()["title"].startswith("DRAFT")
+    # stored as a real PDF whose text can be read back (for search and summaries)
+    doc = hr.get(f"/api/v1/documents/{saved.json()['id']}").json()
+    assert doc["filename"].endswith(".pdf") and doc["content_type"] == "application/pdf"
+    pdf = hr.post("/api/v1/ai/documents/draft-pdf", json={"kind": "experience_letter", "employee_id": 12,
+                                                         "title": "Experience letter", "markdown": r["markdown"]})
+    assert pdf.status_code == 200 and pdf.headers["content-type"] == "application/pdf" and pdf.content[:5] == b"%PDF-"
+    import io
+    from pypdf import PdfReader
+    text = "".join(pg.extract_text() for pg in PdfReader(io.BytesIO(pdf.content)).pages)
+    assert "Employment agreement" in text and "DRAFT" in text
     assert hr.login("employee").post("/api/v1/ai/documents/draft", json={"kind": "contract", "employee_id": 12}).status_code == 403
 
 

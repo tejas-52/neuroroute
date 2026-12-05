@@ -67,11 +67,13 @@ export function Toaster() {
     <div aria-live="polite" className="fixed bottom-4 right-4 z-[60] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2">
       {items.map((t) => (
         <div key={t.id} role={t.tone === "crit" ? "alert" : "status"}
-          className={`nr-toast flex items-start gap-2 rounded-md border bg-panel px-3 py-2.5 text-[13px] shadow-[var(--nr-shadow)] ${t.tone === "crit" ? "border-crit/40" : t.tone === "good" ? "border-good/40" : "border-line"}`}>
-          <Icon name={t.tone === "crit" ? "alert" : t.tone === "good" ? "check" : "info"} size={14}
-            className={`mt-0.5 shrink-0 ${t.tone === "crit" ? "text-crit" : t.tone === "good" ? "text-good" : "text-s1"}`} />
-          <span className="text-ink">{t.text}</span>
+          className="nr-toast relative flex items-start gap-2.5 overflow-hidden rounded-lg border border-line bg-panel px-3 py-2.5 text-[13px] shadow-[var(--nr-shadow-lg)]">
+          <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${t.tone === "crit" ? "bg-crit/15 text-crit" : t.tone === "good" ? "bg-good/15 text-good" : "bg-s1/15 text-s1"}`}>
+            <Icon name={t.tone === "crit" ? "alert" : t.tone === "good" ? "check" : "info"} size={11} /></span>
+          <span className="pt-px leading-snug text-ink">{t.text}</span>
           <button className="ml-auto text-ink3 hover:text-ink" aria-label="Dismiss" onClick={() => setItems((xs) => xs.filter((x) => x.id !== t.id))}><Icon name="x" size={12} /></button>
+          <span aria-hidden className={`nr-countdown absolute bottom-0 left-0 h-[2px] w-full origin-left ${t.tone === "crit" ? "bg-crit/60" : t.tone === "good" ? "bg-good/60" : "bg-s1/60"}`}
+            style={{ animationDuration: t.tone === "crit" ? "7000ms" : "3500ms" }} />
         </div>
       ))}
     </div>
@@ -131,13 +133,17 @@ export function Panel({ title, sub, right, children, pad = true, className = "" 
 export function Kpi({ label, value, hint, tone, icon, href }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "good" | "warn" | "crit"; icon?: IconName; href?: string }) {
   const body = (
     <>
-      <div className="flex items-center gap-2 text-[12.5px] font-medium text-ink2">{icon && <Icon name={icon} size={13} className="text-ink3" />}{label}</div>
-      <div className={`num mt-1.5 text-[26px] font-semibold leading-none tracking-[-0.03em] ${tone === "good" ? "text-good" : tone === "warn" ? "text-warn" : tone === "crit" ? "text-crit" : "text-ink"}`}>{value}</div>
-      {hint && <div className="mt-1.5 truncate text-[12px] text-ink2">{hint}</div>}
+      <div className="flex items-center gap-2">
+        {icon && <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-line2 bg-sunken text-ink2"><Icon name={icon} size={12} /></span>}
+        <span className="min-w-0 truncate text-[12.5px] font-medium text-ink2">{label}</span>
+        {href && <Icon name="chevron" size={11} className="ml-auto shrink-0 text-ink3 opacity-0 transition-opacity group-hover:opacity-100" />}
+      </div>
+      <div className={`num mt-2.5 text-[28px] font-semibold leading-none tracking-[-0.03em] ${tone === "good" ? "text-good" : tone === "warn" ? "text-warn" : tone === "crit" ? "text-crit" : "text-ink"}`}>{value}</div>
+      {hint && <div className="mt-2 truncate text-[12px] text-ink2">{hint}</div>}
     </>
   );
-  const cls = "block min-w-0 rounded-lg border border-line bg-panel px-4 py-3";
-  return href ? <a href={href} className={`${cls} transition-colors hover:border-line-hover`}>{body}</a> : <div className={cls}>{body}</div>;
+  const cls = "group block min-w-0 rounded-xl border border-line bg-panel px-4 py-3.5";
+  return href ? <a href={href} className={`${cls} transition-colors hover:border-line-hover hover:bg-raised/40`}>{body}</a> : <div className={cls}>{body}</div>;
 }
 
 // ---------------------------------------------------------------- status pills
@@ -170,8 +176,8 @@ export function Avatar({ name, size = 28 }: { name: string; size?: number }) {
   const ini = name.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0]).join("").toUpperCase();
   let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
   return (
-    <span aria-hidden className="inline-flex shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"
-      style={{ width: size, height: size, background: `hsl(${h} 45% 88%)`, color: `hsl(${h} 40% 28%)` }}>{ini}</span>
+    <span aria-hidden className="inline-flex shrink-0 items-center justify-center rounded-full font-semibold ring-1 ring-inset ring-black/5"
+      style={{ width: size, height: size, fontSize: Math.max(9.5, size * 0.38), background: `hsl(${h} 60% 55% / 0.18)`, color: `hsl(${h} 50% 50%)` }}>{ini}</span>
   );
 }
 
@@ -179,9 +185,9 @@ export function Person({ p, sub }: { p: { name: string; code?: string; designati
   if (!p) return <span className="text-ink3">–</span>;
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <Avatar name={p.name} size={24} />
+      <Avatar name={p.name} size={30} />
       <span className="min-w-0">
-        <span className="block truncate text-[13px] text-ink">{p.name}</span>
+        <span className="block truncate text-[13px] font-medium text-ink">{p.name}</span>
         <span className="block truncate text-[11px] text-ink2">{sub ?? [p.code, p.designation].filter(Boolean).join(" · ")}</span>
       </span>
     </span>
@@ -331,16 +337,18 @@ export function DataTable<T>({ path, params = {}, columns, onRow, searchPlacehol
   const { data, error, loading, reload } = useApi<PageOf<T>>(url, [reloadKey]);
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
   return (
-    <div className="overflow-hidden rounded-lg border border-line bg-panel">
+    <div className="overflow-hidden rounded-xl border border-line bg-panel">
       {(searchPlaceholder !== null || toolbar) && (
         <div className="flex flex-wrap items-center gap-2 border-b border-line2 px-3 py-2.5">
           {searchPlaceholder !== null && (
-            <div className="relative w-full sm:w-64">
+            <div className="relative w-full sm:w-72">
               <Icon name="search" size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink3" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchPlaceholder} aria-label={searchPlaceholder}
-                className="nr-input h-8 w-full pl-8 pr-2 text-[13px]" />
+                className="nr-input h-8 w-full pl-8 pr-7 text-[13px]" />
+              {q && <button type="button" onClick={() => setQ("")} aria-label="Clear search" className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-ink3 hover:text-ink"><Icon name="x" size={11} /></button>}
             </div>
           )}
+          {data && <span className="num text-[12px] text-ink3">{data.total.toLocaleString("en-IN")} {data.total === 1 ? "result" : "results"}</span>}
           {toolbar}
         </div>
       )}
@@ -348,14 +356,14 @@ export function DataTable<T>({ path, params = {}, columns, onRow, searchPlacehol
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-[13px]">
             <thead>
-              <tr className="border-b border-line bg-sunken/60 text-xs text-ink2">
+              <tr className="border-b border-line bg-sunken/70 text-[11px] uppercase tracking-[0.05em] text-ink3">
                 {columns.map((c) => {
                   const active = sort === c.sort || sort === `-${c.sort}`;
                   return (
-                    <th key={c.key} scope="col" className={`whitespace-nowrap px-3 py-2 font-medium ${c.align === "r" ? "text-right" : ""}`}
+                    <th key={c.key} scope="col" className={`whitespace-nowrap px-4 py-2.5 font-medium ${c.align === "r" ? "text-right" : ""}`}
                       aria-sort={active ? (sort!.startsWith("-") ? "descending" : "ascending") : undefined}>
                       {c.sort ? (
-                        <button className={`inline-flex items-center gap-1 hover:text-ink ${active ? "text-ink" : ""}`}
+                        <button className={`inline-flex items-center gap-1 uppercase tracking-[inherit] hover:text-ink ${active ? "text-ink" : ""}`}
                           onClick={() => setSort(sort === c.sort ? `-${c.sort}` : sort === `-${c.sort}` ? null : c.sort!)}>
                           {c.label}<span className="text-[10px] text-ink3">{active ? (sort!.startsWith("-") ? "▼" : "▲") : "↕"}</span>
                         </button>
@@ -367,14 +375,15 @@ export function DataTable<T>({ path, params = {}, columns, onRow, searchPlacehol
             </thead>
             <tbody>
               {loading && !data ? (
-                Array.from({ length: 6 }, (_, i) => <tr key={i} className="border-b border-line2">{columns.map((c) => <td key={c.key} className="px-3 py-3"><Skeleton h={12} w="70%" /></td>)}</tr>)
+                Array.from({ length: 6 }, (_, i) => <tr key={i} className="border-b border-line2">{columns.map((c, j) => <td key={c.key} className="px-4 py-3.5">{j === 0
+                  ? <span className="flex items-center gap-2"><Skeleton h={28} w={28} className="!rounded-full" /><Skeleton h={12} w="60%" /></span> : <Skeleton h={12} w="70%" />}</td>)}</tr>)
               ) : data && data.items.length === 0 ? (
                 <tr><td colSpan={columns.length}><Empty>{dq ? `No results for “${dq}”.` : empty}</Empty></td></tr>
               ) : data?.items.map((row, i) => (
                 <tr key={rowKey ? rowKey(row) : i} onClick={onRow ? () => onRow(row) : undefined} tabIndex={onRow ? 0 : undefined}
                   onKeyDown={onRow ? (e) => { if (e.key === "Enter") onRow(row); } : undefined}
-                  className={`border-b border-line2 last:border-0 ${onRow ? "cursor-pointer outline-none hover:bg-raised focus-visible:bg-raised" : ""} ${loading ? "opacity-60" : ""}`}>
-                  {columns.map((c) => <td key={c.key} className={`num px-3 py-2.5 align-middle ${c.align === "r" ? "text-right" : ""} ${c.className ?? ""}`}>{c.render(row)}</td>)}
+                  className={`border-b border-line2 transition-colors last:border-0 ${onRow ? "cursor-pointer outline-none hover:bg-raised/60 focus-visible:bg-raised" : ""} ${loading ? "opacity-60" : ""}`}>
+                  {columns.map((c) => <td key={c.key} className={`num px-4 py-3 align-middle ${c.align === "r" ? "text-right" : ""} ${c.className ?? ""}`}>{c.render(row)}</td>)}
                 </tr>
               ))}
             </tbody>
@@ -382,15 +391,31 @@ export function DataTable<T>({ path, params = {}, columns, onRow, searchPlacehol
         </div>
       )}
       {data && data.total > 0 && (
-        <div className="flex items-center gap-2 border-t border-line2 px-3 py-2 text-xs text-ink2">
-          <span>{(data.page - 1) * data.page_size + 1}–{Math.min(data.total, data.page * data.page_size)} of {data.total}</span>
-          <span className="ml-auto" />
-          <Button kind="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
-          <span>Page {page} of {pages}</span>
-          <Button kind="ghost" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</Button>
+        <div className="flex flex-wrap items-center gap-2 border-t border-line2 px-4 py-2.5 text-xs text-ink2">
+          <span className="num">Showing <span className="text-ink">{(data.page - 1) * data.page_size + 1}–{Math.min(data.total, data.page * data.page_size)}</span> of <span className="text-ink">{data.total}</span></span>
+          {pages > 1 && <Pager page={page} pages={pages} onPage={setPage} />}
         </div>
       )}
     </div>
+  );
+}
+
+/** Previous, numbered pages around the current one (with gaps), next. */
+function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (p: number) => void }) {
+  const nums = Array.from(new Set([1, page - 1, page, page + 1, pages])).filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
+  const btn = "grid h-7 min-w-7 place-items-center rounded-md px-1.5 text-[12px] transition-colors disabled:opacity-40";
+  return (
+    <nav aria-label="Pages" className="ml-auto flex items-center gap-1">
+      <button type="button" className={`${btn} text-ink2 hover:bg-raised hover:text-ink`} disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page"><Icon name="chevron" size={12} className="rotate-180" /></button>
+      {nums.map((n, i) => (
+        <span key={n} className="flex items-center gap-1">
+          {i > 0 && n - nums[i - 1] > 1 && <span className="px-0.5 text-ink3">…</span>}
+          <button type="button" onClick={() => onPage(n)} aria-current={n === page ? "page" : undefined}
+            className={`${btn} num ${n === page ? "border border-line bg-raised font-medium text-ink" : "text-ink2 hover:bg-raised hover:text-ink"}`}>{n}</button>
+        </span>
+      ))}
+      <button type="button" className={`${btn} text-ink2 hover:bg-raised hover:text-ink`} disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label="Next page"><Icon name="chevron" size={12} /></button>
+    </nav>
   );
 }
 
@@ -400,13 +425,13 @@ export function SimpleTable<T>({ rows, columns, onRow, empty = "Nothing here yet
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-left text-[13px]">
-        <thead><tr className="border-b border-line text-xs text-ink2">{columns.map((c) => <th key={c.key} className={`whitespace-nowrap px-3 py-2 font-medium ${c.align === "r" ? "text-right" : ""}`}>{c.label}</th>)}</tr></thead>
+        <thead><tr className="border-b border-line text-[11px] uppercase tracking-[0.05em] text-ink3">{columns.map((c) => <th key={c.key} className={`whitespace-nowrap px-3 py-2.5 font-medium ${c.align === "r" ? "text-right" : ""}`}>{c.label}</th>)}</tr></thead>
         <tbody>
           {rows.map((r, i) => (
             <tr key={rowKey ? rowKey(r) : i} onClick={onRow ? () => onRow(r) : undefined} tabIndex={onRow ? 0 : undefined}
               onKeyDown={onRow ? (e) => { if (e.key === "Enter") onRow(r); } : undefined}
-              className={`border-b border-line2 last:border-0 ${onRow ? "cursor-pointer outline-none hover:bg-raised focus-visible:bg-raised" : ""}`}>
-              {columns.map((c) => <td key={c.key} className={`num px-3 py-2.5 ${c.align === "r" ? "text-right" : ""} ${c.className ?? ""}`}>{c.render(r)}</td>)}
+              className={`border-b border-line2 transition-colors last:border-0 ${onRow ? "cursor-pointer outline-none hover:bg-raised/60 focus-visible:bg-raised" : ""}`}>
+              {columns.map((c) => <td key={c.key} className={`num px-3 py-3 ${c.align === "r" ? "text-right" : ""} ${c.className ?? ""}`}>{c.render(r)}</td>)}
             </tr>
           ))}
         </tbody>

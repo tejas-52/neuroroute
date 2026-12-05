@@ -26,9 +26,21 @@ class GenRequest(BaseModel):
     temperature: float = 0.2
     # Hints for routing/simulation (complexity, task type, evidence...). Real providers ignore them.
     metadata: dict[str, Any] = Field(default_factory=dict)
+    # data: URLs of images for a vision model; attached to the last user message
+    images: list[str] = Field(default_factory=list)
+    # "low" | "medium" | "high", sent only to models that accept it (spec.reasoning_effort)
+    reasoning_effort: str | None = None
 
     def prompt_text(self) -> str:
         return "\n".join(m.content for m in self.messages)
+
+
+class TranscribeResult(BaseModel):
+    text: str
+    model_id: str
+    provider: Literal["nebius", "mock"]
+    latency_ms: float
+    cost_usd: float = 0.0
 
 
 class GenResult(BaseModel):
@@ -82,6 +94,9 @@ class ModelProvider(ABC):
 
     @abstractmethod
     async def generate(self, request: GenRequest) -> GenResult: ...
+
+    async def transcribe(self, audio: bytes, mime: str, filename: str = "audio") -> TranscribeResult:
+        raise ModelResponseError(f"role {self.role!r} cannot transcribe audio")
 
     async def aclose(self) -> None:  # pragma: no cover - default no-op
         return None

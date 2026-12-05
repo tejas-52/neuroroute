@@ -103,8 +103,20 @@ def mission() -> dict[str, Any]:
     recorded = {q["id"] for q in out if _is_save(q["nr"])}
     saves = []
     sp = run / "saves.jsonl"
-    if sp.exists():
+    if sp.exists():  # older runs: steps captured afterwards by scripts/capture_saves.py
         saves = [s for s in (json.loads(x) for x in sp.read_text(encoding="utf-8").splitlines() if x.strip()) if s.get("reproduced") and s.get("id") in recorded]
+    else:  # newer runs record the first answer and the check's decisions in the benchmark rows themselves
+        by_id = {r["id"]: r for r in rows if r.get("variant", r["arch"]) == "adaptive"}
+        for qid in sorted(recorded):
+            r, it = by_id[qid], items.get(qid, {})
+            if not r.get("first_answer"):
+                continue
+            saves.append({"id": qid, "question": it.get("question", qid), "expected": str(it.get("expected_answer") or ""),
+                          "reproduced": True, "first_role": r.get("first_role") or r.get("selected_role"),
+                          "first_answer": r.get("first_answer"), "decisions": r.get("decisions") or [],
+                          "final_role": r.get("final_role"), "final_answer": r.get("answer"), "confidence": r.get("confidence"),
+                          "cost_usd": r.get("cost_usd"), "latency_ms": r.get("latency_ms"), "rerun_at": run.name[:8],
+                          "source": "recorded in the benchmark run"})
     return {"available": True, "run_id": run.name, "simulated": bool(meta.get("simulated", True)),
             "models": {k: str(v).split("/")[-1] for k, v in (meta.get("models") or {}).items()},
             "recorded_saves": len(recorded),

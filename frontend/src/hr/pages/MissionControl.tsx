@@ -13,7 +13,7 @@ type Q = { id: string; q: string; kind: string; tier: number; fixed: Arm;
   nr: Arm & { first: string; final: string; esc: number; first_ok: boolean | null; conf: number | null } };
 type Save = { id: string; question: string; expected: string; first_role: string; first_answer: string | null;
   decisions: { action: string; confidence: number | null; reason: string }[]; final_role: string; final_answer: string;
-  confidence: number | null; cost_usd: number; latency_ms: number; rerun_at: string };
+  confidence: number | null; cost_usd: number; latency_ms: number; rerun_at: string; source?: string };
 type Mission = { available: boolean; run_id: string; simulated: boolean; models: Record<string, string>;
   recorded_saves: number; questions: Q[]; saves: Save[] };
 
@@ -502,7 +502,9 @@ function Saves({ m }: { m: Mission }) {
           <h2 id="save-title" className="mt-1 text-[20px] font-semibold tracking-tight">Cheap by default. Safe because every answer is checked.</h2>
           <p className="mt-1 text-[12.5px] leading-relaxed text-ink2">
             In the run, {m.recorded_saves} first answers were wrong, caught by the confidence check and corrected by a larger model.
-            Those questions were run again to record each step; the {n} caught again are shown here, exactly as they ran.
+            {m.saves.some((x) => x.source)
+              ? <> Each step was recorded during the benchmark run itself; all {n} are shown exactly as they ran.</>
+              : <> Those questions were run again to record each step; the {n} caught again are shown here, exactly as they ran.</>}
           </p>
         </div>
         {n > 1 && (
@@ -537,7 +539,7 @@ function Saves({ m }: { m: Mission }) {
               <span className="text-ink">{clip(s.final_answer, 360)}</span>
             </Step>
           </ol>
-          <div className="border-t border-line2 px-5 py-2.5"><Label>re-run {s.rerun_at.slice(0, 10)} · same models and settings as the benchmark run</Label></div>
+          <div className="border-t border-line2 px-5 py-2.5"><Label>{s.source ? `recorded in benchmark run ${s.rerun_at}` : `re-run ${s.rerun_at.slice(0, 10)} · same models and settings as the benchmark run`}</Label></div>
         </div>
       )}
     </section>

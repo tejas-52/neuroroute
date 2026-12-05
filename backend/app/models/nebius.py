@@ -19,6 +19,7 @@ from app.models.base import (
     ModelRateLimited,
     ModelResponseError,
     ModelTimeout,
+    TranscribeResult,
     clean_model_text,
     estimate_tokens,
 )
@@ -95,14 +96,46 @@ class OpenAICompatibleProvider(ModelProvider):
             raise ModelResponseError("response has no choices[0].message") from e
         return str(content), str(reasoning), choice.get("finish_reason")
 
+    async def transcribe(self, audio: bytes, mime: str, filename: str = "audio") -> TranscribeResult:
+        """OpenAI-compatible speech to text (/audio/transcriptions)."""
+        t0 = time.perf_counter()
+        try:
+            r = await self._client.post(f"{self.base_url}/audio/transcriptions", headers=self._headers,
+                                        data={"model": self.spec.model_id or ""}, files={"file": (filename, audio, mime)},
+                                        timeout=self.spec.timeout_s)
+        except httpx.HTTPError as e:
+            raise ModelTimeout(f"transcription failed: {e.__class__.__name__}") from e
+        if r.status_code >= 400:
+            raise ModelResponseError(f"HTTP {r.status_code}: {r.text[:200]}")
+        try:
+            text = str(r.json().get("text") or "").strip()
+        except ValueError as e:
+            raise ModelResponseError("transcription response was not valid JSON") from e
+        if not text:
+            raise ModelResponseError("the audio produced no transcript")
+        return TranscribeResult(text=text, model_id=self.spec.model_id or "", provider="nebius",
+                                latency_ms=(time.perf_counter() - t0) * 1000)
+
+    def _messages(self, request: GenRequest) -> list[dict[str, Any]]:
+        msgs: list[dict[str, Any]] = [m.model_dump() for m in request.messages]
+        if request.images:  # OpenAI-style multimodal content on the last user message
+            for m in reversed(msgs):
+                if m["role"] == "user":
+                    m["content"] = [{"type": "text", "text": m["content"]}] + [
+                        {"type": "image_url", "image_url": {"url": u}} for u in request.images]
+                    break
+        return msgs
+
     async def generate(self, request: GenRequest) -> GenResult:
         max_tokens = request.max_tokens or self.spec.max_output_tokens
-        body = {
+        body: dict[str, Any] = {
             "model": self.spec.model_id,
-            "messages": [m.model_dump() for m in request.messages],
+            "messages": self._messages(request),
             "max_tokens": max_tokens,
             "temperature": request.temperature,
         }
+        if request.reasoning_effort and self.spec.reasoning_effort:
+            body["reasoning_effort"] = request.reasoning_effort
         t0 = time.perf_counter()
         data = await self._post(body)
         content, reasoning, finish = self._parse(data)

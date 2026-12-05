@@ -22,7 +22,7 @@ Docs: [HR system architecture, security and status](docs/05_hrms_architecture.md
 
 ![Mission Control (open /#/mission, no sign-in): all 241 held-out questions of the real-model run replayed. NeuroRoute $0.53 vs the fixed pipeline $1.36; each route band thickens with its traffic, escalations arc in amber, and NeuroRoute's wrong answers are shown in red](docs/img/hr/mission_control.png)
 
-![NeuroRoute live: measured result on real models (−61% cost, −56% typical response time, −7.1 pts task success) above the live route of each HR request](docs/img/hr/neuroroute_overview.png)
+![NeuroRoute live: measured result on real models (−61% cost, −56% typical response time, −2.1 pts task success, not significant) above the live route of each HR request](docs/img/hr/neuroroute_overview.png)
 
 ![An HR Assistant answer: the policy it rests on, and the route NeuroRoute took (small model, 1.7 s, $0.00008)](docs/img/hr/ai_assistant.png)
 
@@ -69,13 +69,24 @@ requests live, re-routes a question as you move a cost cap, and compares it with
 
 # NeuroRoute engine
 
-## Result so far (SIMULATED)
+## Result on real models (Nebius, run 20261205-093526)
 
-On 241 held-out test questions, NeuroRoute matched the fixed pipeline on task success (73.9% vs 73.4%,
-95% CI −2.9 to +3.3 points) at **78% lower cost**, 66% lower p50 latency and 28% fewer tokens. These numbers
-come from the mock model simulator, rebuilt on 4 Dec so it no longer grades the router on its own
-complexity estimate or uses a near-perfect verifier; see [results](docs/03_results.md). To measure real
-models on Nebius, run `make real` (one command; about $1–3, capped by `NR_BENCH_MAX_USD`).
+On 241 held-out test questions, against a fixed pipeline that sends every question to the largest model plus a
+checker, NeuroRoute cost **61% less** with a **56% lower typical response time**, and task success was
+**2.1 points lower (95% CI −7.5 to +3.3, not a significant difference)**.
+
+The run was re-graded without new model calls (`scripts/rescore_run.py`) after a grader fix: some models
+write "PROJ‑011" with a non-breaking hyphen, spell numbers as words, or return code without fences, and the
+first grader marked those correct answers wrong. The fix applies the same rules to both pipelines; 13
+NeuroRoute and 1 fixed-pipeline answers changed, each checked by hand. The original grades are kept in
+`rows.jsonl` (`correct_orig`) and the re-grade is recorded in `summary.json`.
+
+Routing in that run: 59 questions stayed on the small model, 108 on the medium, 6 on the code model, 43
+escalated to the large model. Watch all 241 replayed at `/#/mission`. Since that run the engine also routes
+images through a vision model, transcribes audio, scales each request's budget with its complexity, lowers
+the medium model's reasoning effort on easy questions, and sends record-linking and date questions to the
+large model; those changes have been measured only on a 60-question validation sample so far.
+To measure real models yourself: `make real` (capped by `NR_BENCH_MAX_USD`).
 
 **Department desks.** The same engine runs an HR People Desk and a Customer Support Desk, each with its
 own knowledge base, records, roles and workflows, and access control enforced in the data layer. See

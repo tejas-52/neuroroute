@@ -18,12 +18,13 @@ class BudgetLimits(BaseModel):
 
 
 class BudgetTracker:
-    def __init__(self, limits: BudgetLimits) -> None:
+    def __init__(self, limits: BudgetLimits, allocation_note: str | None = None) -> None:
         self.limits = limits
         self.spent_usd = 0.0
         self.spent_tokens = 0
         self._t0 = time.perf_counter()
         self.exhausted_reason: str | None = None
+        self.allocation_note = allocation_note  # how this request's budget was sized, shown in the route reasons
 
     # ---- accounting ----------------------------------------------------
     def charge(self, usd: float, tokens: int) -> None:
@@ -65,4 +66,5 @@ class BudgetTracker:
             "max_ms": self.limits.max_ms,
             "elapsed_ms": round(self.elapsed_ms(), 1),
             "exhausted_reason": self.exhausted_reason,
+            "allocation": self.allocation_note,
         }

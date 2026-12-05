@@ -29,7 +29,7 @@ from typing import Any
 import yaml
 
 from app.config import ModelSpec
-from app.models.base import GenRequest, GenResult, ModelError, ModelProvider, estimate_tokens
+from app.models.base import GenRequest, GenResult, ModelError, ModelProvider, TranscribeResult, estimate_tokens
 
 _NUM_RE = re.compile(r"(?<![A-Za-z\-\d.,])(\d[\d,]*(?:\.\d+)?)")
 
@@ -146,6 +146,10 @@ class MockProvider(ModelProvider):
         correct = self._correlated(request, rng, p)
         if md.get("purpose") == "verify":
             text = self._verify(request, rng, correct)
+        elif md.get("purpose") == "vision":
+            # the simulator cannot see pixels: it says so, so nobody mistakes this for a real reading
+            text = (f"[simulated vision] {len(request.images)} image(s) received. Mock mode cannot read images; "
+                    "with NEUROROUTE_MODE=real a vision model describes the image and transcribes its text here.")
         else:
             base = self._base_answer(request)
             text = base if correct else self._corrupt(base, rng)
@@ -171,6 +175,12 @@ class MockProvider(ModelProvider):
             finish_reason="stop",
             self_confidence=max(0.0, min(1.0, conf)),
         )
+
+
+    async def transcribe(self, audio: bytes, mime: str, filename: str = "audio") -> TranscribeResult:
+        """Simulated speech to text: a fixed transcript, flagged as simulated, so the route can be shown offline."""
+        return TranscribeResult(text=f"[simulated transcript of {len(audio)} bytes of {mime}] What is the leave policy?",
+                                model_id=f"mock-{self.spec.role}", provider="mock", latency_ms=self.profile["base_ms"])
 
 
 _STOP = set("a an the of to in on for and or is are was were be do does did i my me we our you your it this that "
