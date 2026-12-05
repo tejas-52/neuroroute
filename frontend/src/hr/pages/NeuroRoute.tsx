@@ -15,15 +15,15 @@ import { Check, ErrorState, Loading, PageHeader, Panel, Select, SimpleTable, Tex
 import { go } from "../router";
 
 // ---------------------------------------------------------------- server shapes
-type Row = {
+export type Row = {
   id: number; at: string; feature: string; feature_label: string; question: string; status: string; mode: string;
   complexity: number | null; severity: string | null; drivers: string[]; first_role: string | null; final_role: string | null;
   route: string[]; steps: { role: string; check: boolean }[]; reasons: string[]; decisions: { action: string; confidence: number; reason: string }[];
   escalations: number; confidence: number | null; cost_usd: number; fixed_estimate_usd: number | null; latency_ms: number;
-  budget_usd: number | null; simulated: boolean;
+  budget_usd: number | null; budget_ms?: number | null; simulated: boolean;
 };
-type Detail = { row: Row; trace: QueryResponse };
-type Overview = {
+export type Detail = { row: Row; trace: QueryResponse };
+export type Overview = {
   days: number; simulated: boolean; provider_mode: string; note: string | null;
   totals: { requests: number; cost_usd: number; fixed_cost_usd: number; saved_usd: number; saved_pct: number | null; escalations: number;
     escalated_requests: number; avg_confidence: number | null; low_confidence: number; avg_latency_ms: number | null };
@@ -33,20 +33,25 @@ type Overview = {
   first_choice: Record<string, number>;
   models: Record<string, { name: string; tier: number; price_in_per_m: number; price_out_per_m: number }>;
   presets: { label: string; question: string }[];
+  judge_script?: { label: string; question: string }[];
+  leaderboard?: { role: string; final_answers: number; calls: number; cost_usd: number; cost_share: number | null; avg_confidence: number | null; avg_latency_ms: number | null }[];
+  heatmap?: { feature: string; label: string; simple: number; moderate: number; complex: number; total: number; avg_complexity: number | null; large_share: number | null }[];
+  thresholds?: { conf_high: number; conf_low: number; tier_t1: number; tier_t2: number } | null;
+  first_at?: string | null; last_at?: string | null;
   method: string;
 };
-type ReqList = { items: Row[]; total: number; latest_id: number | null };
-type RunOut = { adaptive: Detail; fixed?: Detail };
+export type ReqList = { items: Row[]; total: number; latest_id: number | null };
+export type RunOut = { adaptive: Detail; fixed?: Detail };
 
-const API = `${V1}/ai/showcase`;
-const SEV_LABEL: Record<string, string> = { simple: "Simple", moderate: "Moderate", complex: "Complex" };
-const pct0 = (x: number | null | undefined) => (x == null ? "–" : `${Math.round(x * 100)}%`);
-const reduced = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+export const API = `${V1}/ai/showcase`;
+export const SEV_LABEL: Record<string, string> = { simple: "Simple", moderate: "Moderate", complex: "Complex" };
+export const pct0 = (x: number | null | undefined) => (x == null ? "–" : `${Math.round(x * 100)}%`);
+export const reduced = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // ---------------------------------------------------------------- the story of one request
-type Stage = "input" | "classify" | "complexity" | "plan" | "data" | "model" | "check" | "confidence" | "decision" | "answer";
-type Beat = { stage: Stage; title: string; detail: string; role?: string; from?: string; to?: string; tone?: "good" | "warn" | "crit"; checker?: boolean; hold?: number };
-const RING: { key: Stage; label: string }[] = [
+export type Stage = "input" | "classify" | "complexity" | "plan" | "data" | "model" | "check" | "confidence" | "decision" | "answer";
+export type Beat = { stage: Stage; title: string; detail: string; role?: string; from?: string; to?: string; tone?: "good" | "warn" | "crit"; checker?: boolean; hold?: number };
+export const RING: { key: Stage; label: string }[] = [
   { key: "classify", label: "Classify" }, { key: "complexity", label: "Complexity" }, { key: "plan", label: "Plan" }, { key: "data", label: "Data" },
   { key: "model", label: "Model" }, { key: "check", label: "Check" }, { key: "confidence", label: "Confidence" }, { key: "decision", label: "Decision" },
 ];
@@ -54,7 +59,7 @@ const TASK_WORD: Record<string, string> = { enterprise_data: "company data", fac
 const DATA_WORD: Record<string, string> = { sql: "records", rag: "policy documents", both: "records and policies", none: "no company data" };
 const ACTION_WORD: Record<string, string> = { accept: "Accept", verify: "Double-check", escalate: "Escalate", stop: "Stop and flag" };
 
-function beatsOf(t: QueryResponse): Beat[] {
+export function beatsOf(t: QueryResponse): Beat[] {
   const nodes = t.graph?.nodes ?? {};
   const ro = t.routing ?? {};
   const path = ro.executed_path ?? Object.keys(nodes);
@@ -182,6 +187,7 @@ export default function NeuroRoutePage() {
       <PageHeader title="NeuroRoute live" sample={me.organization.is_sample}
         sub="The AI engine behind every HR feature. For each request it scores how hard the question is, starts on the smallest model that should cope, checks how sure it is, and moves to a larger model only when the check is weak."
         actions={<>
+          <Button kind="primary" icon="play" onClick={() => go("/showcase")}>Full-screen showcase</Button>
           <Button icon="flag" onClick={escalationReplay}>Replay an escalation</Button>
           <Button icon="chart" onClick={() => go("#benchmark")}>Benchmark results</Button>
           <Button kind="ghost" icon="external" onClick={() => go("#how")}>Engine console</Button>
@@ -442,7 +448,7 @@ function Stage({ d, models }: { d: Detail; models: Overview["models"] }) {
   );
 }
 
-function coreLabel(b: Beat): string {
+export function coreLabel(b: Beat): string {
   switch (b.stage) {
     case "input": return "Question in";
     case "classify": return "Classifying";
@@ -465,7 +471,7 @@ function coreSub(b: Beat, d: Detail): string {
 }
 
 // ---------------------------------------------------------------- try it: presets, budget slider, compare
-const BUDGETS = [0.0003, 0.0005, 0.001, 0.002, 0.005, 0.01, 0];
+export const BUDGETS = [0.0003, 0.0005, 0.001, 0.002, 0.005, 0.01, 0];
 type Tried = { at: number; budget: number; row: Row; fixed?: Row };
 
 function TryIt({ o, onRun, className = "" }: { o: Overview | null; onRun: (r: RunOut) => void; className?: string }) {
@@ -570,7 +576,7 @@ function Compare({ a, f }: { a: Row; f: Row }) {
   );
 }
 
-function Route({ steps, esc }: { steps: { role: string; check: boolean }[]; esc?: number }) {
+export function Route({ steps, esc }: { steps: { role: string; check: boolean }[]; esc?: number }) {
   if (!steps?.length) return <span className="text-ink3">–</span>;
   return (
     <span className="inline-flex items-center gap-0.5 whitespace-nowrap">

@@ -90,3 +90,12 @@ def test_escalation_respects_budget() -> None:
 def test_thresholds_validated() -> None:
     with pytest.raises(ValueError):
         EscalationEngine(0.5, 0.6, 1)
+
+
+def test_time_estimates_count_against_the_time_budget():
+    b = tracker(ms=1000)
+    assert b.can_afford(0.0, 1, est_ms=700)[0]
+    ok, why = b.can_afford(0.0, 1, est_ms=900)          # 900 ms > 1000 ms minus the reserve
+    assert not ok and why.startswith("time budget")
+    b.charge(0.0, 0, ms=600)                             # simulated model time counts as time used
+    assert b.remaining()["ms"] <= 400 and not b.can_afford(0.0, 1, est_ms=300)[0]

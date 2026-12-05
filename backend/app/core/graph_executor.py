@@ -124,7 +124,7 @@ def _record_call(ctx: RunContext, node: Node, result: GenResult | None, role: st
         }
     )
     if result:
-        ctx.budget.charge(result.cost_usd, result.input_tokens + result.output_tokens)
+        ctx.budget.charge(result.cost_usd, result.input_tokens + result.output_tokens, result.latency_ms)
 
 
 async def _call_model(node: Node, ctx: RunContext, role: str, request: GenRequest) -> GenResult:
@@ -411,6 +411,8 @@ async def handle_confidence(node: Node, graph: ExecutionGraph, ctx: RunContext) 
             est_next_tokens=est_in + est_out,
             est_verify_usd=ctx.planner.est_cost("verifier", est_in + est_out, 60) if ctx.registry.has("verifier") else 0.0,
             est_verify_tokens=est_in + est_out + 60,
+            est_next_ms=ctx.planner.est_ms(next_role) if next_role else 0.0,
+            est_verify_ms=ctx.planner.est_ms("verifier"),
         )
         decision_action, reason, decision_next = d.action, d.reason, d.next_role
 
