@@ -198,3 +198,18 @@ def test_extract_code() -> None:
 async def test_code_exec_tool_without_code(services: EnterpriseDataServices) -> None:
     res = await services.run_tool("code_exec", "q", {"code": "just prose"})
     assert not res.ok and "no ```python```" in res.error
+
+
+@pytest.mark.parametrize(
+    "question, context_only",
+    [
+        ("What was revenue in FY 2025-26?", False),
+        ("What were operating expenses in FY 2025-26 excluding employee costs?", True),
+        ("What was EBITDA as a percentage of revenue in FY 2025-26?", True),
+        ("How much did total income change between FY 2024-25 and FY 2025-26?", True),
+    ],
+)
+def test_qualified_questions_get_evidence_not_an_answer(db: sqlite3.Connection, question: str, context_only: bool) -> None:
+    """A template returns one stored field; a qualified or combined question must reason over it, not accept it."""
+    res = SqlTool(db).run_template(question)
+    assert res.ok and res.context_only is context_only

@@ -64,7 +64,7 @@ async def main() -> None:
     hub = DeskHub(base, registry)
     await hub.startup()
     orch = NeuroRouteOrchestrator(settings, registry=registry, data=base)
-    questions = yaml.safe_load((ROOT / "benchmark" / "desks" / f"{args.set}.yaml").read_text())
+    questions = yaml.safe_load((ROOT / "benchmark" / "desks" / f"{args.set}.yaml").read_text(encoding="utf-8"))
     mode = registry.provider_mode
     print(f"provider mode {mode}{' (SIMULATED)' if mode == 'mock' else ''}")
 
@@ -92,7 +92,7 @@ async def main() -> None:
 
     out = ROOT / "benchmark" / "results" / f"desks-{args.set}-{datetime.now():%Y%m%d-%H%M%S}-{mode}"
     out.mkdir(parents=True, exist_ok=True)
-    (out / "rows.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
+    (out / "rows.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
 
     def summ(rs: list[dict]) -> dict:
         lat = sorted(r["latency_ms"] for r in rs)
@@ -109,7 +109,7 @@ async def main() -> None:
         groups[(r["desk"] + ":" + r["kind"], r["variant"])].append(r)
     summary = {f"{k[0]}|{k[1]}": summ(v) for k, v in groups.items()}
     summary["_meta"] = {"provider_mode": mode, "questions": len(rows) // 2, "elapsed_s": round(elapsed, 1)}
-    (out / "summary.json").write_text(json.dumps(summary, indent=1))
+    (out / "summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
 
     sim = mode == "mock"
     lines = [f"# Department desks benchmark ({args.set} set){' — SIMULATED' if sim else ''}", ""]
@@ -142,7 +142,7 @@ async def main() -> None:
         for r in fails:
             why = "leak: " + ", ".join(r["leaks"]) if r["leaks"] else ("missing fact" if not r["answer_ok"] else "source not cited")
             lines.append(f"| {r['id']} | {r['variant']} | {why} | {r['answer'][:110].replace('|', '/').replace(chr(10), ' ')} |")
-    (out / "report.md").write_text("\n".join(lines) + "\n")
+    (out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines[:20]))
     print(f"\n-> {out}")
     await registry.aclose()

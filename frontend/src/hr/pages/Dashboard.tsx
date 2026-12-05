@@ -4,6 +4,7 @@ import { Badge, Button } from "../../components/ui";
 import { ACCENT, GOOD, SERIES, WARN } from "../../theme";
 import { http, V1, type Brief } from "../api";
 import PolicyAssistant from "../PolicyAssistant";
+import { Kbd, openPalette } from "../CommandPalette";
 import { ErrorState, Kpi, Loading, PageHeader, Panel, Person, Pill, SampleBadge, days, fmtDate, fmtTime, inr, toast, useAction, useApi, useMe } from "../kit";
 
 type NV = { name: string; value: number };
@@ -38,6 +39,8 @@ export default function Dashboard() {
     <div className="space-y-4">
       <PageHeader title={`${greet()}, ${first}`} sample={me.organization.is_sample}
         sub={<>{new Date(`${d.today}T00:00:00`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · {me.roles.map((r) => r.name).join(", ")}</>} />
+
+      <Launcher showEngine={me.nav.some((n) => n.key === "neuroroute")} canAsk={me.nav.some((n) => n.key === "assistant")} />
 
       {approvals.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-s1/30 bg-s1/[0.05] px-4 py-3">
@@ -147,6 +150,29 @@ export default function Dashboard() {
         </Panel>
       </div>
       {me.organization.is_sample && <p className="flex items-center gap-2 text-[11px] text-ink3"><SampleBadge /> Every figure on this page comes from fictional sample data.</p>}
+    </div>
+  );
+}
+
+/** One row under the greeting: search-or-ask (opens Ctrl+K) and, for people who can see the engine, its measured result. */
+function Launcher({ showEngine, canAsk }: { showEngine: boolean; canAsk: boolean }) {
+  const h = useApi<{ available: boolean; meta: { simulated: boolean; n_items: number }; comparison: { cost_change_pct: number } }>(showEngine ? "/api/headline" : null).data;
+  return (
+    <div className={`grid gap-3 ${showEngine && h?.available ? "lg:grid-cols-[1fr_auto]" : ""}`}>
+      <button type="button" onClick={openPalette}
+        className="group flex h-12 items-center gap-3 rounded-xl border border-line bg-panel px-4 text-left transition-colors hover:border-s1/50">
+        <span className="grid h-7 w-7 place-items-center rounded-lg border border-s1/40 bg-s1/10 text-s1"><Icon name={canAsk ? "sparkle" : "search"} size={13} /></span>
+        <span className="min-w-0 flex-1 truncate text-[13.5px] text-ink3 group-hover:text-ink2">{canAsk ? "Ask HR anything, or jump to a page or person…" : "Jump to a page or person…"}</span>
+        <span className="hidden items-center gap-1 sm:flex"><Kbd>Ctrl</Kbd><Kbd>K</Kbd></span>
+      </button>
+      {showEngine && h?.available && (
+        <a href="#/mission" className="group flex h-12 items-center gap-3 rounded-xl border border-line bg-panel px-4 transition-colors hover:border-line-hover">
+          <Icon name="layers" size={14} className="text-s1" />
+          <span className="text-[12.5px] text-ink2">NeuroRoute on {h.meta.n_items} {h.meta.simulated ? "simulated" : "real-model"} questions</span>
+          <span className="num text-[15px] font-semibold text-good">−{Math.abs(Math.round(h.comparison.cost_change_pct))}% cost</span>
+          <span className="inline-flex items-center gap-1 text-[12px] text-s1-ink">Watch<Icon name="chevron" size={11} className="transition-transform group-hover:translate-x-0.5" /></span>
+        </a>
+      )}
     </div>
   );
 }

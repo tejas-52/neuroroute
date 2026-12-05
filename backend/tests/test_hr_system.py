@@ -290,6 +290,11 @@ def test_ai_answers_are_advisory_and_hide_engine_details(hr):
     assert "advisory" in j["advisory"].lower()
     for k in ("model", "models", "cost_usd", "trace", "confidence"):
         assert k not in j
+    # the route summary is plain words for employees: no cost, no link into the engine console
+    assert j["route"]["model"] in ("Small model", "Medium model", "Large model", "Code model", None)
+    assert "cost_usd" not in j["route"] and "log_id" not in j["route"]
+    a = hr.login("admin").post("/api/v1/ai/ask", json={"question": "How many earned leaves can I carry forward?"}).json()
+    assert a["route"]["log_id"] and "cost_usd" in a["route"]
 
 
 def test_ai_does_not_reveal_other_peoples_salary(hr):
@@ -413,6 +418,16 @@ def test_letters_are_drafts_and_hide_pay_without_salary_access(hr):
     saved = hr.post("/api/v1/ai/documents/save-draft", json={"kind": "experience_letter", "employee_id": 12,
                                                               "title": "Experience letter", "markdown": r["markdown"]})
     assert saved.status_code == 201 and saved.json()["title"].startswith("DRAFT")
+    # stored as a real PDF whose text can be read back (for search and summaries)
+    doc = hr.get(f"/api/v1/documents/{saved.json()['id']}").json()
+    assert doc["filename"].endswith(".pdf") and doc["content_type"] == "application/pdf"
+    pdf = hr.post("/api/v1/ai/documents/draft-pdf", json={"kind": "experience_letter", "employee_id": 12,
+                                                         "title": "Experience letter", "markdown": r["markdown"]})
+    assert pdf.status_code == 200 and pdf.headers["content-type"] == "application/pdf" and pdf.content[:5] == b"%PDF-"
+    import io
+    from pypdf import PdfReader
+    text = "".join(pg.extract_text() for pg in PdfReader(io.BytesIO(pdf.content)).pages)
+    assert "Employment agreement" in text and "DRAFT" in text
     assert hr.login("employee").post("/api/v1/ai/documents/draft", json={"kind": "contract", "employee_id": 12}).status_code == 403
 
 

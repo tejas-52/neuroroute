@@ -27,7 +27,13 @@ def extract_code(text: str) -> str | None:
     blocks = _BLOCK_RE.findall(text)
     if blocks:
         return "\n\n".join(b.strip() for b in blocks)
-    return None
+    # unfenced code (some models omit the ``` fences): from the first line that starts a Python definition
+    lines = text.splitlines()
+    start = next((i for i, ln in enumerate(lines) if re.match(r"^(def |class |import |from \w+ import |async def )", ln)), None)
+    if start is None:
+        return None
+    code = "\n".join(lines[start:]).strip()
+    return code if "\n" in code else None
 
 
 # Prepended to every snippet. A determined snippet could get round it (e.g. via _socket), which is

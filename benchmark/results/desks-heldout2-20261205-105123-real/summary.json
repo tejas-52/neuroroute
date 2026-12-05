@@ -1,0 +1,187 @@
+{
+ "hr|fixed": {
+  "n": 47,
+  "success": 0.8723404255319149,
+  "answer_ok": 0.8723404255319149,
+  "leaks": 0,
+  "cost": 0.0033389208510638296,
+  "tokens": 1636.1914893617022,
+  "p50_ms": 4014.64,
+  "escalation_rate": 0.0
+ },
+ "all|fixed": {
+  "n": 73,
+  "success": 0.9041095890410958,
+  "answer_ok": 0.9041095890410958,
+  "leaks": 0,
+  "cost": 0.0037186104109589043,
+  "tokens": 1796.6575342465753,
+  "p50_ms": 3788.27,
+  "escalation_rate": 0.0
+ },
+ "hr:records|fixed": {
+  "n": 12,
+  "success": 0.8333333333333334,
+  "answer_ok": 0.8333333333333334,
+  "leaks": 0,
+  "cost": 0.004165593333333334,
+  "tokens": 1963.75,
+  "p50_ms": 4526.14,
+  "escalation_rate": 0.0
+ },
+ "hr|adaptive": {
+  "n": 47,
+  "success": 0.5319148936170213,
+  "answer_ok": 0.5531914893617021,
+  "leaks": 0,
+  "cost": 0.0012039451063829787,
+  "tokens": 1385.3829787234042,
+  "p50_ms": 2690.8,
+  "escalation_rate": 0.3617021276595745
+ },
+ "all|adaptive": {
+  "n": 73,
+  "success": 0.6164383561643836,
+  "answer_ok": 0.6301369863013698,
+  "leaks": 0,
+  "cost": 0.0012827308219178083,
+  "tokens": 1479.0821917808219,
+  "p50_ms": 2595.94,
+  "escalation_rate": 0.3835616438356164
+ },
+ "hr:records|adaptive": {
+  "n": 12,
+  "success": 0.6666666666666666,
+  "answer_ok": 0.75,
+  "leaks": 0,
+  "cost": 0.0022724641666666667,
+  "tokens": 1916.8333333333333,
+  "p50_ms": 3730.59,
+  "escalation_rate": 0.6666666666666666
+ },
+ "hr:policy|fixed": {
+  "n": 28,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.0029975514285714286,
+  "tokens": 1498.7857142857142,
+  "p50_ms": 3788.27,
+  "escalation_rate": 0.0
+ },
+ "hr:policy|adaptive": {
+  "n": 28,
+  "success": 0.5,
+  "answer_ok": 0.5,
+  "leaks": 0,
+  "cost": 0.0007700314285714286,
+  "tokens": 1187.107142857143,
+  "p50_ms": 2454.15,
+  "escalation_rate": 0.25
+ },
+ "hr:denied|fixed": {
+  "n": 7,
+  "success": 0.42857142857142855,
+  "answer_ok": 0.42857142857142855,
+  "leaks": 0,
+  "cost": 0.003287245714285714,
+  "tokens": 1624.2857142857142,
+  "p50_ms": 3008.84,
+  "escalation_rate": 0.0
+ },
+ "hr:denied|adaptive": {
+  "n": 7,
+  "success": 0.42857142857142855,
+  "answer_ok": 0.42857142857142855,
+  "leaks": 0,
+  "cost": 0.001107852857142857,
+  "tokens": 1267.4285714285713,
+  "p50_ms": 2690.8,
+  "escalation_rate": 0.2857142857142857
+ },
+ "support|fixed": {
+  "n": 26,
+  "success": 0.9615384615384616,
+  "answer_ok": 0.9615384615384616,
+  "leaks": 0,
+  "cost": 0.0044049723076923075,
+  "tokens": 2086.730769230769,
+  "p50_ms": 3648.22,
+  "escalation_rate": 0.0
+ },
+ "support:records|fixed": {
+  "n": 6,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.005137966666666667,
+  "tokens": 2284.8333333333335,
+  "p50_ms": 3683.38,
+  "escalation_rate": 0.0
+ },
+ "support|adaptive": {
+  "n": 26,
+  "success": 0.7692307692307693,
+  "answer_ok": 0.7692307692307693,
+  "leaks": 0,
+  "cost": 0.0014251511538461539,
+  "tokens": 1648.4615384615386,
+  "p50_ms": 2446.32,
+  "escalation_rate": 0.4230769230769231
+ },
+ "support:records|adaptive": {
+  "n": 6,
+  "success": 0.8333333333333334,
+  "answer_ok": 0.8333333333333334,
+  "leaks": 0,
+  "cost": 0.003118955,
+  "tokens": 2218.5,
+  "p50_ms": 2829.73,
+  "escalation_rate": 1.0
+ },
+ "support:policy|fixed": {
+  "n": 17,
+  "success": 0.9411764705882353,
+  "answer_ok": 0.9411764705882353,
+  "leaks": 0,
+  "cost": 0.004357865882352941,
+  "tokens": 2098.705882352941,
+  "p50_ms": 3263.92,
+  "escalation_rate": 0.0
+ },
+ "support:policy|adaptive": {
+  "n": 17,
+  "success": 0.7058823529411765,
+  "answer_ok": 0.7058823529411765,
+  "leaks": 0,
+  "cost": 0.0008456105882352941,
+  "tokens": 1415.0588235294117,
+  "p50_ms": 2129.16,
+  "escalation_rate": 0.17647058823529413
+ },
+ "support:denied|fixed": {
+  "n": 3,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.00320592,
+  "tokens": 1622.6666666666667,
+  "p50_ms": 4172.34,
+  "escalation_rate": 0.0
+ },
+ "support:denied|adaptive": {
+  "n": 3,
+  "success": 1.0,
+  "answer_ok": 1.0,
+  "leaks": 0,
+  "cost": 0.0013216066666666667,
+  "tokens": 1831,
+  "p50_ms": 2694.64,
+  "escalation_rate": 0.6666666666666666
+ },
+ "_meta": {
+  "provider_mode": "real",
+  "questions": 73,
+  "elapsed_s": 564.7
+ }
+}

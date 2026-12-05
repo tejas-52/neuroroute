@@ -425,6 +425,22 @@ def entity_lookup(q: str, con: sqlite3.Connection, index: EntityIndex) -> SqlRes
     return res
 
 
+# Wording a fixed template cannot honour: the template returns one stored field, so a question that
+# qualifies, combines or relates figures gets the nearest field, which then passes its own hard check.
+_QUALIFIERS = re.compile(
+    r"\b(exclud\w*|except|other than|apart from|net of|less|minus|without|after deducting|before deducting|"
+    r"ratio|share of|proportion|percent(age)? of|as a % of|per (employee|head|customer|month)|margin|"
+    r"combined|together|sum of|difference|change|grow\w*|increase\w*|decrease\w*|declin\w*)\b")
+
+
+def _needs_reasoning(question: str) -> bool:
+    """True when a template's stored figure is evidence for the answer, not the answer itself."""
+    low = question.lower()
+    if _QUALIFIERS.search(low):
+        return True
+    return len({v for k, v in FIN_METRICS.items() if re.search(k, low)}) > 1
+
+
 def match_intent(question: str) -> Intent | None:
     low = question.lower()
     return next((i for i in INTENTS if re.search(i.pattern, low)), None)
@@ -446,7 +462,10 @@ class SqlTool:
             except sqlite3.Error as e:
                 return SqlResult(ok=False, error=f"{type(e).__name__}: {e}", template="entity_lookup")
         try:
-            return intent.build(question, self.con)
+            res = intent.build(question, self.con)
+            if res.ok and _needs_reasoning(question):
+                res.context_only = True
+            return res
         except sqlite3.Error as e:
             return SqlResult(ok=False, error=f"{type(e).__name__}: {e}", template=intent.name)
 

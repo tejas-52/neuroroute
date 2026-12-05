@@ -53,6 +53,7 @@ def test_gazetteer_makes_named_entities_enterprise(shared_data: EnterpriseDataSe
 
 async def test_sql_miss_inserts_retrieval_at_runtime(tmp_path: Path, shared_data: EnterpriseDataServices) -> None:
     orch = NeuroRouteOrchestrator(make_settings(tmp_path), data=shared_data)
+    orch.planner.cfg = {**orch.planner.cfg, "retrieve_with_sql": False}  # the runtime fallback, not the planned search
     # SQL cue ("total") but no template or named entity -> SQL fails -> retrieval added while running
     resp = await orch.run(QueryRequest(query="What is the total number of drones SpectoV shipped?"))
     nodes = resp.graph.nodes.values()

@@ -115,3 +115,18 @@ def test_demo_walkthrough(client) -> None:
     assert all(i["fixed_estimate_usd"] >= i["cost_usd"] for i in items)
     assert client.get("/api/demo/walkthrough").json() == body  # cached, not re-run
     assert client.get("/api/traces").json() == []               # not stored as traces
+
+
+def test_headline_is_public_and_aggregate_only(client) -> None:
+    j = client.get("/api/headline").json()
+    assert set(j) <= {"available", "meta", "comparison"}
+    if j["available"]:
+        assert set(j["comparison"]) == {"cost_change_pct", "p50_latency_change_pct", "task_success_change_pts"}
+
+
+def test_mission_is_public_and_pairs_both_pipelines(client) -> None:
+    j = client.get("/api/mission").json()
+    if j["available"]:
+        q = j["questions"][0]
+        assert {"fixed", "nr", "q"} <= set(q) and {"cost", "ms", "ok"} <= set(q["fixed"])
+        assert all(s["reproduced"] for s in j["saves"])

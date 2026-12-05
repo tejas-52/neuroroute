@@ -5,12 +5,22 @@ tier_thresholds:        # complexity score below which a tier is chosen first
 min_tier_for:
   critical: t2          # risky questions never start on the lightest model
   data_both: t2         # SQL + RAG synthesis needs at least the medium model
+  relational: t3        # company questions that join records or compare dates/fiscal years (see text_features.RELATIONAL)
+low_effort_below: 0.25  # reasoning models (gpt-oss) think with effort "low" below this complexity
+budget_scaling:         # per-request budget = default × clamp(base + per_complexity × complexity, min, max) (× critical_factor)
+  enabled: true
+  base: 0.6
+  per_complexity: 1.2
+  critical_factor: 1.5
+  min_factor: 0.6
+  max_factor: 2.0
 code_role_min_complexity: 0.25   # coding tasks at or above this use the code specialist (if configured)
 verify_when:
   severities: [critical]
   min_complexity: 0.60
   code_exec: true
 retrieval_top_k: 5
+retrieve_with_sql: true            # company questions routed to SQL also search documents (cheap; fixes wrong-record answers)
 final_reserve_fraction: 0.15     # budget kept back for composing the final answer
 estimates:                        # used to price a plan before running it
   output_tokens: 350

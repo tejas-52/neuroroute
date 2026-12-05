@@ -33,14 +33,20 @@ export function GenerateLetter({ onClose, onSaved }: { onClose: () => void; onSa
   const save = async () => {
     if (!draft) return;
     const body = { kind, title: draft.title, markdown: text, ...(kind === "offer_letter" ? { offer_id: Number(target) } : { employee_id: Number(target) }) };
-    const r = await run(() => http.post<{ id: number; title: string }>(`${V1}/ai/documents/save-draft`, body), "Draft saved to Documents (HR only)");
+    const r = await run(() => http.post<{ id: number; title: string }>(`${V1}/ai/documents/save-draft`, body), "Saved to Documents as a PDF draft (HR only)");
     if (r) onSaved(r.id);
   };
+  const pdf = async () => {
+    if (!draft) return;
+    const body = { kind, title: draft.title, markdown: text, ...(kind === "offer_letter" ? { offer_id: Number(target) } : { employee_id: Number(target) }) };
+    await run(() => http.download(`${V1}/ai/documents/draft-pdf`, body, "letter.pdf"), "PDF downloaded");
+  };
   return (
-    <Modal open wide onClose={onClose} title="Generate a letter" sub="Filled in from HR records with a fixed template. Review and edit, then save it as a draft document."
+    <Modal open wide onClose={onClose} title="Generate a letter" sub="Filled in from HR records with a fixed template. Review and edit, then download it as a PDF or save it to Documents as a PDF draft."
       footer={<><Button kind="ghost" onClick={onClose}>Close</Button>
         {draft && <Button onClick={() => setEdit(!edit)} icon="edit">{edit ? "Preview" : "Edit text"}</Button>}
-        {draft && <Button kind="primary" disabled={busy} onClick={save}>Save as draft</Button>}</>}>
+        {draft && <Button onClick={pdf} icon="download" disabled={busy}>Download PDF</Button>}
+        {draft && <Button kind="primary" disabled={busy} onClick={save}>Save PDF to Documents</Button>}</>}>
       <div className="grid gap-3 sm:grid-cols-[1fr_1.4fr_auto] sm:items-end">
         <Field label="Letter"><Select value={kind} onChange={(v) => { setKind(v as Kind); setTarget(""); setDraft(null); }} options={kinds} /></Field>
         {kind === "offer_letter"

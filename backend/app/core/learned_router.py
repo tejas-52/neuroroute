@@ -46,14 +46,14 @@ class LearnedRouter:
     def load(cls, path: Path) -> "LearnedRouter | None":
         if not path.exists():
             return None
-        d = json.loads(path.read_text())
+        d = json.loads(path.read_text(encoding="utf-8"))
         return cls(d["classes"], d["feature_names"], d["coef"], d["intercept"], d["mean"], d["scale"],
                    d.get("min_prob_for_lower_tier", 0.5), d.get("meta"))
 
     def save(self, path: Path) -> None:
         path.write_text(json.dumps({"classes": self.classes, "feature_names": self.feature_names, "coef": self.coef,
                                     "intercept": self.intercept, "mean": self.mean, "scale": self.scale,
-                                    "min_prob_for_lower_tier": self.min_prob, "meta": self.meta}, indent=1))
+                                    "min_prob_for_lower_tier": self.min_prob, "meta": self.meta}, indent=1), encoding="utf-8")
 
     def probabilities(self, cls: Classification, cx: ComplexityResult) -> dict[int, float]:
         names, x = feature_vector(cls, cx)

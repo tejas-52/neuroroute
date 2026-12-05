@@ -63,6 +63,16 @@ MULTI_HOP = [
     r"both", r"for each", r"and how many", r"and what", r"relative to", r"share of", r"not explained by",
     r"days after", r"intensity per", r"linked to", r"across", r"between .* and",
 ]
+# Questions that link records to each other, or reason over dates and fiscal years. On real models the light and
+# medium tiers answered these confidently and wrongly far more often than other short questions (validation and
+# test categories "multi-table" and "temporal reasoning"); the planner sends them to the advanced tier.
+RELATIONAL = [
+    r"which \w+(?: \w+)? (?:use|used|uses|using)\b", r"(?:linked|related|connected|associated|mapped|tied) (?:to|with)\b",
+    r"draws? on\b", r"depends? on\b", r"belongs? to\b", r"involv(?:e|es|ed|ing)\b",
+    r"in which (?:fiscal )?(?:year|quarter|month)", r"(?:start|end|begin)\w* in (?:fy|fiscal)",
+    r"spann?(?:ed|s)?\b", r"more than one (?:fiscal )?(?:year|quarter)", r"(?:running|active|ongoing|open) (?:on|as of|during)\b",
+    r"as of \d", r"\d{4}-\d{2}-\d{2}", r"first \w+(?: \w+)* of (?:fy|fiscal|the year)", r"which (?:fiscal year|data table|table)",
+]
 TEMPORAL = [
     r"fy ?\d", r"fiscal", r"20\d\d", r"month", r"quarter", r"year", r"since", r"before", r"after", r"over time",
     r"recent", r"last (week|month|quarter|year)", r"days", r"period",

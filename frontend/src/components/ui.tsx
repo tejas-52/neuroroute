@@ -199,8 +199,9 @@ export function PanelSkeleton({ rows = 4, height }: { rows?: number; height?: nu
 
 export function Empty({ children, action, icon = "info" }: { children: ReactNode; action?: { label: string; href: string }; icon?: IconName }) {
   return (
-    <div className="flex flex-col items-center px-4 py-10 text-center text-[13px] text-ink2">
-      <span className="mb-3 flex h-8 w-8 items-center justify-center rounded-md border border-line bg-raised text-ink2"><Icon name={icon} /></span>
+    <div className="flex flex-col items-center px-4 py-12 text-center text-[13px] text-ink2">
+      <span className="relative mb-4 grid h-11 w-11 place-items-center rounded-xl border border-line bg-panel text-ink2 shadow-[var(--nr-shadow)]">
+        <span aria-hidden className="absolute -inset-2 rounded-2xl border border-dashed border-line2" /><Icon name={icon} size={17} /></span>
       <div className="max-w-md">{children}</div>
       {action && <a href={action.href} className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-s1 px-3 py-1.5 text-xs font-medium text-white hover:bg-s1-hover">{action.label}<Icon name="chevron" size={12} /></a>}
     </div>

@@ -16,6 +16,8 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
+
+from app.schemas.query import Attachment
 from sqlalchemy.orm import Session
 
 from app.config import PROJECT_ROOT
@@ -206,6 +208,7 @@ class RunIn(BaseModel):
     max_usd: float | None = Field(None, gt=0, le=1)
     max_ms: int | None = Field(None, ge=200, le=120_000)
     compare_fixed: bool = False
+    image: Attachment | None = None  # an image to ask about: routed through the vision model
 
 
 @router.post("/run")
@@ -217,12 +220,15 @@ async def run(body: RunIn, request: Request, p: Principal = Depends(require("ai.
         raise HTTPException(503, "The AI service is not available right now.")
     policies = await ai_gateway.policy_index(db, p.org_id)
     budget = {k: v for k, v in {"max_usd": body.max_usd, "max_ms": body.max_ms}.items() if v} or None
+    att = [body.image] if body.image else []
+    if body.image and body.image.kind != "image":
+        raise HTTPException(422, "Only images can be attached here")
     res = await ai_gateway.run(st, db, p, "showcase", body.question.strip(), ai_gateway.HRDataServices(db, p, policies),
-                               {"showcase": True}, budget=budget)
+                               {"showcase": True}, budget=budget, attachments=att)
     out: dict[str, Any] = {"adaptive": request_trace(res.log_id, p, db)}
     if body.compare_fixed:
         fx = await ai_gateway.run(st, db, p, "showcase", body.question.strip(), ai_gateway.HRDataServices(db, p, policies),
-                                  {"showcase": True, "comparison": "fixed"}, mode="fixed")
+                                  {"showcase": True, "comparison": "fixed"}, mode="fixed", attachments=att)
         out["fixed"] = request_trace(fx.log_id, p, db)
     return out
 

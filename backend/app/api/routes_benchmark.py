@@ -21,7 +21,7 @@ def _run_dir(run_id: str | None, results: Path = RESULTS) -> Path:
         latest = results / "latest.txt"
         if not latest.exists():
             raise HTTPException(404, "no benchmark has been run yet (scripts/run_benchmark.py)")
-        run_id = latest.read_text().strip()
+        run_id = latest.read_text(encoding="utf-8").strip()
     if not _RUN_RE.match(run_id) or not (results / run_id / "summary.json").exists():
         raise HTTPException(404, f"unknown benchmark run {run_id!r}")
     return results / run_id
@@ -34,17 +34,17 @@ def runs() -> list[str]:
 
 @router.get("/latest")
 def latest() -> dict[str, Any]:
-    return json.loads((_run_dir(None) / "summary.json").read_text())
+    return json.loads((_run_dir(None) / "summary.json").read_text(encoding="utf-8"))
 
 
 @router.get("/{run_id}")
 def run(run_id: str) -> dict[str, Any]:
-    return json.loads((_run_dir(run_id) / "summary.json").read_text())
+    return json.loads((_run_dir(run_id) / "summary.json").read_text(encoding="utf-8"))
 
 
 @router.get("/{run_id}/report", response_class=PlainTextResponse)
 def report(run_id: str) -> str:
-    return (_run_dir(run_id) / "report.md").read_text()
+    return (_run_dir(run_id) / "report.md").read_text(encoding="utf-8")
 
 
 @router.get("/{run_id}/charts/{name}")
