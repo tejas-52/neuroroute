@@ -100,6 +100,16 @@ def create_app(settings: Settings | None = None, orchestrator: Orchestrator | No
     # the built dashboard (frontend/dist), served from the same origin as the API
     dist = Path(os.environ.get("NR_FRONTEND_DIST", PROJECT_ROOT / "frontend" / "dist"))
     if (dist / "index.html").exists():
+        @app.middleware("http")
+        async def revalidate_index(request, call_next):  # type: ignore[no-untyped-def]
+            # index.html names the hashed bundles, so the browser must re-check it or it keeps running an old build;
+            # /assets/* files carry a content hash in their name and stay cacheable
+            response = await call_next(request)
+            path = request.url.path
+            if not path.startswith(("/api", "/assets")) and response.headers.get("content-type", "").startswith("text/html"):
+                response.headers["Cache-Control"] = "no-cache"
+            return response
+
         app.mount("/", StaticFiles(directory=dist, html=True), name="dashboard")
 
     provider_mode, problems = settings.provider_status()

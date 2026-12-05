@@ -12,6 +12,7 @@
 # Real runs use the hand-set routing rules: the tuned files in config/tuned/mock/ are fitted on the
 # simulator and are never applied to real models. To tune for real models afterwards: make train-real.
 set -euo pipefail
+export PYTHONUTF8=1   # Windows: default file encoding is cp1252 otherwise
 cd "$(dirname "$0")/.."
 SAMPLE="${SAMPLE:-120}"
 

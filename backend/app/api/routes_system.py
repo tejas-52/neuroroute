@@ -50,3 +50,62 @@ def config(settings: Settings = Depends(get_settings_dep), orch: Any = Depends(g
         "calibrated": bool(getattr(getattr(orch, "confidence", None), "calibrator", None)),
         "max_escalations": settings.nr_max_escalations,
     }
+
+
+@router.get("/headline")
+def headline() -> dict[str, Any]:
+    """The latest benchmark's headline only (aggregates, no questions, answers or traces), for the sign-in page.
+    The full report stays behind the AI Intelligence permission."""
+    import json
+
+    from app.api.routes_benchmark import RESULTS, _run_dir
+    try:
+        s = json.loads((_run_dir(None, RESULTS) / "summary.json").read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001 - no run yet, or unreadable: the page simply shows no numbers
+        return {"available": False}
+    m, c = s.get("meta", {}), s.get("comparison", {})
+    return {"available": True, "meta": {"simulated": bool(m.get("simulated", True)), "n_items": m.get("n_items")},
+            "comparison": {k: c.get(k) for k in ("cost_change_pct", "p50_latency_change_pct", "task_success_change_pts")}}
+
+
+@router.get("/mission")
+def mission() -> dict[str, Any]:
+    """Mission Control: every question of the latest benchmark run, both pipelines, as recorded.
+    Public like /headline: the questions are about a fictional company (synthetic benchmark data) and nothing
+    here comes from the HR system. Saves come from scripts/capture_saves.py, only those that reproduced."""
+    import json
+
+    from app.api.routes_benchmark import RESULTS, _run_dir
+    from app.config import PROJECT_ROOT
+    from app.evaluation.runner import load_items
+    try:
+        run = _run_dir(None, RESULTS)
+        rows = [json.loads(x) for x in (run / "rows.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+        meta = json.loads((run / "summary.json").read_text(encoding="utf-8")).get("meta", {})
+    except Exception:  # noqa: BLE001 - no run yet: the page says so
+        return {"available": False}
+    items = {i["id"]: i for i in load_items(PROJECT_ROOT)}
+    fixed = {r["id"]: r for r in rows if r.get("variant", r["arch"]) == "fixed"}
+    out = []
+    for r in rows:
+        if r.get("variant", r["arch"]) != "adaptive" or r["id"] not in fixed:
+            continue
+        f, it = fixed[r["id"]], items.get(r["id"], {})
+        out.append({
+            "id": r["id"], "q": it.get("question", r["id"]), "kind": r.get("benchmark_type"), "tier": r.get("tier"),
+            "fixed": {"cost": f["cost_usd"], "ms": round(f["latency_ms"]), "ok": bool(f["correct"])},
+            "nr": {"cost": r["cost_usd"], "ms": round(r["latency_ms"]), "ok": bool(r["correct"]),
+                   "first": r.get("selected_role"), "final": r.get("final_role"), "esc": r.get("escalations", 0),
+                   "first_ok": r.get("first_answer_correct"), "conf": r.get("confidence")},
+        })
+    def _is_save(n: dict[str, Any]) -> bool:  # the first model was wrong, a different, larger model got it right
+        return n["first_ok"] is False and n["ok"] and bool(n["esc"]) and n["first"] != n["final"]
+    recorded = {q["id"] for q in out if _is_save(q["nr"])}
+    saves = []
+    sp = run / "saves.jsonl"
+    if sp.exists():
+        saves = [s for s in (json.loads(x) for x in sp.read_text(encoding="utf-8").splitlines() if x.strip()) if s.get("reproduced") and s.get("id") in recorded]
+    return {"available": True, "run_id": run.name, "simulated": bool(meta.get("simulated", True)),
+            "models": {k: str(v).split("/")[-1] for k, v in (meta.get("models") or {}).items()},
+            "recorded_saves": len(recorded),
+            "questions": out, "saves": saves}

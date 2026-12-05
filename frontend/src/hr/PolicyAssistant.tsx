@@ -7,7 +7,9 @@ import { http, V1 } from "./api";
 import { AiNote, Input, Panel, useAction, useApi } from "./kit";
 import { clean, type AiOut } from "./ai";
 
-type Answer = AiOut & { records?: string[] };
+/** How NeuroRoute handled one answer. cost_usd and log_id come only for people who can open the engine console. */
+type Route = { model: string | null; escalated: boolean; latency_ms: number | null; cost_usd?: number | null; log_id?: number };
+type Answer = AiOut & { records?: string[]; route?: Route };
 type Turn = { q: string; a: Answer };
 
 export default function PolicyAssistant({ compact = false, full = false }: { compact?: boolean; full?: boolean }) {
@@ -41,6 +43,7 @@ export default function PolicyAssistant({ compact = false, full = false }: { com
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. How many leave days do I have?" maxLength={500} aria-label="Your question" />
         <Button type="submit" kind="primary" icon="sparkle" disabled={busy || q.trim().length < 3}>{busy ? "Asking…" : "Ask"}</Button>
       </form>
+      {turns.length > 0 && <AiNote text={turns[turns.length - 1].a.advisory} simulated={turns[turns.length - 1].a.simulated} />}
       {!busy && !compact && (turns.length === 0 || full) && (sugg.data ?? []).length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {sugg.data!.map((s) => <button key={s} onClick={() => ask(s)} className="rounded-full border border-line bg-raised px-2.5 py-1 text-xs text-ink2 hover:text-ink">{s}</button>)}
@@ -71,19 +74,57 @@ function TurnView({ t }: { t: Turn }) {
           </div>
         )}
         {a.confidence_level === "low" && <p className="mt-1 text-xs text-warn-ink">The assistant isn't sure. Please confirm with HR before relying on this.</p>}
-        {a.citations.length > 0 && (
-          <div className="mt-2 space-y-1.5">
-            {a.citations.map((c) => (
-              <div key={c.source_id} className="rounded border border-line2 bg-panel px-2.5 py-1.5 text-xs">
-                <div className="flex items-center gap-1.5 font-medium text-ink">{c.title ?? c.source_id}{c.kind === "policy" && <Badge tone="neutral">Policy</Badge>}</div>
-                {c.excerpt && <div className="mt-0.5 line-clamp-3 text-ink2">{c.excerpt}</div>}
-              </div>
-            ))}
-          </div>
-        )}
+        {a.citations.length > 0 && <Sources items={a.citations} />}
         {a.notes.map((n) => <p key={n} className="mt-1 text-[11px] text-ink2">{n}</p>)}
-        <AiNote text={a.advisory} simulated={a.simulated} />
+        {a.route && a.status !== "error" && <RouteChip r={a.route} />}
       </div>
+    </div>
+  );
+}
+
+/** Numbered source chips; one opens to show the passage the answer rests on. */
+function Sources({ items }: { items: AiOut["citations"] }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const c = open != null ? items[open] : null;
+  return (
+    <div className="mt-2">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[11px] text-ink2">Sources</span>
+        {items.map((s, i) => (
+          <button key={s.source_id} type="button" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}
+            className={`inline-flex max-w-[260px] items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] transition-colors ${open === i ? "border-s1/60 bg-s1/10 text-ink" : "border-line bg-panel text-ink2 hover:border-line-hover hover:text-ink"}`}>
+            <span className="num grid h-4 w-4 shrink-0 place-items-center rounded-full bg-s1/15 text-[10px] font-semibold text-s1-ink">{i + 1}</span>
+            <span className="min-w-0 truncate" title={s.title ?? s.source_id}>{s.title ?? s.source_id}</span>
+            {s.kind === "policy" && <span className="shrink-0 whitespace-nowrap text-ink3">· policy</span>}
+          </button>
+        ))}
+      </div>
+      {c && (
+        <div className="mt-1.5 rounded border border-line2 bg-panel px-2.5 py-1.5 text-xs">
+          <div className="font-medium text-ink">{c.title ?? c.source_id}</div>
+          {c.excerpt ? <div className="mt-0.5 text-ink2">{c.excerpt}</div> : <div className="mt-0.5 text-ink3">No passage preview for this source.</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The route this answer took through NeuroRoute, in one line. */
+function RouteChip({ r }: { r: Route }) {
+  const secs = r.latency_ms != null ? `${(r.latency_ms / 1000).toFixed(1)} s` : null;
+  const cost = r.cost_usd != null ? (r.cost_usd < 0.001 ? `$${r.cost_usd.toFixed(5)}` : `$${r.cost_usd.toFixed(4)}`) : null;
+  return (
+    <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line2 pt-2 text-[11px] text-ink2">
+      <span className="inline-flex items-center gap-1 font-medium text-ink"><Icon name="layers" size={12} className="text-s1" />NeuroRoute</span>
+      {r.model && <span>{r.model}</span>}
+      {r.escalated && <Badge tone="warn" title="The first answer's check was weak, so a larger model answered">Escalated</Badge>}
+      {secs && <span className="num">{secs}</span>}
+      {cost && <span className="num">{cost}</span>}
+      {r.log_id != null && (
+        <a href={`#/neuroroute?play=${r.log_id}`} className="ml-auto inline-flex items-center gap-1 text-s1-ink underline-offset-2 hover:underline">
+          <Icon name="replay" size={11} />Replay this route
+        </a>
+      )}
     </div>
   );
 }

@@ -23,7 +23,7 @@ from app.schemas.query import QueryRequest, QueryResponse, Status, UsageSummary
 class Orchestrator(Protocol):
     async def run(self, request: QueryRequest, *, sim_hints: dict[str, Any] | None = None,
                   data: DataServices | None = None, cues: dict[str, list[str]] | None = None,
-                  context: dict[str, Any] | None = None) -> QueryResponse: ...
+                  context: dict[str, Any] | None = None, retrieve_with_sql: bool | None = None) -> QueryResponse: ...
 
 
 def resolve_thresholds(settings: Settings, routing_cfg: dict[str, Any]) -> tuple[float, float, str]:
@@ -83,15 +83,16 @@ class NeuroRouteOrchestrator:
 
     async def run(self, request: QueryRequest, *, sim_hints: dict[str, Any] | None = None,
                   data: DataServices | None = None, cues: dict[str, list[str]] | None = None,
-                  context: dict[str, Any] | None = None) -> QueryResponse:
+                  context: dict[str, Any] | None = None, retrieve_with_sql: bool | None = None) -> QueryResponse:
         """data: per-request data services (a department desk passes the asker's scoped data);
-        cues: extra classifier cue words for that desk; context: stored with the routing record."""
+        cues: extra classifier cue words for that desk; context: stored with the routing record;
+        retrieve_with_sql: override routing.yaml's setting for this request (None = use the config)."""
         t0 = time.perf_counter()
         cls = self.classifier.classify(request.query, cues)
         cx = self.complexity.estimate(request.query, cls)
         cls.severity = severity_for(cx.score, cls.risk_flags)
         budget = self.budget_for(request)
-        plan = self.planner.plan(request.query, cls, cx, budget, policy=request.mode)
+        plan = self.planner.plan(request.query, cls, cx, budget, policy=request.mode, retrieve_with_sql=retrieve_with_sql)
         fixed_estimate = (plan.decision.estimated_cost_usd if request.mode == "fixed"
                           else self.planner.plan(request.query, cls, cx, budget, policy="fixed").decision.estimated_cost_usd)
         ctx = RunContext(

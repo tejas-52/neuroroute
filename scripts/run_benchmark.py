@@ -114,18 +114,18 @@ async def run(args: argparse.Namespace) -> Path:
     meta = {"run_id": run_id, "provider_mode": mode, "simulated": sim, "split": args.split, "n_items": len(items),
             "paired_items": len(ids), "seconds": round(secs, 1), "spending_cap_usd": cap,
             "total_cost_usd": sum(r["cost_usd"] for r in rows),
-            "tuned_config": tuned_cfg.read_text() if tuned_cfg.exists() else None,
+            "tuned_config": tuned_cfg.read_text(encoding="utf-8") if tuned_cfg.exists() else None,
             "models": {k: v.model_id for k, v in settings.model_specs().items()}}
-    with (out / "rows.jsonl").open("w") as f:
+    with (out / "rows.jsonl").open("w", encoding="utf-8") as f:
         for r in rows:
             f.write(json.dumps(r, default=str) + "\n")
     (out / "summary.json").write_text(json.dumps({"meta": meta, "summary": summary,
                                                   "comparison": compare({"fixed": summary["fixed"], "adaptive": summary["adaptive"]}),
-                                                  "paired_bootstrap": stats}, indent=1, default=str))
+                                                  "paired_bootstrap": stats}, indent=1, default=str), encoding="utf-8")
     charts(out / "charts", summary, by_v, variants, sim)
-    (out / "report.md").write_text(report(meta, summary, stats, variants))
+    (out / "report.md").write_text(report(meta, summary, stats, variants), encoding="utf-8")
     latest = ROOT / "benchmark" / "results" / "latest.txt"
-    latest.write_text(run_id + "\n")
+    latest.write_text(run_id + "\n", encoding="utf-8")
     print(f"done in {secs:.0f}s -> {out}")
     return out
 

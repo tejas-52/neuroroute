@@ -42,7 +42,7 @@ class Calibrator:
     def load(cls, path: Path) -> "Calibrator | None":
         if not path.exists():
             return None
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(encoding="utf-8"))
         return cls(data["xs"], data["ys"])
 
     def __call__(self, x: float) -> float:

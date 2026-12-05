@@ -11,6 +11,7 @@ verify_when:
   min_complexity: 0.60
   code_exec: true
 retrieval_top_k: 5
+retrieve_with_sql: true            # company questions routed to SQL also search documents (cheap; fixes wrong-record answers)
 final_reserve_fraction: 0.15     # budget kept back for composing the final answer
 estimates:                        # used to price a plan before running it
   output_tokens: 350

@@ -953,6 +953,7 @@ def seed_learning(db: Session, ctx: dict[str, Any]) -> None:
 
 # ------------------------------------------------------------------ documents
 def _front_matter(text: str) -> tuple[dict[str, str], str]:
+    text = text.replace("\r\n", "\n")  # a Windows checkout turns these files into CRLF
     m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
     meta = {}
     if m:

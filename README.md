@@ -20,6 +20,12 @@ Docs: [HR system architecture, security and status](docs/05_hrms_architecture.md
 [department desks](docs/04_department_desks.md) · [Phase 1 design](docs/01_phase1_architecture.md) ·
 [dataset card](docs/spectov_dataset.md).
 
+![Mission Control (open /#/mission, no sign-in): all 241 held-out questions of the real-model run replayed. NeuroRoute $0.53 vs the fixed pipeline $1.36; each route band thickens with its traffic, escalations arc in amber, and NeuroRoute's wrong answers are shown in red](docs/img/hr/mission_control.png)
+
+![NeuroRoute live: measured result on real models (−61% cost, −56% typical response time, −7.1 pts task success) above the live route of each HR request](docs/img/hr/neuroroute_overview.png)
+
+![An HR Assistant answer: the policy it rests on, and the route NeuroRoute took (small model, 1.7 s, $0.00008)](docs/img/hr/ai_assistant.png)
+
 ![HR admin dashboard](docs/img/hr/hr_admin_dashboard.png)
 
 ## Quick start (HR system)

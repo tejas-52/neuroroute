@@ -29,6 +29,7 @@ const PAGES: Record<string, React.LazyExoticComponent<() => React.JSX.Element | 
   settings: lazy(() => import("./pages/Settings")),
   profile: lazy(() => import("./pages/Profile")),
 };
+const MissionControl = lazy(() => import("./pages/MissionControl"));
 const ICONS: Record<string, IconName> = {
   dashboard: "home", assistant: "ask", employees: "users", expertise: "search", forecast: "up", recruitment: "briefcase", onboarding: "userplus", attendance: "clock", leave: "calendar",
   payroll: "wallet", performance: "target", learning: "book", documents: "doc", announcements: "megaphone", reports: "chart",
@@ -46,6 +47,9 @@ export default function HrApp() {
   }, []);
   useEffect(() => { load(); }, [load]);
   useEffect(() => onSignedOut(() => { setMe(null); setState("out"); }), []);
+  const route = useRoute();
+  // Mission Control is a stage view of recorded benchmark data: full screen, and open without signing in
+  if (route.section === "mission") return <Suspense fallback={<div className="min-h-screen bg-page" />}><MissionControl /></Suspense>;
   if (state === "loading") return <div className="flex min-h-screen items-center justify-center text-ink2">Loading…</div>;
   if (state === "out" || !me) return <><Login onSignedIn={(m) => { setMe(m); setState("in"); }} /><Toaster /></>;
   return (

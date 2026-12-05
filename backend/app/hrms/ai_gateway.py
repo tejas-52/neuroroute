@@ -63,7 +63,7 @@ def _read_text(v: DocumentVersion) -> str:
         raw = path.read_bytes()
     except OSError:
         return ""
-    text = raw.decode("utf-8", errors="ignore")
+    text = raw.decode("utf-8", errors="ignore").replace("\r\n", "\n")  # CRLF on Windows checkouts and uploads
     return re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.S)  # drop YAML front matter
 
 
@@ -77,9 +77,17 @@ def _chunks(doc: Document, text: str) -> list[RagDoc]:
         if not part:
             continue
         heading = part.splitlines()[0].lstrip("# ").strip()
+        if not part.startswith("## "):
+            # the preamble: title plus the sample-data notice. Alone it reads as an empty placeholder and crowds out
+            # the real sections in retrieval, so keep it only when it carries text of its own.
+            body = [ln for ln in part.splitlines()[1:] if ln.strip() and not ln.lstrip().startswith(">")]
+            if not body:
+                continue
+        part = f"{doc.title}\n{part}" if part.startswith("## ") else part  # section chunks match questions about the policy by name
         while part:
             piece, part = part[:1200], part[1200:]
-            out.append(RagDoc(doc_id=ref, title=f"{doc.title} — {heading}"[:200], text=piece, data_status="MOCK_SYNTHETIC"
+            # unique id per chunk (search keeps one hit per doc_id); source names the document for citations and access
+            out.append(RagDoc(doc_id=f"{ref}-C{len(out) + 1}", source=ref, title=f"{doc.title} — {heading}"[:200], text=piece, data_status="MOCK_SYNTHETIC"
                               if doc.is_sample else "INTERNAL", collection="policy", access=doc.access_level, section=heading))
     return out
 
@@ -100,7 +108,7 @@ async def policy_index(db: Session, org_id: int) -> PolicyIndex:
             chunks = _chunks(d, _read_text(v))
             if chunks:
                 rag += chunks
-                by_ref[chunks[0].doc_id] = d
+                by_ref[chunks[0].source] = d
         index = None
         if rag:
             index = HybridIndex(LocalLSAEmbedder())
@@ -126,7 +134,7 @@ class HRDataServices:
 
     def _readable(self, d: RagDoc) -> bool:
         from app.hrms.api.documents import can_read_doc
-        hr = self.policies.docs.get(d.doc_id) if self.policies else None
+        hr = self.policies.docs.get(d.source or d.doc_id) if self.policies else None
         return bool(hr and can_read_doc(self.p, hr))
 
     async def retrieve(self, question: str, top_k: int) -> list[RetrievedChunk]:
@@ -238,6 +246,9 @@ def own_record_lines(db: Session, p: Principal, emp: Employee, question: str) ->
 
 
 # ------------------------------------------------------------------ running a request
+ROLE_PLAIN = {"t1": "Small model", "t2": "Medium model", "t3": "Large model", "code": "Code model"}
+
+
 @dataclass
 class AIResult:
     feature: str
@@ -250,6 +261,18 @@ class AIResult:
     citations: list[dict[str, Any]]
     notes: list[str]
     log_id: int
+    final_role: str | None = None
+    escalations: int = 0
+    latency_ms: float | None = None
+    cost_usd: float | None = None
+
+    def route(self, console: bool) -> dict[str, Any]:
+        """How NeuroRoute handled this request, in plain words. Cost and the replay link only for console users."""
+        out: dict[str, Any] = {"model": ROLE_PLAIN.get(self.final_role or "", None), "escalated": self.escalations > 0,
+                               "latency_ms": self.latency_ms}
+        if console:
+            out.update(cost_usd=self.cost_usd, log_id=self.log_id)
+        return out
 
     def public(self) -> dict[str, Any]:
         """What the HR app shows: no models, costs or routing (those live in the AI Intelligence console)."""
@@ -280,7 +303,9 @@ async def run(app_state: Any, db: Session, p: Principal, feature: str, question:
         cues = {**HR_CUES, "default_enterprise": ["(HR feature facts)"],
                 "rag": HR_CUES["rag"] + [r"summar", r"briefing", r"suggest", r"candidate", r"performance", r"document"]}
     req = QueryRequest(query=question, mode=mode, budget=budget) if (budget or mode != "adaptive") else QueryRequest(query=question)
-    resp: QueryResponse = await orchestrator.run(req, data=data, cues=cues,
+    # retrieve_with_sql=False: here "SQL" is the asker's own-records card, complete by construction, so searching
+    # policies alongside it (and the medium-model floor that comes with it) only slows a simple lookup down
+    resp: QueryResponse = await orchestrator.run(req, data=data, cues=cues, retrieve_with_sql=False,
                                                  context={"system": "spectov_hr", "feature": feature, **(context or {})})
     readable = {d.source_ref or f"DOC-{d.id}": d for d in (data.policies.docs.values() if data.policies else [])}
     best: dict[str, RetrievedChunk] = {}
@@ -320,8 +345,10 @@ async def run(app_state: Any, db: Session, p: Principal, feature: str, question:
                        trace=resp.model_dump(mode="json"))
     db.add(log)
     db.commit()
-    return AIResult(feature, resp.request_id, resp.status, resp.answer, resp.confidence, resp.simulated,
-                    resp.provider_mode, cites, notes, log.id)
+    shown = re.sub(r"\s*\[SQL [^\]]*\]", "", resp.answer or "")  # engine source tags; the records card shows the source
+    return AIResult(feature, resp.request_id, resp.status, shown, resp.confidence, resp.simulated,
+                    resp.provider_mode, cites, notes, log.id, final_role=(resp.routing or {}).get("final_role"),
+                    escalations=resp.usage.escalations, latency_ms=resp.usage.latency_ms, cost_usd=resp.usage.cost_usd)
 
 
 def local_log(db: Session, p: Principal, feature: str, question: str, answer: str) -> None:

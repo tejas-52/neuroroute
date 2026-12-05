@@ -144,8 +144,11 @@ class ScopedDataServices(DataServices):
         tool = SqlTool.__new__(SqlTool)
         tool.con, tool.timeout_s = self.con, 3.0
         tool.allowed_tables = {r[0] for r in self.con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        schema = "\n".join(f"{t}({', '.join(r[1] for r in self.con.execute(f'PRAGMA table_info(\"{t}\")'))})"
-                           for t in sorted(tool.allowed_tables))
+        schema_lines = []
+        for t in sorted(tool.allowed_tables):
+            cols = ", ".join(r[1] for r in self.con.execute(f'PRAGMA table_info("{t}")'))
+            schema_lines.append(f"{t}({cols})")
+        schema = "\n".join(schema_lines)
         prompt = ("Write one SQLite SELECT query that answers the question using only these tables. Select record_id and "
                   f"data_status of the main table. The asker is {self.principal.employee_id}. Return only SQL.\n\nSCHEMA:\n{schema}")
         req = GenRequest(messages=[ChatMessage(role="system", content=prompt), ChatMessage(role="user", content=question)],
@@ -213,7 +216,7 @@ class DeskHub:
     async def startup(self) -> None:
         for desk, folder in (("hr", "hr"), ("support", "support")):
             pack = self.data_root / folder / f"{folder}_pack.json"
-            self.packs[desk] = json.loads(pack.read_text()) if pack.exists() else {}
+            self.packs[desk] = json.loads(pack.read_text(encoding="utf-8")) if pack.exists() else {}
             recs, chunks = ingest.load_markdown_dir(self.data_root / folder / "docs", desk)
             up_recs, up_chunks = ingest.load_markdown_dir(self.upload_root / desk, desk) if (self.upload_root / desk).exists() else ([], [])
             self.records[desk] = {r.document_id: r for r in recs + up_recs}

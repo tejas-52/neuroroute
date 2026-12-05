@@ -37,10 +37,10 @@ def tuned_dir(config_dir: Path, provider_mode: str) -> Path:
 def load_routing_config(config_dir: Path, use_tuned: bool = True, provider_mode: str = "mock") -> dict[str, Any]:
     """routing.yaml (hand-set), then config/tuned/<mode>/routing_tuned.yaml (written by training) on top,
     but only when it was trained in the same provider mode."""
-    cfg = yaml.safe_load((config_dir / "routing.yaml").read_text()) or {}
+    cfg = yaml.safe_load((config_dir / "routing.yaml").read_text(encoding="utf-8")) or {}
     tuned = tuned_dir(config_dir, provider_mode) / "routing_tuned.yaml"
     if use_tuned and tuned.exists():
-        t = yaml.safe_load(tuned.read_text()) or {}
+        t = yaml.safe_load(tuned.read_text(encoding="utf-8")) or {}
         if (t.get("trained") or {}).get("provider_mode", provider_mode) == provider_mode:
             cfg |= t
     return cfg
@@ -131,10 +131,19 @@ class Planner:
         cx: ComplexityResult,
         budget: BudgetTracker,
         policy: str = "adaptive",
+        retrieve_with_sql: bool | None = None,
     ) -> PlanResult:
         if policy == "fixed":
             return self._plan_fixed(query, cls, cx)
         reasons: list[str] = []
+        # Company questions sent to SQL also search the documents: on real models, 29 of 45 answers lost to the
+        # fixed pipeline skipped retrieval while the right figure sat in a document. Search adds only context
+        # tokens on the chosen model; a wrong record from SQL costs the whole answer.
+        if retrieve_with_sql is None:
+            retrieve_with_sql = bool(self.cfg.get("retrieve_with_sql", True))
+        widened = cls.data_need == "sql" and cls.is_enterprise and retrieve_with_sql
+        if widened:
+            cls = cls.model_copy(update={"data_need": "both"})
         role = self.choose_role(cls, cx, reasons)
         inp, out = self.est_model_tokens(cls, query)
 
@@ -174,7 +183,8 @@ class Planner:
         if cls.data_need in ("rag", "both"):
             g.add(Node(id="retrieve", kind=NodeKind.RETRIEVE, depends_on=deps,
                        params={"top_k": self.cfg["retrieval_top_k"]},
-                       reason="needs company knowledge-base text" if cls.is_enterprise else "refers to documents"))
+                       reason=("documents searched alongside SQL: they often hold figures the tables lack" if widened
+                               else "needs company knowledge-base text" if cls.is_enterprise else "refers to documents")))
             data_nodes.append("retrieve")
         if cls.data_need == "none":
             g.skip(NodeKind.SQL, "no company data needed")

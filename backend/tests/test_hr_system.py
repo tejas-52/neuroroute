@@ -290,6 +290,11 @@ def test_ai_answers_are_advisory_and_hide_engine_details(hr):
     assert "advisory" in j["advisory"].lower()
     for k in ("model", "models", "cost_usd", "trace", "confidence"):
         assert k not in j
+    # the route summary is plain words for employees: no cost, no link into the engine console
+    assert j["route"]["model"] in ("Small model", "Medium model", "Large model", "Code model", None)
+    assert "cost_usd" not in j["route"] and "log_id" not in j["route"]
+    a = hr.login("admin").post("/api/v1/ai/ask", json={"question": "How many earned leaves can I carry forward?"}).json()
+    assert a["route"]["log_id"] and "cost_usd" in a["route"]
 
 
 def test_ai_does_not_reveal_other_peoples_salary(hr):

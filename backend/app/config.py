@@ -80,7 +80,7 @@ class Settings(BaseSettings):
 
     # ---- derived -------------------------------------------------------
     def model_specs(self) -> dict[str, ModelSpec]:
-        raw = yaml.safe_load((self.nr_config_dir / "models.yaml").read_text())
+        raw = yaml.safe_load((self.nr_config_dir / "models.yaml").read_text(encoding="utf-8"))
         specs: dict[str, ModelSpec] = {}
         for role, entry in raw["models"].items():
             entry = dict(entry)

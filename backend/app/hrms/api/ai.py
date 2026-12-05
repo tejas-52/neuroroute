@@ -67,6 +67,7 @@ async def ask(body: AskBody, request: Request, p: Principal = Depends(require("a
     res = await ai_gateway.run(st, db, p, "policy_qa", body.question.strip(), data)
     out = res.public()
     out["records"] = data.record_lines  # quoted from the asker's own records, not generated
+    out["route"] = res.route(console=p.can("ai.console"))
     if not out["citations"] and not data.record_lines and res.status == "ok":
         out["notes"].append("No policy passage supported this answer. Confirm it with HR.")
     return out
